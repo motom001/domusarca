@@ -893,6 +893,33 @@
   height: 18px;
 }
 
+/* What is used most, one tap each. */
+.book-taps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.book-taps .ba-button {
+  max-width: 100%;
+}
+
+.book-taps .ba-button > span {
+  overflow: hidden;
+  max-width: 11rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.book-taps .ba-button[aria-pressed="true"] {
+  border-color: var(--ba-accent);
+  background: var(--ba-accent-soft);
+}
+
+.book-form .ba-disclosure--row {
+  min-height: 44px;
+}
+
 /* Room for a finger: every field, choice and row is at least 44 px high. */
 @media (pointer: coarse) {
   :is(.app-field, .book-filter, .book-split, .book-choice, .book-line) :is(input, select) {
@@ -964,4 +991,11 @@
 .book-rows__under {
   display: block;
   font-size: 0.875rem;
+}
+
+/* On a phone the whole page scrolls, not the column in it, so the bar for saving stays in sight. */
+@media (max-width: 767px) {
+  .ba-work .ba-col--right {
+    overflow: visible;
+  }
 }

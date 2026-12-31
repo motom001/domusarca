@@ -254,7 +254,7 @@ describe("the API of the household books", () => {
     expect((await add({ amount: -10_000, payee: "Market" })).plan_id).toBeNull();
     expect((await add({ amount: -1299, payee: "Card payment" })).plan_id).toBe(films.id);
     const { payees } = await good<{ payees: object[] }>("GET", `/books/${book}/payees`);
-    expect(payees).toContainEqual({ name: "Market", category_id: null });
+    expect(payees).toContainEqual(expect.objectContaining({ name: "Market", category_id: null }));
   });
 
   it("keeps the money of the pots until the next income, over the end of the month too", async () => {

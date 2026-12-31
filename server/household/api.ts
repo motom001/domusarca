@@ -4,8 +4,8 @@
  */
 import { DIRECTIONS, partsFitAll, type RulePart } from "../../shared/rules.ts";
 import type { Logger } from "@basis-app/workbench/server";
+import { addDays, addMonths, monthOf, today as serverToday } from "../../shared/dates.ts";
 import { withBelow, type Branch } from "../../shared/categories.ts";
-import { addMonths, monthOf, today as serverToday } from "../../shared/dates.ts";
 import {
   ACCOUNT_KINDS,
   BOOK_KINDS,
@@ -777,17 +777,24 @@ export const routes: Route[] = [
   route({
     method: "GET",
     path: "/books/:book/payees",
-    about: "Names used before, newest first, each with the category it usually gets",
-    run: ({ db, book }) => {
+    about:
+      "Names used before, newest first, each with its usual category, its last account and how often it came in the last 120 days without a planned payment",
+    run: ({ db, book, today }) => {
       const known = habits(db, book);
       return {
         payees: db
-          .all<{ payee: string }>(
-            `SELECT payee FROM transactions WHERE book_id = ? AND payee <> '' AND kind = 'normal'
-             GROUP BY payee ORDER BY MAX(date) DESC LIMIT 1000`,
-            book,
+          .all<{ payee: string; account_id: string; amount: number; uses: number }>(
+            // The other columns come from the newest row: SQLite promises that beside a single MAX.
+            `SELECT payee, account_id, amount, MAX(date) AS last,
+               SUM(plan_id IS NULL AND date >= ?) AS uses
+             FROM transactions WHERE book_id = ? AND payee <> '' AND kind = 'normal'
+             GROUP BY payee ORDER BY last DESC LIMIT 1000`,
+            ...[addDays(today, -120), book],
           )
-          .map(({ payee }) => ({ name: payee, category_id: known.get(nameKey(payee)) ?? null })),
+          .map(({ payee, account_id, amount, uses }) => ({
+            ...{ name: payee, category_id: known.get(nameKey(payee)) ?? null },
+            ...{ account_id, income: amount > 0, uses },
+          })),
       };
     },
   }),

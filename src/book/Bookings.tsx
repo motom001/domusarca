@@ -649,10 +649,13 @@ function split(d: Split) {
 
 function BookingForm({ booking }: { readonly booking?: Transaction }) {
   const household = useHousehold();
-  const { t, f, router, today, accounts, account } = household;
+  const { t, f, router, today, accounts, account, category, narrow } = household;
   const filter = useFilter();
+  // On the way only the amount matters, and what a tap can bring along.
+  const quick = !booking && narrow;
+  const [more, setMore] = useState(false);
   const { data: known } = useRead<{
-    payees: readonly { name: string; category_id: string | null }[];
+    payees: readonly UsedName[];
   }>("/payees");
   const first = accounts.find((a) => a.everyday && !a.closed) ?? accounts[0];
   const saved = useMemo<BookingDraft>(() => {
@@ -780,6 +783,25 @@ function BookingForm({ booking }: { readonly booking?: Transaction }) {
                     onChange={(amount) => set({ amount })}
                   />
                 </Field>
+                {quick && d.way !== "transfer" && (
+                  <Taps
+                    label={t("book.quick.names")}
+                    choices={oftenUsed(known?.payees ?? [], d.way === "in").map((p) => ({
+                      ...{ id: p.name, name: p.name },
+                      pick: () =>
+                        set({
+                          payee: p.name,
+                          ...(d.parts.length === 0 && p.category_id
+                            ? { category_id: p.category_id }
+                            : {}),
+                          ...(account(p.account_id)?.closed === false
+                            ? { account_id: p.account_id }
+                            : {}),
+                        }),
+                    }))}
+                    value={d.payee}
+                  />
+                )}
                 {d.way !== "transfer" && (
                   <Field label={t(d.way === "in" ? "book.payee.in" : "book.payee")}>
                     <input
@@ -819,7 +841,19 @@ function BookingForm({ booking }: { readonly booking?: Transaction }) {
                     ) : (
                       <PartsEditor draft={d} set={set} />
                     )}
-                    {d.parts.length === 0 && (
+                    {quick && d.parts.length === 0 && (
+                      <Taps
+                        label={t("book.quick.categories")}
+                        choices={oftenSorted(known?.payees ?? [], d.way === "in").flatMap((id) => {
+                          const c = category(id);
+                          return c && !c.hidden
+                            ? [{ id, name: c.name, pick: () => set({ category_id: id }) }]
+                            : [];
+                        })}
+                        value={d.category_id}
+                      />
+                    )}
+                    {d.parts.length === 0 && (!quick || more) && (
                       <ButtonRow>
                         <Button
                           small
@@ -838,86 +872,100 @@ function BookingForm({ booking }: { readonly booking?: Transaction }) {
                     )}
                   </>
                 )}
-                <div className="book-pair">
-                  <Field label={t(d.way === "transfer" && !booking ? "book.from" : "book.account")}>
-                    <AccountSelect
-                      value={d.account_id}
-                      onChange={(account_id) => set({ account_id })}
-                    />
-                  </Field>
-                  {d.way === "transfer" && !booking ? (
-                    <Field label={t("book.to")}>
-                      <AccountSelect
-                        value={d.to_account_id}
-                        none={t("book.please-choose")}
-                        without={d.account_id}
-                        onChange={(to_account_id) => set({ to_account_id })}
-                      />
-                    </Field>
-                  ) : null}
-                  <Field label={t("book.day")}>
-                    <input
-                      type="date"
-                      required
-                      value={d.date}
-                      onChange={(e) => set({ date: e.target.value })}
-                    />
-                  </Field>
-                </div>
-                <Field label={t("book.note")}>
-                  <input
-                    value={d.note}
-                    maxLength={1000}
-                    onChange={(e) => set({ note: e.target.value })}
-                  />
-                </Field>
-                {!fixed && d.way === "out" && (
+                {quick && d.way !== "transfer" && (
+                  <Disclosure shape="row" open={more} onToggle={() => setMore(!more)}>
+                    {t("book.quick.more", {
+                      account: account(d.account_id)?.name ?? "",
+                      day: d.date === today ? t("book.quick.today") : f.day(d.date),
+                    })}
+                  </Disclosure>
+                )}
+                {(!quick || more || d.way === "transfer") && (
                   <>
-                    <label className="book-check">
-                      <input
-                        type="checkbox"
-                        checked={d.back}
-                        onChange={(e) =>
-                          set({
-                            back: e.target.checked,
-                            ...(e.target.checked && d.owed === "" ? { owed: d.amount } : {}),
-                          })
-                        }
-                      />
-                      <span>
-                        {t("book.owed")}
-                        <small className="app-quiet">{t("book.owed.hint")}</small>
-                      </span>
-                    </label>
-                    {d.back && (
-                      <div className="book-pair">
-                        <Field label={t("book.owed.amount")}>
-                          <MoneyInput value={d.owed} onChange={(owed) => set({ owed })} />
-                        </Field>
-                        <Field label={t("book.owed.by")}>
-                          <input
-                            value={d.owed_by}
-                            maxLength={80}
-                            autoComplete="off"
-                            onChange={(e) => set({ owed_by: e.target.value })}
+                    <div className="book-pair">
+                      <Field
+                        label={t(d.way === "transfer" && !booking ? "book.from" : "book.account")}
+                      >
+                        <AccountSelect
+                          value={d.account_id}
+                          onChange={(account_id) => set({ account_id })}
+                        />
+                      </Field>
+                      {d.way === "transfer" && !booking ? (
+                        <Field label={t("book.to")}>
+                          <AccountSelect
+                            value={d.to_account_id}
+                            none={t("book.please-choose")}
+                            without={d.account_id}
+                            onChange={(to_account_id) => set({ to_account_id })}
                           />
                         </Field>
-                      </div>
+                      ) : null}
+                      <Field label={t("book.day")}>
+                        <input
+                          type="date"
+                          required
+                          value={d.date}
+                          onChange={(e) => set({ date: e.target.value })}
+                        />
+                      </Field>
+                    </div>
+                    <Field label={t("book.note")}>
+                      <input
+                        value={d.note}
+                        maxLength={1000}
+                        onChange={(e) => set({ note: e.target.value })}
+                      />
+                    </Field>
+                    {!fixed && d.way === "out" && (
+                      <>
+                        <label className="book-check">
+                          <input
+                            type="checkbox"
+                            checked={d.back}
+                            onChange={(e) =>
+                              set({
+                                back: e.target.checked,
+                                ...(e.target.checked && d.owed === "" ? { owed: d.amount } : {}),
+                              })
+                            }
+                          />
+                          <span>
+                            {t("book.owed")}
+                            <small className="app-quiet">{t("book.owed.hint")}</small>
+                          </span>
+                        </label>
+                        {d.back && (
+                          <div className="book-pair">
+                            <Field label={t("book.owed.amount")}>
+                              <MoneyInput value={d.owed} onChange={(owed) => set({ owed })} />
+                            </Field>
+                            <Field label={t("book.owed.by")}>
+                              <input
+                                value={d.owed_by}
+                                maxLength={80}
+                                autoComplete="off"
+                                onChange={(e) => set({ owed_by: e.target.value })}
+                              />
+                            </Field>
+                          </div>
+                        )}
+                      </>
+                    )}
+                    {account(d.account_id)?.kind !== "cash" && !fixed && (
+                      <label className="book-check">
+                        <input
+                          type="checkbox"
+                          checked={d.booked}
+                          onChange={(e) => set({ booked: e.target.checked })}
+                        />
+                        <span>
+                          {t("book.booked")}
+                          <small className="app-quiet">{t("book.booked.hint")}</small>
+                        </span>
+                      </label>
                     )}
                   </>
-                )}
-                {account(d.account_id)?.kind !== "cash" && !fixed && (
-                  <label className="book-check">
-                    <input
-                      type="checkbox"
-                      checked={d.booked}
-                      onChange={(e) => set({ booked: e.target.checked })}
-                    />
-                    <span>
-                      {t("book.booked")}
-                      <small className="app-quiet">{t("book.booked.hint")}</small>
-                    </span>
-                  </label>
                 )}
               </UnderTabs>
             </>
@@ -967,6 +1015,56 @@ function DebitNote({
         </ButtonRow>
       )}
     </>
+  );
+}
+
+interface UsedName {
+  readonly name: string;
+  readonly category_id: string | null;
+  readonly account_id: string;
+  readonly income: boolean;
+  /** In the last months, without planned payments. */
+  readonly uses: number;
+}
+const TAPS = 6;
+const oftenUsed = (names: readonly UsedName[], income: boolean) =>
+  names
+    .filter((p) => p.income === income && p.uses > 1)
+    .sort((a, b) => b.uses - a.uses)
+    .slice(0, TAPS);
+function oftenSorted(names: readonly UsedName[], income: boolean) {
+  const uses = new Map<string, number>();
+  for (const p of names)
+    if (p.income === income && p.category_id && p.uses > 0)
+      uses.set(p.category_id, (uses.get(p.category_id) ?? 0) + p.uses);
+  return [...uses]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, TAPS)
+    .map(([id]) => id);
+}
+
+/** What is used most, one tap each. */
+function Taps({
+  label,
+  choices,
+  value,
+}: {
+  readonly label: string;
+  readonly choices: readonly {
+    readonly id: string;
+    readonly name: string;
+    readonly pick: () => void;
+  }[];
+  readonly value: string | null;
+}) {
+  return choices.length === 0 ? null : (
+    <div className="book-taps" role="group" aria-label={label}>
+      {choices.map((c) => (
+        <Button key={c.id} small aria-pressed={c.id === value} onClick={c.pick}>
+          <span>{c.name}</span>
+        </Button>
+      ))}
+    </div>
   );
 }
 
