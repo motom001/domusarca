@@ -3,23 +3,499 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>DomusArca</title>
-    <meta name="description" content="A household budget app that runs at home." />
-    <meta property="og:title" content="DomusArca" />
-    <meta property="og:description" content="A household budget app that runs at home." />
+    <script>
+      // People whose browser speaks German start on the German page, unless they chose English there.
+      if (navigator.language.startsWith("de") && !location.search.includes("en"))
+        location.replace("de/" + location.hash);
+    </script>
+    <title>DomusArca: the household budget that lives with you</title>
+    <meta
+      name="description"
+      content="DomusArca shows what part of your money is already planned, what stays free and where your plans lead. It runs at your home."
+    />
+    <meta name="theme-color" content="#0b4645" />
+    <meta property="og:title" content="DomusArca: the household budget that lives with you" />
+    <meta
+      property="og:description"
+      content="DomusArca shows what part of your money is already planned, what stays free and where your plans lead. It runs at your home."
+    />
+    <meta property="og:type" content="website" />
     <meta property="og:image" content="https://motom001.github.io/domusarca/social-preview.png" />
+    <link rel="canonical" href="https://motom001.github.io/domusarca/" />
+    <link rel="alternate" hreflang="en" href="https://motom001.github.io/domusarca/" />
+    <link rel="alternate" hreflang="de" href="https://motom001.github.io/domusarca/de/" />
     <link rel="icon" type="image/svg+xml" href="logo.svg" />
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <link rel="preload" href="fonts/figtree.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="style.css" />
+    <script type="module" src="site.js"></script>
   </head>
   <body>
+    <a class="skip" href="#start">Skip to content</a>
+    <header class="bar">
+      <a class="brand" href="#start"
+        ><img src="logo.svg" alt="" width="36" height="36" />DomusArca</a
+      >
+      <nav aria-label="Sections" class="sections">
+        <a href="#attic">The tour</a><a href="#ways">Compare ways</a
+        ><a href="#different">What is different</a><a href="#progress">Progress</a>
+      </nav>
+      <a href="de/" lang="de" hreflang="de">Deutsch</a>
+    </header>
     <main>
-      <img src="logo.svg" alt="" width="128" height="128" />
-      <h1>DomusArca</h1>
-      <p class="claim">A household budget app that runs at home.</p>
-      <p>We have just started building it.</p>
-      <p><a href="https://github.com/motom001/domusarca">Code on GitHub</a></p>
+      <div class="walk">
+        <div class="stage" aria-hidden="true"></div>
+        <div class="steps">
+          <section class="step first" id="start" data-view="start">
+            <h1>The household budget that lives with you.</h1>
+            <p class="lead">
+              DomusArca shows what part of your money is already planned, what stays free and where
+              your plans lead. It runs at your home, and your numbers stay there too.
+            </p>
+            <p class="buttons">
+              <a class="button" href="#attic">Tour the house</a
+              ><a class="button quiet" href="https://github.com/motom001/domusarca"
+                >Code on GitHub</a
+              >
+            </p>
+            <p class="note">
+              The first version is being built right now. The tour shows what we are building, with
+              made-up amounts.
+            </p>
+          </section>
+          <section class="step" id="attic" data-view="attic">
+            <div class="card">
+              <p class="where">Under the roof</p>
+              <h2>The big trip has been on the list for years.</h2>
+              <p>
+                Give it a pot and an amount. DomusArca works out when you can leave, and works it
+                out again as soon as something changes.
+              </p>
+              <div class="try">
+                <fieldset
+                  class="choice"
+                  id="goal"
+                  data-goal="6000"
+                  data-saved="2400"
+                  data-text="{months} months to go, €2,400 of €6,000 saved"
+                >
+                  <legend>What you put aside each month:</legend>
+                  <label><input type="radio" name="rate" value="150" /><span>€150</span></label
+                  ><label
+                    ><input type="radio" name="rate" value="200" checked /><span>€200</span></label
+                  ><label><input type="radio" name="rate" value="300" /><span>€300</span></label>
+                </fieldset>
+                <div role="status">
+                  <strong class="big" id="goal-date">June 2028</strong
+                  ><span id="goal-text">18 months to go, €2,400 of €6,000 saved</span>
+                </div>
+                <div class="track"><i style="--w: 40%; --c: #008a83"></i></div>
+              </div>
+            </div>
+          </section>
+          <section class="step" id="studio" data-view="studio">
+            <div class="card">
+              <p class="where">The small room</p>
+              <h2>Four small instalments, and nobody adds them up.</h2>
+              <p>
+                Each one is harmless. DomusArca shows them as one sum and tells you when some of it
+                becomes free again.
+              </p>
+              <div class="try">
+                <div class="track">
+                  <i style="--w: 43.3%; --c: #008a83"></i><i style="--w: 27.9%; --c: #d07f10"></i
+                  ><i style="--w: 17.3%; --c: #a8456b"></i><i style="--w: 11.5%; --c: #4b6f9e"></i>
+                </div>
+                <dl class="sums">
+                  <dt class="key" style="--c: #008a83">Bicycle, 9 months left</dt>
+                  <dd>€45</dd>
+                  <dt class="key" style="--c: #d07f10">Phone, 14 months left</dt>
+                  <dd>€29</dd>
+                  <dt class="key" style="--c: #a8456b">Headphones, 4 months left</dt>
+                  <dd>€18</dd>
+                  <dt class="key" style="--c: #4b6f9e">Shoes, 2 months left</dt>
+                  <dd>€12</dd>
+                  <dt class="total">Every month</dt>
+                  <dd class="total">€104</dd>
+                </dl>
+                <p>In four months, €30 of it is free again.</p>
+              </div>
+            </div>
+          </section>
+          <section class="step" id="desk" data-view="desk">
+            <div class="card">
+              <p class="where">At the desk</p>
+              <h2>Working four days instead of five. Does it add up?</h2>
+              <p>
+                Play it through before you talk to anyone about it. DomusArca takes what you really
+                spend and carries on with the new salary.
+              </p>
+              <div class="try">
+                <p>Left each month today</p>
+                <strong class="big">€620</strong>
+                <div class="track"><i style="--w: 100%; --c: #8db7b3"></i></div>
+                <p>Left with four days</p>
+                <strong class="big">€140</strong>
+                <div class="track"><i style="--w: 22.6%; --c: #008a83"></i></div>
+                <p>It adds up. The holiday pot fills more slowly.</p>
+              </div>
+            </div>
+          </section>
+          <section class="step" id="kitchen" data-view="kitchen">
+            <div class="card">
+              <p class="where">In the kitchen</p>
+              <h2>One shopping trip, three pots.</h2>
+              <p>
+                Vegetables, detergent and a birthday present were in the trolley. Split the receipt,
+                in euros or in percent.
+              </p>
+              <div class="try">
+                <fieldset class="choice" id="split" data-total="84.2">
+                  <legend>Show the €84.20 receipt in</legend>
+                  <label
+                    ><input type="radio" name="unit" value="euro" checked /><span
+                      >Euros</span
+                    ></label
+                  ><label
+                    ><input type="radio" name="unit" value="percent" /><span>Percent</span></label
+                  >
+                </fieldset>
+                <div class="track">
+                  <i style="--w: 70%; --c: #008a83"></i><i style="--w: 20%; --c: #d07f10"></i
+                  ><i style="--w: 10%; --c: #a8456b"></i>
+                </div>
+                <dl class="sums">
+                  <dt class="key" style="--c: #008a83">Groceries</dt>
+                  <dd data-share="70">€58.94</dd>
+                  <dt class="key" style="--c: #d07f10">Household</dt>
+                  <dd data-share="20">€16.84</dd>
+                  <dt class="key" style="--c: #a8456b">Presents</dt>
+                  <dd data-share="10">€8.42</dd>
+                </dl>
+              </div>
+            </div>
+          </section>
+          <section class="step" id="living" data-view="living">
+            <div class="card">
+              <p class="where">In the living room</p>
+              <h2>What is in the envelope counts too.</h2>
+              <p>
+                If you like paying cash, you should not have to change. Envelopes, wallet and money
+                box stand next to current account and savings.
+              </p>
+              <div class="try">
+                <dl class="sums">
+                  <dt>Envelope for groceries</dt>
+                  <dd>€160</dd>
+                  <dt>Envelope for the hairdresser</dt>
+                  <dd>€35</dd>
+                  <dt>Envelope for the grandchildren</dt>
+                  <dd>€50</dd>
+                  <dt class="total">Cash in the house</dt>
+                  <dd class="total">€245</dd>
+                </dl>
+              </div>
+            </div>
+          </section>
+          <section class="step" id="laundry" data-view="laundry">
+            <div class="card">
+              <p class="where">In the laundry room</p>
+              <h2>The washing machine gives up. The month does not.</h2>
+              <p>
+                A buffer is a goal like any other. You see it grow, what the new machine leaves of
+                it and when it is full again.
+              </p>
+              <div class="try">
+                <p>The buffer held €900</p>
+                <div class="track"><i style="--w: 100%; --c: #8db7b3"></i></div>
+                <strong class="big">€360</strong>
+                <p>after the new machine for €540</p>
+                <div class="track"><i style="--w: 40%; --c: #d07f10"></i></div>
+                <p>At €90 a month it is full again in six months.</p>
+              </div>
+            </div>
+          </section>
+          <section class="step" id="cellar" data-view="cellar">
+            <div class="card">
+              <p class="where">At the very bottom</p>
+              <h2>And this is where DomusArca lives.</h2>
+              <p>
+                As a Docker container on your own network storage or a small computer. Your
+                transactions are in your house, not with a provider.
+              </p>
+              <p>
+                You read in transactions as a file from your bank. Nobody sits in between and reads
+                along.
+              </p>
+            </div>
+          </section>
+        </div>
+      </div>
+      <section class="band" id="ways">
+        <div class="head">
+          <h2>Keep it, share it or let it go?</h2>
+          <p class="lead">
+            The second car mostly just stands there. But from what point is it worth it? DomusArca
+            puts the ways side by side and shows where the result turns. Move the slider.
+          </p>
+        </div>
+        <div class="compare" id="compare">
+          <div>
+            <label for="km"
+              >How far you drive each month: <strong id="km-value">300 km</strong></label
+            ><input type="range" id="km" min="0" max="800" step="10" value="300" />
+            <output id="answer" for="km"
+              >At 300 km a month, sharing a car with the neighbours is cheapest: €209.</output
+            >
+            <dl class="ways">
+              <div
+                data-name="Own car"
+                data-fixed="190"
+                data-km="0.16"
+                data-color="way-a"
+                data-sentence="At {km} km a month, your own second car is worth it. It costs {cost}."
+              >
+                <dt class="key" style="--c: var(--way-a)">Your own second car</dt>
+                <dd>€238</dd>
+              </div>
+              <div
+                data-name="Car sharing"
+                data-fixed="12"
+                data-km="0.68"
+                data-color="way-b"
+                data-sentence="At {km} km a month, a car sharing service is cheapest. It costs {cost}."
+              >
+                <dt class="key" style="--c: var(--way-b)">Car sharing service</dt>
+                <dd>€216</dd>
+              </div>
+              <div
+                data-name="Neighbours"
+                data-fixed="95"
+                data-km="0.38"
+                data-color="way-c"
+                data-sentence="At {km} km a month, sharing a car with the neighbours is cheapest: {cost}."
+                class="best"
+              >
+                <dt class="key" style="--c: var(--way-c)">Share with neighbours</dt>
+                <dd>€209</dd>
+              </div>
+            </dl>
+          </div>
+          <div>
+            <svg
+              class="chart"
+              id="chart"
+              role="img"
+              aria-label="Chart: monthly cost of the three ways, depending on the kilometres driven. The values are in the list next to it."
+            ></svg>
+            <p>
+              Up to about 280 km the car sharing service wins, from about 430 km your own car. In
+              between, sharing with neighbours is ahead.
+            </p>
+            <p class="small">
+              Made-up example. Fixed per month and per kilometre: own car €190 and 16 cents, car
+              sharing service €12 and 68 cents, shared car €95 and 38 cents.
+            </p>
+          </div>
+        </div>
+      </section>
+      <section class="band soft" id="different">
+        <div class="head" style="margin-bottom: clamp(2.5rem, 5vw, 4rem)">
+          <h2>What DomusArca does differently</h2>
+        </div>
+        <div class="two reveal">
+          <div>
+            <h3>It looks at the day, not only at the month.</h3>
+            <p>
+              At the end of the month everything fits, and still it gets tight just before payday.
+              DomusArca knows your regular payments and shows every coming day before it is here.
+            </p>
+          </div>
+          <div>
+            <div
+              class="days"
+              role="img"
+              aria-label="Balance for every day of a month: lowest on the 24th with €209, the salary arrives on the 25th."
+            >
+              <i style="--h: 71.1%; --n: 0"></i>
+              <i style="--h: 67.6%; --n: 1"></i>
+              <i style="--h: 36.6%; --n: 2"></i>
+              <i style="--h: 36.3%; --n: 3"></i>
+              <i style="--h: 32.7%; --n: 4"></i>
+              <i style="--h: 32.4%; --n: 5"></i>
+              <i style="--h: 32.1%; --n: 6"></i>
+              <i style="--h: 31.8%; --n: 7"></i>
+              <i style="--h: 28.3%; --n: 8"></i>
+              <i style="--h: 24.3%; --n: 9"></i>
+              <i style="--h: 24%; --n: 10"></i>
+              <i style="--h: 23.7%; --n: 11"></i>
+              <i style="--h: 23.5%; --n: 12"></i>
+              <i style="--h: 23.2%; --n: 13"></i>
+              <i style="--h: 16.5%; --n: 14"></i>
+              <i style="--h: 13%; --n: 15"></i>
+              <i style="--h: 12.7%; --n: 16"></i>
+              <i style="--h: 12.4%; --n: 17"></i>
+              <i style="--h: 12.1%; --n: 18"></i>
+              <i style="--h: 11.8%; --n: 19"></i>
+              <i style="--h: 11.5%; --n: 20"></i>
+              <i style="--h: 11.2%; --n: 21"></i>
+              <i style="--h: 7.7%; --n: 22"></i>
+              <i class="low" style="--h: 7.5%; --n: 23"></i>
+              <i style="--h: 100%; --n: 24"></i>
+              <i style="--h: 99.7%; --n: 25"></i>
+              <i style="--h: 99.4%; --n: 26"></i>
+              <i style="--h: 99.1%; --n: 27"></i>
+              <i style="--h: 98.9%; --n: 28"></i>
+              <i style="--h: 98.6%; --n: 29"></i>
+              <i style="--h: 98.3%; --n: 30"></i>
+            </div>
+            <div class="axis small" aria-hidden="true">
+              <span>1st</span><span>10th</span><span>20th</span><span>31st</span>
+            </div>
+            <p>The balance is lowest on the 24th: €209. The salary arrives the day after.</p>
+          </div>
+        </div>
+        <div class="two">
+          <div>
+            <h3>Every number can explain itself.</h3>
+            <p>
+              Where does the amount come from? Open it up, down to the single transaction. What is
+              booked, what is planned and what is only estimated can always be told apart.
+            </p>
+          </div>
+          <div class="why">
+            <details open>
+              <summary>Free this month <b>€412</b></summary>
+              <ul>
+                <li>Income, booked <span>€3,100</span></li>
+              </ul>
+              <details>
+                <summary>Regular payments, booked <b>−€1,480</b></summary>
+                <ul>
+                  <li>Rent <span>−€1,090</span></li>
+                  <li>Electricity and internet <span>−€132</span></li>
+                  <li>Insurance <span>−€154</span></li>
+                  <li>Instalments <span>−€104</span></li>
+                </ul>
+              </details>
+              <details>
+                <summary>In the pots <b>−€1,060</b></summary>
+                <ul>
+                  <li>Groceries <span>−€520</span></li>
+                  <li>Getting around <span>−€190</span></li>
+                  <li>Leisure <span>−€150</span></li>
+                  <li>The big trip <span>−€200</span></li>
+                </ul>
+              </details>
+              <details>
+                <summary>Still planned <b>−€148</b></summary>
+                <ul>
+                  <li>Dentist, on the 28th <span>−€148</span></li>
+                </ul>
+              </details>
+            </details>
+            <p class="small" style="margin-top: 0.75rem">All amounts are made up.</p>
+          </div>
+        </div>
+        <div class="points">
+          <div>
+            <h3>Everyday life and planning in one</h3>
+            <p>
+              On the go, you enter your shopping with a few taps. At your desk, you plan the next
+              year with the same numbers.
+            </p>
+          </div>
+          <div>
+            <h3>Your numbers stay at home</h3>
+            <p>
+              No account with us, no analysis by others. You back up your data yourself and can take
+              it with you at any time.
+            </p>
+          </div>
+          <div>
+            <h3>No wagging finger</h3>
+            <p>
+              Holidays, hobbies and treats are spending like any other. There are no ads and no
+              buying tips, and nothing flashes at you.
+            </p>
+          </div>
+          <div>
+            <h3>Built in the open</h3>
+            <p>
+              The code is under the Apache 2.0 licence. Anyone can check how it calculates, and
+              connect their own tools through an API.
+            </p>
+          </div>
+        </div>
+      </section>
+      <section class="band" id="progress">
+        <div class="head">
+          <h2>Where we are</h2>
+          <p class="lead">
+            DomusArca is not finished, and you cannot use it for everyday life yet. This is the
+            plan:
+          </p>
+        </div>
+        <div class="state">
+          <div>
+            <h3>What we are building now</h3>
+            <ul class="now">
+              <li>Enter transactions quickly and split them, in euros and percent</li>
+              <li>Pots for everything that matters to you</li>
+              <li>A look at the coming days and months</li>
+              <li>Set up ways and compare them</li>
+              <li>Read in transactions from your bank’s files</li>
+              <li>Move over from another budget app</li>
+              <li>An API for your own tools</li>
+              <li>A Docker container for your home</li>
+            </ul>
+          </div>
+          <div>
+            <h3>What comes after that</h3>
+            <ul>
+              <li>Fetch transactions directly from the bank</li>
+              <li>Connect bills and contracts with their payments</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+      <section class="band end">
+        <div>
+          <div>
+            <h2>Watch us build it.</h2>
+            <p class="lead">
+              On GitHub you see every step. If something is missing for your household, tell us
+              there.
+            </p>
+            <p class="buttons">
+              <a class="button" href="https://github.com/motom001/domusarca">DomusArca on GitHub</a
+              ><a class="button" href="https://github.com/motom001/domusarca/issues/new/choose"
+                >Write down a wish</a
+              >
+            </p>
+          </div>
+          <svg viewBox="6 0 52 56" aria-hidden="true">
+            <circle class="fall" cx="32" cy="33" r="8.5" fill="#fff3d6" />
+            <path
+              class="lid"
+              d="M12 29 32 13 52 29"
+              fill="none"
+              stroke="#0f5e5c"
+              stroke-width="6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+            <path d="M13 37H51V48a4 4 0 0 1-4 4H17a4 4 0 0 1-4-4Z" fill="#0f5e5c" />
+            <path d="M32 41.5V46" stroke="#f0a93b" stroke-width="4.500" stroke-linecap="round" />
+          </svg>
+        </div>
+      </section>
     </main>
-    <footer><a href="de/" lang="de" hreflang="de">Deutsch</a></footer>
+    <footer>
+      <p>This page sets no cookies and loads nothing from other providers.</p>
+      <a href="legal-notice.html">Legal notice and privacy</a
+      ><a href="https://github.com/motom001/domusarca/blob/main/LICENSE">Licence: Apache 2.0</a
+      ><a href="de/" lang="de" hreflang="de">Deutsch</a>
+    </footer>
   </body>
 </html>
