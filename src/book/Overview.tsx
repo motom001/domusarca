@@ -1,6 +1,8 @@
 /** The first page: what is free until money comes in, how that is worked out, and what comes next. */
 import { Card, Facts, Notice, SectionTitle, Tag } from "@basis-app/ui";
 import { VOLATILE, type Overview } from "../../shared/model.ts";
+import { workHref } from "../../shared/work.ts";
+import { bookingsHref } from "./Bookings.tsx";
 import { useHousehold, useRead } from "./household.tsx";
 
 export function OverviewPage() {
@@ -12,6 +14,11 @@ export function OverviewPage() {
   const open = accounts.filter((a) => !a.closed);
   const everyday = open.filter((a) => a.everyday);
   const others = open.filter((a) => !a.everyday);
+  const todo = [
+    { what: "uncategorised", href: bookingsHref({ only: "uncategorised" }) },
+    { what: "transfers", href: workHref("bookings") },
+    { what: "entered", href: bookingsHref({ only: "entered" }) },
+  ] as const;
   return (
     <div className="book-page">
       <h1 className="ba-sr">{t("book.view.overview")}</h1>
@@ -56,7 +63,7 @@ export function OverviewPage() {
                 <li key={`${d.plan_id}${d.date}`}>
                   <span className="book-rows__day">{f.shortDay(d.date)}</span>
                   <span className="book-rows__name">
-                    {d.name}
+                    {d.plan_id ? <a href={workHref("plans", d.plan_id)}>{d.name}</a> : d.name}
                     {d.overdue && (
                       <Tag small tone="warn">
                         {t("book.overdue")}
@@ -76,7 +83,7 @@ export function OverviewPage() {
             {[...everyday, ...others].map((a) => (
               <li key={a.id}>
                 <span className="book-rows__name">
-                  {a.name}
+                  <a href={workHref("wealth", a.id)}>{a.name}</a>
                   {VOLATILE.includes(a.kind) && <Tag small>{t("book.volatile")}</Tag>}
                 </span>
                 <span className="book-money">{f.money(a.balance)}</span>
@@ -84,6 +91,21 @@ export function OverviewPage() {
             ))}
           </ul>
         </Card>
+        {todo.some(({ what }) => data.todo[what] > 0) && (
+          <Card label={t("book.todo")}>
+            <SectionTitle>{t("book.todo")}</SectionTitle>
+            <ul className="book-rows">
+              {todo.map(
+                ({ what, href }) =>
+                  data.todo[what] > 0 && (
+                    <li key={what}>
+                      <a href={href}>{t(`book.todo.${what}`, { count: data.todo[what] })}</a>
+                    </li>
+                  ),
+              )}
+            </ul>
+          </Card>
+        )}
       </div>
       <p className="book-foot">
         {t("book.as-of", { day: f.fullDay(today) })}
