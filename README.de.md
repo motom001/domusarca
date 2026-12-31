@@ -8,6 +8,25 @@ Ein Haushaltsbuch, das zu Hause läuft.
 
 **Stand:** Die erste Version entsteht gerade ([Meilenstein](https://github.com/motom001/domusarca/milestone/1)). Sie ist aus den Paketen der [basis-app](https://github.com/motom001/basis-app/blob/main/README.de.md) gebaut.
 
+## Auf deinem Server
+
+Du brauchst Docker, zum Beispiel auf einem NAS (amd64 oder arm64). Zu bauen gibt es nichts.
+
+1. Lege einen Ordner für DomusArca an, darin einen leeren Ordner `data`, und lege die [`docker-compose.yml`](docker-compose.yml) neben `data`. Ist Port 8090 belegt, ändere ihn dort.
+2. Starte mit `docker compose up -d`, oder lege in der Docker-App deines NAS aus diesem Ordner ein Projekt an.
+3. Das erste Konto und sein Passwort stehen im Protokoll (`docker compose logs domusarca`). Das Passwort erscheint nur nach dem ersten Start; ändere es unter _Mein Konto_.
+4. Öffne `http://<dein Server>:8090`. Die Adresse `localhost:3000` im Protokoll gilt nur innerhalb des Containers.
+
+Hast du das Passwort nicht notiert und noch nichts eingetragen, stoppe den Container, leere `data` und starte neu.
+
+**Aktualisieren:** `docker compose pull`, dann `docker compose up -d`. Deine Daten bleiben in `data`. Willst du zu einer früheren Version zurück, spiele auch eine Kopie von `data` von vor dem Update ein.
+
+**Sichern:** `docker compose stop`, den ganzen Ordner `data` auf ein anderes Gerät kopieren, `docker compose start`. Zum Wiederherstellen stoppen, die Kopie an die Stelle von `data` legen und starten. DomusArca hebt außerdem 14 Tage lang jeden Tag eine Kopie der Bücher in `data/backups` auf; sie liegt auf derselben Platte und enthält keine Konten der Menschen.
+
+Der Container gibt gleich nach dem Start die Root-Rechte ab und kann nur in `data` schreiben. Das Tag `next` enthält immer den neuesten Stand; jeder Bau hat außerdem ein eigenes Tag (`sha-…`).
+
+Passkeys und der Zugriff von außen brauchen https: Stelle einen Reverse Proxy davor und trage seine Adresse als `DOMUSARCA_PUBLIC_URL` ein.
+
 ## Ausprobieren
 
 ```sh
@@ -17,7 +36,7 @@ npm run dev
 
 Im Terminal stehen die Adresse und das erste Konto (`admin@example.org` mit einem Passwort, das nur einmal gezeigt wird). Öffne das Beispiel, um dich in einem erfundenen Haushalt umzusehen. Um neu anzufangen, lösche den Ordner `.data`.
 
-## Für den Betrieb
+## Ohne Docker
 
 ```sh
 npm run build
