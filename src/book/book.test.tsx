@@ -3,7 +3,7 @@ import { createTexts, type Router } from "@basis-app/workbench";
 import { createLog } from "@basis-app/workbench/server";
 import { createHouseholdApi, routes } from "../../server/household/api.ts";
 import { HouseholdDb } from "../../server/household/db.ts";
-import type { MoneyAccount, Plan, Transaction } from "../../shared/model.ts";
+import type { Category, MoneyAccount, Plan, Transaction } from "../../shared/model.ts";
 import { TEXTS } from "../../shared/texts.ts";
 import { ask } from "./client.ts";
 import { BookPage } from "./Page.tsx";
@@ -288,6 +288,26 @@ describe("the household book", () => {
       const after = await ask<{ accounts: MoneyAccount[] }>("GET", `/books/${book}`);
       expect(after.data.accounts.find((a) => a.id === cash.id)?.balance).toBe(1250);
     });
+  });
+
+  it("puts a category below another one and unfolds it in the outlook", async () => {
+    const { data } = await ask<{ categories: Category[] }>("GET", `/books/${book}`);
+    const car = data.categories.find((c) => c.name === "Car") as Category;
+    open("/book/settings/category-new", `?in=${car.id}`);
+    fireEvent.change(await screen.findByLabelText("Name"), { target: { value: "Parking" } });
+    expect((screen.getByLabelText("Stands in") as HTMLSelectElement).value).toBe(car.id);
+    fireEvent.click(screen.getByRole("button", { name: /category$/iu }));
+    await vi.waitFor(async () => {
+      const after = await ask<{ categories: Category[] }>("GET", `/books/${book}`);
+      expect(after.data.categories.find((c) => c.name === "Parking")?.parent_id).toBe(car.id);
+    });
+    cleanup();
+    open("/book/outlook");
+    fireEvent.click(await screen.findByRole("button", { name: "On the move" }));
+    expect(screen.queryByRole("rowheader", { name: "Petrol" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Car" }));
+    expect(screen.getByRole("rowheader", { name: "Petrol" })).toBeTruthy();
+    expect(screen.getByRole("rowheader", { name: "Directly in Car" })).toBeTruthy();
   });
 
   it("shows how a loan is paid off and adds its interest", async () => {

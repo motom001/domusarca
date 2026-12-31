@@ -4,6 +4,7 @@
  */
 import { DIRECTIONS, partsFitAll, type RulePart } from "../../shared/rules.ts";
 import type { Logger } from "@basis-app/workbench/server";
+import { withBelow, type Branch } from "../../shared/categories.ts";
 import { addMonths, monthOf, today as serverToday } from "../../shared/dates.ts";
 import {
   ACCOUNT_KINDS,
@@ -23,7 +24,7 @@ import { readActualFile } from "../imports/actual-file.ts";
 import { takeOver } from "../imports/actual.ts";
 import { bankFileRoutes } from "../imports/bank.ts";
 import { loanOf } from "./loans.ts";
-import { newId, TABLES, type HouseholdDb, type Row, type Table } from "./db.ts";
+import { newId, TABLES, type Edit, type HouseholdDb, type Row, type Table } from "./db.ts";
 import { fillExample, startCategories, type Language } from "./example.ts";
 import { f, readFields, readSome, Refused, type Fields, type Read } from "./fields.ts";
 import {
@@ -135,10 +136,17 @@ function resource<F extends Fields>(options: {
   readonly name?: string;
   readonly fields: F;
   readonly check?: (row: Row, call: Call) => void;
-  readonly beforeRemove?: (call: Call, edit: Parameters<Parameters<Call["change"]>[2]>[0]) => void;
+  /** What else changes with it, in the same step. */
+  readonly afterPut?: (row: Row & { id: string }, call: Call, edit: Edit) => void;
+  readonly beforeRemove?: (call: Call, edit: Edit) => void;
 }): Route[] {
-  const { table, path, one, name = "name", fields, check, beforeRemove } = options;
+  const { table, path, one, name = "name", fields, check, afterPut, beforeRemove } = options;
   const base = `/books/:book/${path}`;
+  const put = (call: Call, what: string, row: Row & { id: string }) =>
+    call.change(`${table}.${what}`, String(row[name] ?? ""), (edit) => {
+      edit.put(table, row);
+      afterPut?.(row, call, edit);
+    });
   const current = (call: Call) => {
     const row = call.db.row(table, call.book, call.id);
     if (!row) throw new Refused("not-found", null, 404);
@@ -153,7 +161,7 @@ function resource<F extends Fields>(options: {
       run: (call) => {
         const row: Row & { id: string } = { id: newId(), ...toRow(call.body) };
         check?.(row, call as unknown as Call);
-        call.change(`${table}.add`, String(row[name] ?? ""), (edit) => edit.put(table, row));
+        put(call as unknown as Call, "add", row);
         return { id: row.id };
       },
     }),
@@ -168,7 +176,7 @@ function resource<F extends Fields>(options: {
           id: string;
         };
         check?.(row, call as unknown as Call);
-        call.change(`${table}.change`, String(row[name] ?? ""), (edit) => edit.put(table, row));
+        put(call as unknown as Call, "change", row);
         return { id: row.id };
       },
     }),
@@ -276,8 +284,20 @@ const checkOwed = (owed: number | null, amount: number, other: boolean) => {
   if (owed !== null && (other || amount >= 0 || owed > -amount)) throw new Refused("owed", "owed");
 };
 
+/** What lies below a category goes along into its group. */
+const bringBelow = (row: Row & { id: string }, { db, book }: Call, edit: Edit) => {
+  const all = db.all<Row & Branch>("SELECT * FROM categories WHERE book_id = ?", book);
+  for (const id of withBelow(all, row.id)) {
+    const below = all.find((c) => c.id === id);
+    if (below && below.group_id !== row.group_id)
+      edit.put("categories", { ...below, group_id: row.group_id as string });
+  }
+  if (!db.categoriesHold(book)) throw new Refused("nesting", "parent_id");
+};
+
 const removeCategoryUse = (call: Call) => {
   if (
+    uses(call.db, "categories WHERE parent_id = ?", call.id) ||
     uses(call.db, "parts WHERE category_id = ?", call.id) ||
     uses(call.db, "plans WHERE category_id = ?", call.id) ||
     rulesWith(call.db, call.book, call.id).length > 0
@@ -378,7 +398,7 @@ export const routes: Route[] = [
           .map((g) => ({ ...g, income: g.income === 1 })),
         categories: db
           .all(
-            `SELECT id, name, group_id, pot_id, hidden, position FROM categories
+            `SELECT id, name, group_id, parent_id, pot_id, hidden, position FROM categories
              WHERE book_id = ? ORDER BY position, name`,
             book,
           )
@@ -443,7 +463,9 @@ export const routes: Route[] = [
     about: "Bookings, newest first, each once with its parts",
     query: {
       account: "Only this account",
-      category: "Only with a part in this category",
+      category: "Only with a part in this category or one below it",
+      direct: "`yes`: with `category`, not those below it",
+      group: "Only with a part in a category of this group",
       pot: "Only with a part in this pot",
       plan: "Only payments of this plan",
       from: "First day",
@@ -459,6 +481,8 @@ export const routes: Route[] = [
       return findTransactions(db, book, {
         account: query.get("account") ?? undefined,
         category: query.get("category") ?? undefined,
+        direct: asked(query, "direct", ["yes"]) !== undefined,
+        group: query.get("group") ?? undefined,
         pot: query.get("pot") ?? undefined,
         plan: query.get("plan") ?? undefined,
         from: pattern(query, "from", f.day),
@@ -901,22 +925,44 @@ export const routes: Route[] = [
     one: "a category",
     fields: {
       name: f.text(80),
-      group_id: f.ref("groups"),
-      pot_id: f.or(f.orNull(f.ref("pots")), null),
+      group_id: f.maybe(f.ref("groups", "Its group; not needed with `parent_id`")),
+      parent_id: f.maybe(
+        f.orNull(f.ref("categories", "The category it stands in; null stands in the group itself")),
+      ),
+      pot_id: f.maybe(
+        f.orNull(f.ref("pots", "Default: none, or the one of the category it stands in")),
+      ),
       hidden: f.or(f.yes("No longer offered, old bookings keep it"), false),
       position: f.or(f.whole(0, 10_000, "Order in lists"), 0),
     },
+    check: (row, { db, book, id, body }) => {
+      const above = () =>
+        row.parent_id ? db.row("categories", book, String(row.parent_id)) : null;
+      // Sent to another group on its own, it leaves the category it stood in.
+      if (body.group_id && !body.parent_id && above()?.group_id !== body.group_id)
+        row.parent_id = null;
+      const parent = above();
+      if (parent) {
+        row.group_id = parent.group_id as string;
+        if (id === "" && row.pot_id === undefined) row.pot_id = parent.pot_id as string | null;
+      }
+      if (!row.group_id) throw new Refused("missing", "group_id");
+    },
+    afterPut: bringBelow,
     beforeRemove: removeCategoryUse,
   }),
   route({
     method: "POST",
     path: "/books/:book/categories/:id/merge",
-    about: "Move everything of a category to another one and remove it",
+    about: "Move everything of a category to another one, also what lies below it, and remove it",
     body: { into: f.ref("categories") },
-    run: ({ db, book, id, body, change }) => {
+    run: (call) => {
+      const { db, book, id, body, change } = call;
       const from = db.row("categories", book, id);
       if (!from) throw new Refused("not-found", null, 404);
-      if (body.into === id) throw new Refused("invalid", "into");
+      const all = db.all<Row & Branch>("SELECT * FROM categories WHERE book_id = ?", book);
+      if (withBelow(all, id).has(body.into)) throw new Refused("invalid", "into");
+      const into = all.find((c) => c.id === body.into) as Row & Branch;
       change("categories.merge", String(from.name), (edit) => {
         for (const table of ["parts", "plans"] as const)
           for (const row of db.all<Row & { id: string }>(
@@ -931,7 +977,10 @@ export const routes: Route[] = [
               parts.map((p) => (p.category_id === id ? { ...p, category_id: body.into } : p)),
             ),
           });
+        for (const c of all.filter((one) => one.parent_id === id))
+          edit.put("categories", { ...c, parent_id: into.id, group_id: into.group_id });
         edit.remove("categories", id);
+        bringBelow(into, call as unknown as Call, edit);
       });
       return { id: body.into };
     },
@@ -1216,7 +1265,7 @@ function potRoutes(): Route[] {
   };
   const setCategories = (
     call: Pick<Call, "db" | "book">,
-    edit: Parameters<Parameters<Call["change"]>[2]>[0],
+    edit: Edit,
     pot: string,
     wanted: readonly { id: string }[],
   ) => {

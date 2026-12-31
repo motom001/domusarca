@@ -7,6 +7,7 @@ import { randomUUID } from "node:crypto";
 import { mkdirSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
+import { MOST_LEVELS } from "../../shared/categories.ts";
 import { today } from "../../shared/dates.ts";
 
 export type Value = string | number | null;
@@ -102,6 +103,10 @@ const MIGRATIONS = [
     position INTEGER NOT NULL DEFAULT 0);
   ALTER TABLE transactions ADD COLUMN rule_id TEXT;
   `,
+  `
+  ALTER TABLE categories ADD COLUMN parent_id TEXT REFERENCES categories(id);
+  CREATE INDEX categories_parent ON categories (parent_id);
+  `,
   // Money that comes back: how much is expected and from whom, and which payment a booking brings it for.
   `
   ALTER TABLE transactions ADD COLUMN owed INTEGER;
@@ -133,6 +138,9 @@ export interface Edit {
   put(table: Table, row: Row & { id: string }): void;
   remove(table: Table, id: string): void;
 }
+
+/** Thrown to give up an undo that would leave the book broken. */
+class NoWayBack extends Error {}
 
 export class HouseholdDb {
   readonly sql: DatabaseSync;
@@ -247,8 +255,30 @@ export class HouseholdDb {
     });
   }
 
+  /** Every category hangs on its group, through categories of the same group, and not too deep. */
+  categoriesHold(book: string): boolean {
+    return !this.one(
+      `WITH RECURSIVE tree (id, group_id, level) AS (
+         SELECT id, group_id, 1 FROM categories WHERE book_id = ?1 AND parent_id IS NULL
+         UNION ALL
+         SELECT c.id, c.group_id, tree.level + 1 FROM categories c JOIN tree
+           ON c.parent_id = tree.id AND c.group_id = tree.group_id WHERE tree.level < ?2)
+       SELECT 1 FROM categories WHERE book_id = ?1 AND id NOT IN (SELECT id FROM tree) LIMIT 1`,
+      ...[book, MOST_LEVELS],
+    );
+  }
+
   /** Takes a change back, unless something of it was changed again since. */
   undo(book: string, change: string): "done" | "missing" | "changed-since" {
+    try {
+      return this.takeBack(book, change);
+    } catch (error) {
+      if (error instanceof NoWayBack) return "changed-since";
+      throw error;
+    }
+  }
+
+  private takeBack(book: string, change: string): "done" | "missing" | "changed-since" {
     return this.atomic(() => {
       const found = this.one<{ nr: number }>(
         "SELECT nr FROM changes WHERE id = ? AND book_id = ? AND undone = 0",
@@ -271,9 +301,32 @@ export class HouseholdDb {
       for (const r of rows) if (r.before !== null) this.write(r.tbl, JSON.parse(r.before) as Row);
       for (const r of rows)
         if (r.before === null) this.run(`DELETE FROM ${r.tbl} WHERE id = ?`, r.row_id);
+      // Something added since may hang on what goes, or categories would end up inside each other.
+      if (
+        rows.some((r) => r.before === null && this.stillUsed(r.tbl, r.row_id)) ||
+        (rows.some((r) => r.tbl === "categories") && !this.categoriesHold(book))
+      )
+        throw new NoWayBack();
       this.run("UPDATE changes SET undone = 1 WHERE id = ?", change);
       return "done";
     });
+  }
+
+  /** Whether a row that is gone is still named by another one. */
+  private stillUsed(table: Table, id: string): boolean {
+    // Rules name categories inside a list, where the database does not look.
+    if (
+      table === "categories" &&
+      this.one("SELECT 1 FROM rules WHERE instr(parts, json_quote(?)) > 0 LIMIT 1", id)
+    )
+      return true;
+    return TABLES.some((other) =>
+      this.all<{ table: string; from: string }>(`PRAGMA foreign_key_list(${other})`).some(
+        (key) =>
+          key.table === table &&
+          this.one(`SELECT 1 FROM ${other} WHERE "${key.from}" = ? LIMIT 1`, id),
+      ),
+    );
   }
 
   /** A copy of the file for each day in `folder`; the newest `keep` stay. */
