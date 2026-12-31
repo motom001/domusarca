@@ -15,6 +15,7 @@ import { route, type Route } from "../household/api.ts";
 import { newId, type HouseholdDb, type Row } from "../household/db.ts";
 import { f, Refused } from "../household/fields.ts";
 import { activePlans, matchPlan, payLoan, putParts, sameName } from "../household/transactions.ts";
+import { joinPurchases, MADE } from "../household/purchases.ts";
 import { readFile, type BankFile, type BankLine } from "./files.ts";
 
 interface Booking extends Row {
@@ -53,7 +54,7 @@ function withIds(lines: readonly BankLine[]) {
 
 /** Typed in by a person and not joined with the bank yet. */
 const typed = (b: Booking) =>
-  b.state === "entered" || (b.source === "manual" && b.source_id === null);
+  b.state === "entered" || ((b.source === "manual" || b.source === MADE) && b.source_id === null);
 
 /**
  * How badly a booking fits a line of the same amount; null when they do not belong together. What the bank
@@ -292,7 +293,7 @@ export function bankFileRoutes(): Route[] {
           f.words(100, "From the preview: refuses when something changed in the book since"),
         ),
       },
-      run: ({ db, book, body, caller, change }) => {
+      run: ({ db, book, body, caller, change, today }) => {
         const { file, number, plan, balance, state } = planFile(db, book, body);
         if (body.state !== undefined && body.state !== state)
           throw new Refused("file-changed", null, 409);
@@ -310,7 +311,9 @@ export function bankFileRoutes(): Route[] {
         return db.atomic(() => {
           const name = String(db.row("accounts", book, account)?.name ?? "");
           const difference = balance ? balance.file - balance.book : null;
+          let purchases = 0;
           change("files.add", name, (edit) => {
+            const added = new Set<string>();
             for (const p of plan) {
               if (p.do === "join" && p.match) {
                 const own = p.match.source_id === null;
@@ -326,6 +329,7 @@ export function bankFileRoutes(): Route[] {
               }
               if (p.do !== "add") continue;
               const id = newId();
+              added.add(id);
               const { ref: _, ...line } = p.line;
               const due = matchPlan(db, plans, { ...line, account_id: account });
               const row = {
@@ -339,6 +343,7 @@ export function bankFileRoutes(): Route[] {
                   { category_id: due.category_id, mode: "rest" },
                 ]);
             }
+            purchases = joinPurchases(db, book, edit, { fresh: added, by: caller.name, today });
             if (body.opening && balance && difference) {
               const first = db.one<{ date: string | null }>(
                 "SELECT MIN(date) AS date FROM transactions WHERE account_id = ?",
@@ -359,6 +364,7 @@ export function bankFileRoutes(): Route[] {
           const count = (what: LineChoice) => plan.filter((p) => p.do === what).length;
           return {
             ...{ added: count("add"), joined: count("join"), left: count("leave") },
+            purchases,
             difference: body.opening ? 0 : difference,
           };
         });

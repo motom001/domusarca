@@ -25,12 +25,13 @@ import { amountOn, priceOn } from "../../shared/plans.ts";
 import { wayMonth, type WayOption } from "../../shared/ways.ts";
 import type { HouseholdDb, Row } from "./db.ts";
 import { loanDues } from "./loans.ts";
-import { activePlans, OPEN_DAYS, plansIn, transferPairs, UNCATEGORISED } from "./transactions.ts";
+import { looseEnds } from "./purchases.ts";
+import { activePlans, OPEN_DAYS, plansIn, UNCATEGORISED } from "./transactions.ts";
 
 export function accountsOf(db: HouseholdDb, book: string, day: string): MoneyAccount[] {
   return db
     .all<Row & { id: string }>(
-      `SELECT a.id, a.name, a.kind, a.everyday, a.overdraft, a.closed, a.interest, a.position,
+      `SELECT a.id, a.name, a.kind, a.everyday, a.overdraft, a.closed, a.owner, a.funded_by, a.interest, a.position,
          COALESCE(SUM(t.amount), 0) AS balance, MAX(CASE WHEN t.state = 'booked' THEN t.date END) AS last
        FROM accounts a LEFT JOIN transactions t ON t.account_id = a.id AND t.date <= ?
        WHERE a.book_id = ? GROUP BY a.id ORDER BY a.closed, a.position, a.name`,
@@ -487,6 +488,7 @@ export function overviewOf(db: HouseholdDb, book: string, today: string): Overvi
       const date = addDays(`${m.month}-01`, i);
       if (date >= today && date <= end && amount < low.amount) low = { date, amount };
     });
+  const loose = looseEnds(db, book);
   const count = (where: string) =>
     db.one<{ n: number }>(
       `SELECT COUNT(*) AS n FROM transactions t WHERE t.book_id = ? AND ${where}`,
@@ -507,8 +509,9 @@ export function overviewOf(db: HouseholdDb, book: string, today: string): Overvi
     overdraft: accounts.reduce((sum, a) => sum + a.overdraft, 0),
     todo: {
       uncategorised: count(UNCATEGORISED),
-      entered: count("t.state = 'entered'"),
-      transfers: transferPairs(db, book).length,
+      entered: count("t.state = 'entered' AND t.covers_id IS NULL"),
+      transfers: loose.transfers.length,
+      purchases: loose.purchases.length,
     },
     last: accounts.reduce<string | null>(
       (l, a) => (a.last && (!l || a.last > l) ? a.last : l),

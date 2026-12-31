@@ -138,6 +138,28 @@ const WORDS = {
     "Lass das offen, wenn du gerade erst bezahlt hast. Später wird sie mit der Buchung der Bank verbunden.",
   ],
   "book.source.manual": ["Entered by hand.", "Von Hand eingetragen."],
+  "book.source.purchase": [
+    "Added when joining a purchase.",
+    "Beim Verbinden eines Einkaufs ergänzt.",
+  ],
+  "book.paid.through": ["{service}, charged to {bank}", "{service}, abgebucht von {bank}"],
+  "book.paid.expected": ["{service}, not charged yet", "{service}, noch nicht abgebucht"],
+  "book.paid.by": ["through {service}", "über {service}"],
+  "book.paid.note": [
+    "{bank} was charged for this purchase on {day}. It counts once.",
+    "Dieser Einkauf wurde am {day} von {bank} abgebucht. Er zählt nur einmal.",
+  ],
+  "book.paid.note.expected": [
+    "The debit of this purchase from {bank} is still to come. It is counted already, and only once.",
+    "Die Abbuchung dieses Einkaufs von {bank} kommt noch. Er ist schon eingerechnet und zählt nur einmal.",
+  ],
+  "book.paid.part": ["Part them", "Trennen"],
+  "book.review.purchases": ["Purchase and debit", "Einkauf und Abbuchung"],
+  "book.review.purchases.lead": [
+    "Joined, each purchase shows and counts once.",
+    "Verbunden steht jeder Einkauf nur einmal da und zählt nur einmal.",
+  ],
+  "book.review.purchases.all": ["Join all {count}", "Alle {count} verbinden"],
   "book.source.example": ["Part of the made-up example.", "Teil des erfundenen Beispiels."],
   "book.source.file": ["Read in from a file.", "Aus einer Datei eingelesen."],
   "book.source.actual": ["Taken over from Actual.", "Aus Actual übernommen."],
@@ -356,6 +378,14 @@ const WORDS = {
   "book.file.added_other": ["{count} bookings added.", "{count} Buchungen aufgenommen."],
   "book.file.joined_one": ["1 joined.", "1 verbunden."],
   "book.file.joined_other": ["{count} joined.", "{count} verbunden."],
+  "book.file.purchases_one": [
+    "1 purchase was joined with its debit and counts once.",
+    "1 Einkauf wurde mit seiner Abbuchung verbunden und zählt nur einmal.",
+  ],
+  "book.file.purchases_other": [
+    "{count} purchases were joined with their debits and count once each.",
+    "{count} Einkäufe wurden mit ihren Abbuchungen verbunden und zählen je nur einmal.",
+  ],
   "book.file.look": ["Look at the bookings", "Buchungen ansehen"],
   "book.done.files.add": ["File read in", "Datei eingelesen"],
   "book.error.file-zip": [
@@ -413,6 +443,14 @@ const WORDS = {
   "book.todo.uncategorised_other": [
     "{count} bookings without a category",
     "{count} Buchungen ohne Kategorie",
+  ],
+  "book.todo.purchases_one": [
+    "1 purchase to join with its debit",
+    "1 Einkauf mit seiner Abbuchung verbinden",
+  ],
+  "book.todo.purchases_other": [
+    "{count} purchases to join with their debits",
+    "{count} Einkäufe mit ihren Abbuchungen verbinden",
   ],
   "book.todo.transfers_one": [
     "1 likely transfer between your accounts",
@@ -652,6 +690,17 @@ const WORDS = {
   "book.account.remove": ["Remove account", "Konto löschen"],
   "book.account.last": ["newest booking {day}", "neueste Buchung {day}"],
   "book.account.kind": ["Kind of account", "Art des Kontos"],
+  "book.account.owner": ["Whose it is", "Wem es gehört"],
+  "book.account.owner.hint": [
+    "If you like. It helps when both of you have the same kind of account.",
+    "Wenn du magst. Das hilft, wenn ihr beide so ein Konto habt.",
+  ],
+  "book.account.funded": ["Takes its money from", "Bucht ab von"],
+  "book.account.funded.none": ["No account", "Keinem Konto"],
+  "book.account.funded.hint": [
+    "Then each purchase is joined with the debit of the bank and counts once. The name of the service has to be in the name of this account.",
+    "Dann wird jeder Einkauf mit der Abbuchung der Bank verbunden und zählt nur einmal. Der Name des Dienstes muss im Namen dieses Kontos stehen.",
+  ],
   "book.account.overdraft": ["Overdraft", "Dispo"],
   "book.account.everyday": ["For everyday life", "Für den Alltag"],
   "book.account.everyday.hint": [
@@ -662,7 +711,8 @@ const WORDS = {
   "book.kind-of.giro": ["Current account", "Girokonto"],
   "book.kind-of.cash": ["Cash", "Bargeld"],
   "book.kind-of.savings": ["Savings", "Sparkonto"],
-  "book.kind-of.card": ["Card or payment service", "Karte oder Bezahldienst"],
+  "book.kind-of.card": ["Card", "Kreditkarte"],
+  "book.kind-of.wallet": ["Payment service such as PayPal", "Bezahldienst wie PayPal"],
   "book.kind-of.loan": ["Loan", "Kredit"],
   "book.kind-of.depot": ["Investments", "Depot"],
   "book.kind-of.crypto": ["Crypto", "Krypto"],
@@ -824,6 +874,11 @@ const WORDS = {
   "book.done.transactions.remove": ["Booking removed", "Buchung gelöscht"],
   "book.done.transactions.categorise": ["Categories set", "Kategorien zugeordnet"],
   "book.done.transactions.pair": ["Joined as a transfer", "Als Umbuchung verbunden"],
+  "book.done.transactions.purchases": [
+    "Purchase and debit joined",
+    "Einkauf und Abbuchung verbunden",
+  ],
+  "book.done.transactions.part": ["Purchase and debit parted", "Einkauf und Abbuchung getrennt"],
   "book.done.accounts.add": ["Account added", "Konto angelegt"],
   "book.done.accounts.change": ["Account changed", "Konto geändert"],
   "book.done.accounts.remove": ["Account removed", "Konto gelöscht"],
@@ -902,6 +957,10 @@ const WORDS = {
   "book.error.transfer-parts": [
     "A transfer has no categories.",
     "Eine Umbuchung hat keine Kategorien.",
+  ],
+  "book.error.covers": [
+    "This debit belongs to a purchase. Part the two first, then you can change it.",
+    "Diese Abbuchung gehört zu einem Einkauf. Trenn die beiden zuerst, dann kannst du sie ändern.",
   ],
   "book.error.no-pair": [
     "These two bookings do not fit together.",

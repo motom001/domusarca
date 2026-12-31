@@ -26,6 +26,7 @@ type SourceTable = "accounts" | "groups" | "pots" | "categories" | "plans" | "tr
 /** Actual does not know kinds of accounts, so the name has to tell. People can change it afterwards. */
 const KINDS: readonly (readonly [RegExp, AccountKind])[] = [
   [/kredit(?!karte)|darlehen|\bloan|mortgage|hypothek|baufinanz/iu, "loan"],
+  [/paypal|bezahldienst|payment service/iu, "wallet"],
   [/kreditkarte|credit ?card|\bvisa\b|master ?card|\bamex\b/iu, "card"],
   [/depot|\betfs?\b|aktien|wertpapier|stocks?\b|broker|invest/iu, "depot"],
   [/bitcoin|crypto|krypto|\bbtc\b/iu, "crypto"],

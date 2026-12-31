@@ -26,6 +26,7 @@ export function OverviewPage() {
     { step: "pots", href: workHref("pots") },
   ];
   const todo = [
+    { what: "purchases", href: workHref("bookings", "review") },
     { what: "uncategorised", href: bookingsHref({ only: "uncategorised" }) },
     { what: "transfers", href: workHref("bookings") },
     { what: "entered", href: bookingsHref({ only: "entered" }) },

@@ -80,6 +80,14 @@ const MIGRATIONS = [
     tbl TEXT NOT NULL, row_id TEXT NOT NULL, before TEXT, PRIMARY KEY (change_id, nr));
   CREATE INDEX change_rows_row ON change_rows (tbl, row_id);
   `,
+  // Payment services: where they take their money from, and what stands behind a purchase.
+  `
+  ALTER TABLE accounts ADD COLUMN owner TEXT NOT NULL DEFAULT '';
+  ALTER TABLE accounts ADD COLUMN funded_by TEXT REFERENCES accounts(id);
+  ALTER TABLE transactions ADD COLUMN covers_id TEXT;
+  CREATE INDEX transactions_covers ON transactions (covers_id);
+  `,
+  // Loans and new prices.
   `
   ALTER TABLE accounts ADD COLUMN interest INTEGER;
   ALTER TABLE plans ADD COLUMN prices TEXT NOT NULL DEFAULT '[]';

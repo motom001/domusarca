@@ -34,6 +34,7 @@ interface Chosen {
 interface Result {
   readonly added: number;
   readonly joined: number;
+  readonly purchases: number;
 }
 
 const base64 = (file: File) =>
@@ -68,6 +69,7 @@ export function ImportFiles() {
         <Notice tone="good">
           {t("book.file.added", { count: result.added })}
           {result.joined > 0 && ` ${t("book.file.joined", { count: result.joined })}`}
+          {result.purchases > 0 && ` ${t("book.file.purchases", { count: result.purchases })}`}
         </Notice>
       )}
       {writes && (
