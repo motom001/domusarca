@@ -574,6 +574,10 @@
   width: 14rem;
 }
 
+.book-table__extra {
+  width: 6rem;
+}
+
 .book-table th,
 .book-table td {
   padding: 7px 8px;
@@ -792,6 +796,18 @@
 
   .book-table__names {
     width: 9rem;
+  }
+
+  .book-table__extra {
+    display: none;
+  }
+
+  .book-table--years .book-table__names {
+    width: 7.5rem;
+  }
+
+  .book-table--years td {
+    padding-inline: 4px;
   }
 
   .book-table th[scope="row"] {

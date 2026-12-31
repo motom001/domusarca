@@ -329,6 +329,27 @@ describe("the household book", () => {
     expect(screen.getByRole("rowheader", { name: "Directly in Car" })).toBeTruthy();
   });
 
+  it("compares the running year with the same days of the year before", async () => {
+    open("/book/reports");
+    expect(
+      await screen.findByText(
+        "This year is still running, so the year before counts only up to March 15, 2026.",
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText("The book begins on February 1, 2026, so 2026 is not complete."),
+    ).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Home and contracts" }));
+    const rent = screen.getByRole("rowheader", { name: "Rent" }).closest("tr") as HTMLElement;
+    expect(
+      within(rent)
+        .getAllByRole("cell")
+        .map((c) => c.textContent),
+    ).toEqual([...["€4,020", "€2,680", "+€1,340", "–"]]);
+    const link = within(rent).getByRole("link", { name: "€2,680" }) as HTMLAnchorElement;
+    expect(link.getAttribute("href")).toMatch(/from=2026-01-01&to=2026-03-15$/u);
+  });
+
   it("shows how a loan is paid off and adds its interest", async () => {
     const { data } = await ask<{ accounts: MoneyAccount[] }>("GET", `/books/${book}`);
     const loan = data.accounts.find((a) => a.kind === "loan") as MoneyAccount;
@@ -377,7 +398,7 @@ describe("the household book", () => {
     expect(await within(history).findByText("taken back")).toBeTruthy();
   });
 
-  it.each(["pots", "plans", "ways", "wealth", "settings", "outlook"])(
+  it.each(["pots", "reports", "plans", "ways", "wealth", "settings", "outlook"])(
     "opens %s with every text in place",
     async (view) => {
       open(`/book/${view}`);

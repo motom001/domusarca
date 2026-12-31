@@ -65,14 +65,16 @@ export function Lines({
   const readout: ReactNode =
     shown === null ? null : (
       <>
-        {labelAt(shown)}:{" "}
-        {series.map((s, i) => (
-          <span key={s.name}>
-            {i > 0 && " · "}
-            {series.length > 1 && `${s.name} `}
-            <strong>{format(s.values[shown] ?? 0)}</strong>
-          </span>
-        ))}
+        {labelAt(shown)}: {/* A line may end before the others do. */}
+        {series
+          .filter((s) => shown < s.values.length)
+          .map((s, i) => (
+            <span key={s.name}>
+              {i > 0 && " · "}
+              {series.length > 1 && `${s.name} `}
+              <strong>{format(s.values[shown] ?? 0)}</strong>
+            </span>
+          ))}
       </>
     );
   return (

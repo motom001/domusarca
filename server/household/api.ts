@@ -36,6 +36,7 @@ import {
   potsOf,
   wealthOf,
 } from "./figures.ts";
+import { reportOf } from "./report.ts";
 import {
   activePlans,
   findTransactions,
@@ -445,6 +446,14 @@ export const routes: Route[] = [
           : {}),
       });
     },
+  }),
+  route({
+    method: "GET",
+    path: "/books/:book/report",
+    about: "A year by category beside the year before; the running year against the same days",
+    query: { year: "Default this year" },
+    run: ({ db, book, query, today }) =>
+      reportOf(db, book, today, number(query, "year", Number(today.slice(0, 4)), 1901, 9999)),
   }),
   route({
     method: "GET",
