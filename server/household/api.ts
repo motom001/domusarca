@@ -19,6 +19,7 @@ import { parseMoney } from "../../shared/money.ts";
 import { compareWays, type WayOption } from "../../shared/ways.ts";
 import { readActualFile } from "../imports/actual-file.ts";
 import { takeOver } from "../imports/actual.ts";
+import { bankFileRoutes } from "../imports/bank.ts";
 import { newId, TABLES, type HouseholdDb, type Row, type Table } from "./db.ts";
 import { fillExample, startCategories, type Language } from "./example.ts";
 import { f, readFields, readSome, Refused, type Fields, type Read } from "./fields.ts";
@@ -627,6 +628,8 @@ export const routes: Route[] = [
       };
     },
   }),
+
+  ...bankFileRoutes(),
 
   // Accounts
   ...resource({

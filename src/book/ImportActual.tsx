@@ -1,5 +1,5 @@
 /** The move from Actual: choose the export, see what would come, then take it over. */
-import { useId, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Button, ButtonRow, Card, Facts, Notice, SectionTitle, Tag } from "@basis-app/ui";
 import type { ActualReport } from "../../shared/actual.ts";
 import { ApiError, ask } from "./client.ts";
@@ -24,7 +24,6 @@ export function ImportActual() {
     book.source === "actual" && writes ? "this" : "new",
   );
   const input = useRef<HTMLInputElement>(null);
-  const label = useId();
   const [name, setName] = useState<string>();
   const [file, setFile] = useState<string>();
   const [report, setReport] = useState<ActualReport>();
@@ -74,51 +73,49 @@ export function ImportActual() {
   return (
     <Card label={t("book.import.actual")}>
       <SectionTitle>{t("book.import.actual")}</SectionTitle>
-      <p>{t("book.actual.lead")}</p>
-      <div className="app-form">
-        {writes && (
-          <Field label={t("book.actual.into")}>
-            <select
-              value={into}
-              disabled={busy !== undefined}
-              onChange={(e) => {
-                const where = e.target.value as "new" | "this";
-                setInto(where);
-                if (file) void look(file, where);
-              }}
-            >
-              <option value="new">{t("book.actual.into.new")}</option>
-              <option value="this">{t("book.actual.into.this", { name: book.name })}</option>
-            </select>
-          </Field>
-        )}
-        <div className="app-field">
-          <span id={label}>{t("book.actual.file")}</span>
-          <ButtonRow>
-            <Button disabled={busy !== undefined} onClick={() => input.current?.click()}>
-              {t("book.actual.choose")}
-            </Button>
-          </ButtonRow>
-          {name && <small>{name}</small>}
-          <input
-            ref={input}
-            type="file"
-            hidden
-            aria-labelledby={label}
-            accept=".zip,application/zip"
+      <p className="app-quiet">{t("book.actual.lead")}</p>
+      <p className="app-quiet">{t("book.actual.how")}</p>
+      {writes && (
+        <Field label={t("book.actual.into")}>
+          <select
+            value={into}
+            disabled={busy !== undefined}
             onChange={(e) => {
-              const chosen = e.target.files?.[0];
-              // The same file again is a choice, too.
-              e.target.value = "";
-              if (chosen) choice(chosen);
+              const where = e.target.value as "new" | "this";
+              setInto(where);
+              if (file) void look(file, where);
             }}
-          />
-          <small className="app-quiet">{t("book.actual.how")}</small>
-        </div>
-      </div>
+          >
+            <option value="new">{t("book.actual.into.new")}</option>
+            <option value="this">{t("book.actual.into.this", { name: book.name })}</option>
+          </select>
+        </Field>
+      )}
+      <ButtonRow>
+        <Button
+          kind={file ? "secondary" : "primary"}
+          disabled={busy !== undefined}
+          onClick={() => input.current?.click()}
+        >
+          {t(file ? "book.file.other" : "book.file.choose")}
+        </Button>
+      </ButtonRow>
+      <input
+        ref={input}
+        type="file"
+        hidden
+        aria-label={t("book.actual.file")}
+        accept=".zip,application/zip"
+        onChange={(e) => {
+          const chosen = e.target.files?.[0];
+          // The same file again is a choice, too.
+          e.target.value = "";
+          if (chosen) choice(chosen);
+        }}
+      />
       {busy === "look" && <p className="app-quiet">{t("book.actual.looking")}</p>}
       {error && <Notice tone="bad">{error}</Notice>}
-      {report && <Report report={report} done={done} />}
+      {report && <Report report={report} done={done} file={name} />}
       {nothing && <Notice tone="good">{t("book.actual.nothing")}</Notice>}
       {report && !done && !nothing && (
         <ButtonRow>
@@ -138,7 +135,15 @@ export function ImportActual() {
   );
 }
 
-function Report({ report, done }: { readonly report: ActualReport; readonly done: boolean }) {
+function Report({
+  report,
+  done,
+  file,
+}: {
+  readonly report: ActualReport;
+  readonly done: boolean;
+  readonly file: string | undefined;
+}) {
   const { t, f } = useHousehold();
   const { added, balances, hints } = report;
   const same = balances.every((b) => b.actual === b.here);
@@ -149,6 +154,7 @@ function Report({ report, done }: { readonly report: ActualReport; readonly done
       <Facts
         framed={false}
         rows={[
+          { label: t("book.file.name"), value: file },
           ...(["transactions", "accounts", "categories", "plans", "pots"] as const).map((k) => ({
             label: t(`book.actual.added.${k}`),
             value: count(added[k]),
