@@ -1,5 +1,5 @@
 /** Bookings: the list with one line for each, and a form beside it that can split one into parts. */
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import {
   Button,
   ButtonRow,
@@ -11,6 +11,7 @@ import {
   ListHead,
   Notice,
   SectionTitle,
+  TabPanel,
   Tabs,
   Tag,
   buttonLook,
@@ -245,6 +246,23 @@ export function BookingList({ current }: { readonly current: string | undefined 
         </ButtonRow>
       )}
     </>
+  );
+}
+
+/** The fields belong to the tab above them; a transfer that is there already has no tabs. */
+function UnderTabs({
+  way,
+  children,
+}: {
+  readonly way: string | undefined;
+  readonly children: ReactNode;
+}) {
+  return way === undefined ? (
+    children
+  ) : (
+    <TabPanel id="way" value={way} className="book-fields">
+      {children}
+    </TabPanel>
   );
 }
 
@@ -509,118 +527,120 @@ function BookingForm({ booking }: { readonly booking?: Transaction }) {
                   ).map((value) => ({ value, label: t(`book.way.${value}`) }))}
                 />
               )}
-              <Field label={t("book.amount")}>
-                <MoneyInput
-                  className="book-input-large"
-                  value={d.amount}
-                  autoFocus={!booking}
-                  onChange={(amount) => set({ amount })}
-                />
-              </Field>
-              {d.way !== "transfer" && (
-                <Field label={t(d.way === "in" ? "book.payee.in" : "book.payee")}>
-                  <input
-                    value={d.payee}
-                    list="payees"
-                    maxLength={200}
-                    autoComplete="off"
-                    onChange={(e) => {
-                      const payee = e.target.value;
-                      const hit = known?.payees.find((p) => p.name === payee);
-                      // The usual category comes along, but never over one that was chosen.
-                      set({
-                        payee,
-                        ...(hit?.category_id && !d.category_id && d.parts.length === 0
-                          ? { category_id: hit.category_id }
-                          : {}),
-                      });
-                    }}
+              <UnderTabs way={fixed ? undefined : d.way}>
+                <Field label={t("book.amount")}>
+                  <MoneyInput
+                    className="book-input-large"
+                    value={d.amount}
+                    autoFocus={!booking}
+                    onChange={(amount) => set({ amount })}
                   />
-                  <datalist id="payees">
-                    {known?.payees.map((p) => (
-                      <option key={p.name} value={p.name} />
-                    ))}
-                  </datalist>
                 </Field>
-              )}
-              {!fixed && d.way !== "transfer" && (
-                <>
-                  {d.parts.length === 0 ? (
-                    <CategoryField
-                      label={t("book.category")}
-                      value={d.category_id}
-                      suggested={usual}
-                      income={d.way === "in"}
-                      onChange={(category_id) => set({ category_id })}
+                {d.way !== "transfer" && (
+                  <Field label={t(d.way === "in" ? "book.payee.in" : "book.payee")}>
+                    <input
+                      value={d.payee}
+                      list="payees"
+                      maxLength={200}
+                      autoComplete="off"
+                      onChange={(e) => {
+                        const payee = e.target.value;
+                        const hit = known?.payees.find((p) => p.name === payee);
+                        // The usual category comes along, but never over one that was chosen.
+                        set({
+                          payee,
+                          ...(hit?.category_id && !d.category_id && d.parts.length === 0
+                            ? { category_id: hit.category_id }
+                            : {}),
+                        });
+                      }}
                     />
-                  ) : (
-                    <PartsEditor draft={d} set={set} />
-                  )}
-                  {d.parts.length === 0 && (
-                    <ButtonRow>
-                      <Button
-                        small
-                        onClick={() =>
-                          set({
-                            parts: [
-                              { category_id: null, mode: "percent", value: "", note: "" },
-                              { category_id: d.category_id, mode: "rest", value: "", note: "" },
-                            ],
-                          })
-                        }
-                      >
-                        {t("book.split")}
-                      </Button>
-                    </ButtonRow>
-                  )}
-                </>
-              )}
-              <div className="book-pair">
-                <Field label={t(d.way === "transfer" && !booking ? "book.from" : "book.account")}>
-                  <AccountSelect
-                    value={d.account_id}
-                    onChange={(account_id) => set({ account_id })}
-                  />
-                </Field>
-                {d.way === "transfer" && !booking ? (
-                  <Field label={t("book.to")}>
+                    <datalist id="payees">
+                      {known?.payees.map((p) => (
+                        <option key={p.name} value={p.name} />
+                      ))}
+                    </datalist>
+                  </Field>
+                )}
+                {!fixed && d.way !== "transfer" && (
+                  <>
+                    {d.parts.length === 0 ? (
+                      <CategoryField
+                        label={t("book.category")}
+                        value={d.category_id}
+                        suggested={usual}
+                        income={d.way === "in"}
+                        onChange={(category_id) => set({ category_id })}
+                      />
+                    ) : (
+                      <PartsEditor draft={d} set={set} />
+                    )}
+                    {d.parts.length === 0 && (
+                      <ButtonRow>
+                        <Button
+                          small
+                          onClick={() =>
+                            set({
+                              parts: [
+                                { category_id: null, mode: "percent", value: "", note: "" },
+                                { category_id: d.category_id, mode: "rest", value: "", note: "" },
+                              ],
+                            })
+                          }
+                        >
+                          {t("book.split")}
+                        </Button>
+                      </ButtonRow>
+                    )}
+                  </>
+                )}
+                <div className="book-pair">
+                  <Field label={t(d.way === "transfer" && !booking ? "book.from" : "book.account")}>
                     <AccountSelect
-                      value={d.to_account_id}
-                      none={t("book.please-choose")}
-                      without={d.account_id}
-                      onChange={(to_account_id) => set({ to_account_id })}
+                      value={d.account_id}
+                      onChange={(account_id) => set({ account_id })}
                     />
                   </Field>
-                ) : null}
-                <Field label={t("book.day")}>
+                  {d.way === "transfer" && !booking ? (
+                    <Field label={t("book.to")}>
+                      <AccountSelect
+                        value={d.to_account_id}
+                        none={t("book.please-choose")}
+                        without={d.account_id}
+                        onChange={(to_account_id) => set({ to_account_id })}
+                      />
+                    </Field>
+                  ) : null}
+                  <Field label={t("book.day")}>
+                    <input
+                      type="date"
+                      required
+                      value={d.date}
+                      onChange={(e) => set({ date: e.target.value })}
+                    />
+                  </Field>
+                </div>
+                <Field label={t("book.note")}>
                   <input
-                    type="date"
-                    required
-                    value={d.date}
-                    onChange={(e) => set({ date: e.target.value })}
+                    value={d.note}
+                    maxLength={1000}
+                    onChange={(e) => set({ note: e.target.value })}
                   />
                 </Field>
-              </div>
-              <Field label={t("book.note")}>
-                <input
-                  value={d.note}
-                  maxLength={1000}
-                  onChange={(e) => set({ note: e.target.value })}
-                />
-              </Field>
-              {account(d.account_id)?.kind !== "cash" && !fixed && (
-                <label className="book-check">
-                  <input
-                    type="checkbox"
-                    checked={d.booked}
-                    onChange={(e) => set({ booked: e.target.checked })}
-                  />
-                  <span>
-                    {t("book.booked")}
-                    <small className="app-quiet">{t("book.booked.hint")}</small>
-                  </span>
-                </label>
-              )}
+                {account(d.account_id)?.kind !== "cash" && !fixed && (
+                  <label className="book-check">
+                    <input
+                      type="checkbox"
+                      checked={d.booked}
+                      onChange={(e) => set({ booked: e.target.checked })}
+                    />
+                    <span>
+                      {t("book.booked")}
+                      <small className="app-quiet">{t("book.booked.hint")}</small>
+                    </span>
+                  </label>
+                )}
+              </UnderTabs>
             </>
           );
         }}

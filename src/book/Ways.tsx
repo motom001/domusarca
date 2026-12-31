@@ -208,6 +208,7 @@ function WayForm({ way }: { readonly way?: Compared }) {
                   />
                 </Field>
               </div>
+              <p className="app-quiet">{t("book.ways.signs")}</p>
               <div className="book-columns">
                 {d.options.map((o, i) => (
                   <OptionCard

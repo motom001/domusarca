@@ -34,7 +34,7 @@ const shelfOf = (a: MoneyAccount): Shelf =>
           : "savings";
 
 export function AccountList({ current }: { readonly current: string | undefined }) {
-  const { t, f, accounts, writes } = useHousehold();
+  const { t, f, accounts, writes, narrow } = useHousehold();
   return (
     <>
       <ListHead
@@ -48,6 +48,11 @@ export function AccountList({ current }: { readonly current: string | undefined 
         }
       />
       {accounts.length === 0 && <p className="app-quiet">{t("book.accounts.none")}</p>}
+      {narrow && accounts.length > 0 && (
+        <div className="book-page">
+          <WealthSums />
+        </div>
+      )}
       {SHELVES.map((shelf) => {
         const own = accounts.filter((a) => shelfOf(a) === shelf);
         return own.length === 0 ? null : (
@@ -112,12 +117,9 @@ function Course({ series }: { readonly series: (wealth: Wealth) => readonly Seri
   );
 }
 
-export function AccountPage({ entry }: { readonly entry: string | undefined }) {
+/** Everything together and how it developed. What goes up and down stays apart. */
+function WealthSums() {
   const { t, f, accounts } = useHousehold();
-  const account = accounts.find((a) => a.id === entry);
-  if (entry === "new") return <AccountForm key="new" />;
-  if (account) return <OpenAccount key={account.id} account={account} />;
-  if (entry) return <Notice tone="warn">{t("book.error.not-found")}</Notice>;
   const sum = (shelf: Shelf) =>
     accounts.filter((a) => shelfOf(a) === shelf).reduce((s, a) => s + a.balance, 0);
   const has = (shelf: Shelf) => accounts.some((a) => shelfOf(a) === shelf);
@@ -126,8 +128,7 @@ export function AccountPage({ entry }: { readonly entry: string | undefined }) {
   const total = (list: readonly MoneyAccount[]) => (w: Wealth) =>
     w.months.map((m) => list.reduce((s, a) => s + (m.accounts[a.id] ?? 0), 0));
   return (
-    <div className="book-page">
-      <ColumnHead title={t("book.view.wealth")} lead={t("book.wealth.lead")} />
+    <>
       <Card label={t("book.wealth.sure")}>
         <SectionTitle>{t("book.wealth.sure")}</SectionTitle>
         <p className="book-figure">{f.money(sure.reduce((s, a) => s + a.balance, 0))}</p>
@@ -158,6 +159,20 @@ export function AccountPage({ entry }: { readonly entry: string | undefined }) {
             : []),
         ]}
       />
+    </>
+  );
+}
+
+export function AccountPage({ entry }: { readonly entry: string | undefined }) {
+  const { t, accounts } = useHousehold();
+  const account = accounts.find((a) => a.id === entry);
+  if (entry === "new") return <AccountForm key="new" />;
+  if (account) return <OpenAccount key={account.id} account={account} />;
+  if (entry) return <Notice tone="warn">{t("book.error.not-found")}</Notice>;
+  return (
+    <div className="book-page">
+      <ColumnHead title={t("book.view.wealth")} lead={t("book.wealth.lead")} />
+      <WealthSums />
     </div>
   );
 }
