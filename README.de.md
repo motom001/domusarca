@@ -6,6 +6,8 @@
 
 Ein Haushaltsbuch, das zu Hause läuft.
 
+**Handbuch mit Bildern:** <https://motom001.github.io/domusarca/de/handbuch.html>
+
 **Stand:** Die erste Version ist zum Ausprobieren da. Lerne sie mit dem erfundenen Beispiel oder einer Kopie deiner Zahlen kennen, bevor du dich auf sie verlässt. Sie ist aus den Paketen der [basis-app](https://github.com/motom001/basis-app/blob/main/README.de.md) gebaut.
 
 ## Auf deinem Server
