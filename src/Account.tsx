@@ -14,8 +14,8 @@ import { accountHref } from "../shared/account.ts";
 import { APP, STORAGE_PREFIX } from "../shared/app.ts";
 import { version } from "./version.ts";
 
-/** Needs routes of the server first (guide "server", OAuth and API keys); then take it out here. */
-const HIDDEN = ["keys", "apps"];
+/** Needs routes of the server first (guide "server", OAuth); then take it out here. */
+const HIDDEN = ["apps"];
 
 export function AccountWindow({
   texts,

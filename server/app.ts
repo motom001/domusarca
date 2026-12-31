@@ -1,11 +1,12 @@
 /**
  * The app's server, put together from the packages: accounts and sign-in pages, the Workbench, and the
- * app's own part (`notes.ts`). It knows no port and no folder, so tests run it as a function.
+ * household books (`household/`). It knows no port and no folder, so tests run it as a function.
  */
 import { readFileSync } from "node:fs";
 import {
   AdminAreas,
   Accounts,
+  ApiKeys,
   AuditLog,
   Passkeys,
   PasswordLinks,
@@ -15,6 +16,8 @@ import {
   SignInFlow,
   SignInGuard,
   accountRoutes,
+  apiKeyRefusal,
+  apiKeyRoutes,
   chain,
   pageRoutes,
   passkeyRoutes,
@@ -40,7 +43,9 @@ import { APP } from "../shared/app.ts";
 import { areas } from "../shared/areas.ts";
 import { TEXTS } from "../shared/texts.ts";
 import { isWorkPage, WORK } from "../shared/work.ts";
-import { createNotes } from "./notes.ts";
+import { createHouseholdApi, routes, type Caller } from "./household/api.ts";
+import type { HouseholdDb } from "./household/db.ts";
+import { describeApi } from "./household/openapi.ts";
 import { released } from "./version.ts";
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
@@ -50,10 +55,11 @@ const { repository } = JSON.parse(read("../package.json")) as {
 
 export interface AppOptions {
   readonly store: Store;
+  readonly household: HouseholdDb;
   readonly key: ServerKey;
   readonly publicUrl: string;
-  /** Start with made-up notes. */
-  readonly demo?: boolean;
+  /** For tests: the day it is. */
+  readonly today?: () => string;
   /** Of this build (`version.ts`); default the last release. */
   readonly version?: string;
   /** Where the technical log goes besides the Workbench; default the console. */
@@ -64,15 +70,16 @@ type Session = Awaited<ReturnType<typeof sessionOf>>;
 
 export function createApp({
   store,
+  household,
   key,
   publicUrl,
-  demo = false,
+  today,
   version = released,
   out,
 }: AppOptions) {
   const clock = Date.now;
   const settings = store.settings;
-  const log = createLog({ modules: ["notes"], ...(out ? { out } : {}) });
+  const log = createLog({ modules: ["household"], ...(out ? { out } : {}) });
 
   // Accounts and sign-in.
   const audit = new AuditLog(store, clock);
@@ -98,6 +105,11 @@ export function createApp({
   const adminAreas = new AdminAreas(store, audit, clock);
   accounts.onAccessEnded((id) => sessions.endAccount(id));
   accounts.onAccessEnded((id) => links.end(id));
+  const keys = new ApiKeys({
+    store,
+    clock,
+    log: { record: (e) => log.module("system").info(e.action, e.details) },
+  });
 
   // Who is behind a request, looked up once.
   const people = new WeakMap<Request, Promise<Session>>();
@@ -135,13 +147,37 @@ export function createApp({
     clock,
   });
 
-  // The app's own part, then the Workbench with its standard areas.
-  const notes = createNotes({
-    store: settings,
-    logger: log.module("notes"),
-    demo,
-    language: (request) => workbench.language(request),
+  const keyApi = apiKeyRoutes({ keys, authenticate });
+
+  // The household books, then the Workbench with its standard areas.
+  const books = createHouseholdApi({
+    db: household,
+    logger: log.module("household"),
+    routes,
+    describe: describeApi(routes, version),
+    people: async () =>
+      (await store.accounts.list()).filter((a) => !a.locked).map(({ id, name }) => ({ id, name })),
+    ...(today ? { today } : {}),
   });
+  /** `/api/v1` answers a person in the browser and an API key alike. */
+  const householdApi = async (request: Request): Promise<Response | null> => {
+    if (!new URL(request.url).pathname.startsWith("/api/v1/")) return null;
+    const access = await keys.access(request);
+    const language = (request.headers.get("accept-language") ?? "en").startsWith("de")
+      ? "de"
+      : "en";
+    if (access && !access.ok) return apiKeyRefusal(access, language);
+    const account = access?.account ?? (await session(request))?.account;
+    if (!account) return json({ error: "not-signed-in" }, 401);
+    const chosen = access ? language : await workbench.language(request);
+    const caller: Caller = {
+      person: account.id,
+      name: account.name,
+      writes: access?.key.level !== "read",
+      language: chosen.startsWith("de") ? "de" : "en",
+    };
+    return books(request, caller);
+  };
   const errors = createErrorsServer({ version, actor, logger: log.module("workbench") });
   const versions = createVersionsServer({
     build: {
@@ -186,10 +222,10 @@ export function createApp({
         area: OVERVIEW,
         cards: async () => [
           {
-            id: "notes",
+            id: "books",
             area: OVERVIEW,
-            title: { key: "notes.card" },
-            value: (await notes.list()).length,
+            title: { key: "books.card" },
+            value: household.one<{ n: number }>("SELECT COUNT(*) AS n FROM books")?.n ?? 0,
             href: WORK,
           },
         ],
@@ -212,14 +248,16 @@ export function createApp({
     const url = new URL(request.url);
     if (!url.pathname.startsWith("/api/")) return null;
     if (url.pathname === "/api/status") return json({ state: "running", version });
-    if (!(await session(request))) return json({ error: "not-signed-in" }, 401);
     try {
+      const book = await householdApi(request);
+      if (book) return book;
+      if (!(await session(request))) return json({ error: "not-signed-in" }, 401);
       return (
         (await accountApi(request)) ??
+        (await keyApi.handle(request)) ??
         (await workbench.handle(request)) ??
         (url.pathname === "/api/client-errors" ? await errors.handle(request) : null) ??
-        // The work area is open to everyone who is signed in; from here on the Workbench's rights count.
-        (await notes.handle(request)) ??
+        // Everyone who is signed in sees their books; from here on the Workbench's rights count.
         (await workbench.guard(request)) ??
         (await logServer.handle(request)) ??
         (await errors.handle(request)) ??

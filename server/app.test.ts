@@ -3,6 +3,7 @@ import { memoryStore, setPasswordTestParameters } from "@basis-app/server";
 import { APP } from "../shared/app.ts";
 import { WORK } from "../shared/work.ts";
 import { createApp } from "./app.ts";
+import { HouseholdDb } from "./household/db.ts";
 
 const ORIGIN = "http://app.invalid";
 const PASSWORD = "a made-up password 42";
@@ -43,9 +44,9 @@ describe("the server", () => {
     cookie = "";
     app = createApp({
       store: memoryStore(),
+      household: new HouseholdDb(),
       key: randomBytes(32),
       publicUrl: ORIGIN,
-      demo: true,
       out: () => {},
     });
     await app.firstAccount("admin@example.org", PASSWORD);
@@ -55,7 +56,7 @@ describe("the server", () => {
     const page = await call("/workbench/log");
     expect(page?.status).toBe(303);
     expect(page?.headers.get("location")).toBe("/signin?next=%2Fworkbench%2Flog");
-    expect((await call("/api/notes"))?.status).toBe(401);
+    expect((await call("/api/v1/books"))?.status).toBe(401);
     expect(await (await call("/signin"))?.text()).toContain(APP.name);
   });
 
@@ -98,15 +99,27 @@ describe("the server", () => {
     expect(await (await call(brand.logo))?.text()).toContain("<svg");
   });
 
-  it("adds, changes and removes notes", async () => {
+  it("lets an API key in, and one that only reads change nothing", async () => {
     await signIn();
-    expect((await send("/api/notes", "POST", { title: " " }))?.status).toBe(422);
-    const added = await json<{ id: string }>(send("/api/notes", "POST", { title: "Tea" }));
-    expect((await send(`/api/notes/${added.id}`, "PUT", { title: "Green tea" }))?.status).toBe(200);
-    const { notes } = await json<{ notes: { title: string }[] }>(call("/api/notes"));
-    expect(notes.map((n) => n.title)).toContain("Green tea");
-    expect((await call(`/api/notes/${added.id}`, { method: "DELETE" }))?.status).toBe(204);
-    expect((await call(`/api/notes/${added.id}`, { method: "DELETE" }))?.status).toBe(404);
+    const make = (level: string) =>
+      json<{ token: string }>(send("/api/keys", "POST", { name: level, level }));
+    const [write, read] = [await make("write"), await make("read")];
+    cookie = "";
+    const as = (token: string) => ({
+      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+    });
+    const body = JSON.stringify({ name: "Home" });
+    const added = await call("/api/v1/books", { method: "POST", body, ...as(write.token) });
+    expect(added?.status).toBe(201);
+    expect(await json(call("/api/v1/books", as(read.token)))).toMatchObject({
+      books: [{ name: "Home", role: "owner" }],
+    });
+    expect((await call("/api/v1/books", { method: "POST", body, ...as(read.token) }))?.status).toBe(
+      403,
+    );
+    expect((await call("/api/v1/books", as("bas_key_unknown")))?.status).toBe(401);
+    const api = await json<{ paths: object }>(call("/api/v1/openapi.json", as(read.token)));
+    expect(Object.keys(api.paths)).toContain("/books/{book}/transactions");
   });
 
   it("gives everyone the work area, and the Workbench only to those who manage something", async () => {
@@ -122,7 +135,7 @@ describe("the server", () => {
       body: new URLSearchParams({ password: PASSWORD, repeat: PASSWORD }).toString(),
     });
     await signIn("lea@example.org");
-    expect((await call("/api/notes"))?.status).toBe(200);
+    expect((await call("/api/v1/books"))?.status).toBe(200);
     expect(await json(call("/api/workbench/frame"))).toMatchObject({ managed: [] });
     for (const path of ["log", "errors", "versions", "designs"])
       expect((await call(`/api/workbench/${path}`))?.status, path).toBe(403);

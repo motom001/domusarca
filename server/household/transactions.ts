@@ -1,0 +1,283 @@
+/** Bookings: one row each, whatever they are split into, with their parts below. */
+import { addDays, daysBetween, occurrences, type Unit } from "../../shared/dates.ts";
+import type { Part, Transaction } from "../../shared/model.ts";
+import { splitAmount, type PartMode } from "../../shared/money.ts";
+import { newId, type Edit, type HouseholdDb, type Row } from "./db.ts";
+import { Refused } from "./fields.ts";
+
+type Bare = Omit<Transaction, "parts">;
+
+const PART_COLUMNS = "id, category_id, amount, mode, share, note";
+const COLUMNS =
+  "id, account_id, date, amount, payee, note, kind, state, source, transfer_id, plan_id, plan_date, created_by";
+
+export interface PartGiven {
+  readonly category_id: string | null;
+  readonly mode: PartMode;
+  readonly amount?: number | undefined;
+  readonly share?: number | undefined;
+  readonly note?: string | undefined;
+}
+
+export interface Filter {
+  readonly account?: string | undefined;
+  readonly category?: string | undefined;
+  readonly pot?: string | undefined;
+  readonly plan?: string | undefined;
+  readonly from?: string | undefined;
+  readonly to?: string | undefined;
+  /** Words in payee, note or parts; an amount finds the amount. */
+  readonly q?: string | undefined;
+  readonly amount?: number | undefined;
+  readonly only?: "uncategorised" | "entered" | "split" | undefined;
+  readonly limit?: number | undefined;
+  readonly offset?: number | undefined;
+}
+
+export function withParts(db: HouseholdDb, rows: readonly Bare[]): Transaction[] {
+  if (rows.length === 0) return [];
+  const parts = new Map<string, Part[]>();
+  const ids = JSON.stringify(rows.map((r) => r.id));
+  for (const { transaction_id, ...part } of db.all<Part & { transaction_id: string }>(
+    `SELECT ${PART_COLUMNS}, transaction_id FROM parts
+     WHERE transaction_id IN (SELECT value FROM json_each(?)) ORDER BY position`,
+    ids,
+  )) {
+    const list = parts.get(transaction_id);
+    if (list) list.push(part);
+    else parts.set(transaction_id, [part]);
+  }
+  return rows.map((r) => ({ ...r, parts: parts.get(r.id) ?? [] }));
+}
+
+export function findTransactions(db: HouseholdDb, book: string, filter: Filter) {
+  const where = ["t.book_id = ?"];
+  const values: (string | number)[] = [book];
+  const and = (text: string, ...v: (string | number)[]) => {
+    where.push(text);
+    values.push(...v);
+  };
+  if (filter.account) and("t.account_id = ?", filter.account);
+  if (filter.plan) and("t.plan_id = ?", filter.plan);
+  if (filter.from) and("t.date >= ?", filter.from);
+  if (filter.to) and("t.date <= ?", filter.to);
+  if (filter.category)
+    and("t.id IN (SELECT transaction_id FROM parts WHERE category_id = ?)", filter.category);
+  if (filter.pot)
+    and(
+      `t.id IN (SELECT p.transaction_id FROM parts p JOIN categories c ON c.id = p.category_id
+        WHERE c.pot_id = ?)`,
+      filter.pot,
+    );
+  if (filter.only === "uncategorised") and(UNCATEGORISED);
+  if (filter.only === "entered") and("t.state = 'entered'");
+  if (filter.only === "split") and("(SELECT COUNT(*) FROM parts WHERE transaction_id = t.id) > 1");
+  for (const word of (filter.q ?? "").split(/\s+/u).filter(Boolean).slice(0, 8)) {
+    const like = `%${word.replace(/[\\%_]/gu, "\\$&")}%`;
+    and(
+      `(t.payee LIKE ? ESCAPE '\\' OR t.note LIKE ? ESCAPE '\\' OR ABS(t.amount) = ?
+        OR EXISTS (SELECT 1 FROM parts p LEFT JOIN categories c ON c.id = p.category_id
+          WHERE p.transaction_id = t.id AND (p.note LIKE ? ESCAPE '\\' OR c.name LIKE ? ESCAPE '\\')))`,
+      ...[like, like, filter.amount ?? -1, like, like],
+    );
+  }
+  const from = `FROM transactions t WHERE ${where.join(" AND ")}`;
+  const { count, sum } = db.one<{ count: number; sum: number | null }>(
+    `SELECT COUNT(*) AS count, SUM(t.amount) AS sum ${from}`,
+    ...values,
+  ) ?? { count: 0, sum: 0 };
+  const rows = db.all<Bare>(
+    `SELECT ${COLUMNS} ${from} ORDER BY t.date DESC, t.created_at DESC, t.id LIMIT ? OFFSET ?`,
+    ...[...values, filter.limit ?? 100, filter.offset ?? 0],
+  );
+  return { count, sum: sum ?? 0, transactions: withParts(db, rows) };
+}
+
+/** A normal booking with at least one part without a category, or without any part. */
+export const UNCATEGORISED = `t.kind = 'normal' AND (
+  NOT EXISTS (SELECT 1 FROM parts WHERE transaction_id = t.id)
+  OR EXISTS (SELECT 1 FROM parts WHERE transaction_id = t.id AND category_id IS NULL))`;
+
+export function getTransaction(db: HouseholdDb, book: string, id: string): Transaction {
+  const row = db.one<Bare>(
+    `SELECT ${COLUMNS} FROM transactions WHERE id = ? AND book_id = ?`,
+    ...[id, book],
+  );
+  if (!row) throw new Refused("not-found", null, 404);
+  return withParts(db, [row])[0] as Transaction;
+}
+
+/** Replaces the parts of a booking; they always add up to its amount. */
+export function putParts(
+  db: HouseholdDb,
+  edit: Edit,
+  transaction: { readonly id: string; readonly amount: number },
+  given: readonly PartGiven[],
+) {
+  const parts = given.map((p) => ({ ...p, amount: p.amount ?? null, share: p.share ?? null }));
+  let amounts: readonly number[] = [];
+  if (parts.length > 0) {
+    const split = splitAmount(transaction.amount, parts);
+    if (typeof split === "string") throw new Refused(`split-${split}`, "parts");
+    amounts = split;
+  }
+  const old = db.all<{ id: string }>(
+    "SELECT id FROM parts WHERE transaction_id = ? ORDER BY position",
+    transaction.id,
+  );
+  parts.forEach((p, i) =>
+    edit.put("parts", {
+      id: old[i]?.id ?? newId(),
+      transaction_id: transaction.id,
+      position: i,
+      category_id: p.category_id,
+      amount: amounts[i] as number,
+      mode: p.mode,
+      share: p.mode === "percent" ? p.share : null,
+      note: p.note ?? "",
+    }),
+  );
+  for (const { id } of old.slice(parts.length)) edit.remove("parts", id);
+}
+
+/** After the amount changed: percentages and the rest follow, fixed amounts stay when it still adds up. */
+export function resplit(db: HouseholdDb, edit: Edit, t: Transaction, amount: number) {
+  const only = t.parts.length === 1;
+  putParts(
+    db,
+    edit,
+    { id: t.id, amount },
+    t.parts.map((p) => ({
+      category_id: p.category_id,
+      note: p.note,
+      mode: only ? "rest" : p.mode,
+      amount: p.amount,
+      share: p.share ?? undefined,
+    })),
+  );
+}
+
+export function removeTransaction(db: HouseholdDb, edit: Edit, t: Transaction) {
+  const ids = [t.id];
+  if (t.transfer_id && db.one("SELECT 1 FROM transactions WHERE id = ?", t.transfer_id))
+    ids.push(t.transfer_id);
+  for (const id of ids) {
+    for (const p of db.all<{ id: string }>("SELECT id FROM parts WHERE transaction_id = ?", id))
+      edit.remove("parts", p.id);
+    edit.remove("transactions", id);
+  }
+}
+
+export interface PlanRow extends Row {
+  id: string;
+  name: string;
+  account_id: string;
+  to_account_id: string | null;
+  category_id: string | null;
+  amount: number;
+  kind: "fixed" | "installment" | "estimate";
+  unit: Unit;
+  every: number;
+  start: string;
+  end: string | null;
+}
+
+const fold = (s: string) =>
+  s
+    .normalize("NFKD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+/** The first telling words of a name: banks add branches, dates and numbers behind it. */
+export const sameName = (a: string, b: string) => {
+  const [x, y] = [fold(a), fold(b)];
+  if (!x || !y) return false;
+  if (x.includes(y) || y.includes(x)) return true;
+  const words = new Set(x.split(" ").filter((w) => w.length > 3 && !/^\d+$/u.test(w)));
+  return y.split(" ").some((w) => words.has(w));
+};
+export const nameKey = (s: string) =>
+  fold(s)
+    .split(" ")
+    .filter((w) => !/\d/u.test(w))
+    .slice(0, 3)
+    .join(" ");
+
+/**
+ * The planned payment a booking fulfils: same account and direction, nearly the same amount, within a week of
+ * the day, and the same name. A payment without a matching name counts only when the amount is exact.
+ */
+export function matchPlan(
+  db: HouseholdDb,
+  plans: readonly PlanRow[],
+  t: { account_id: string; date: string; amount: number; payee: string; note: string },
+): { plan_id: string; plan_date: string; name: string; category_id: string | null } | null {
+  let best: { plan: PlanRow; date: string; far: number } | null = null;
+  for (const plan of plans) {
+    if (plan.account_id !== t.account_id || Math.sign(plan.amount) !== Math.sign(t.amount))
+      continue;
+    const off = Math.abs(plan.amount - t.amount) / Math.max(1, Math.abs(plan.amount));
+    if (off > (plan.kind === "estimate" ? 0.4 : 0.15)) continue;
+    if (off > 0 && !sameName(`${t.payee} ${t.note}`, plan.name)) continue;
+    for (const date of occurrences(plan, addDays(t.date, -7), addDays(t.date, 7))) {
+      const far = Math.abs(daysBetween(date, t.date)) + off * 100;
+      if (best && best.far <= far) continue;
+      if (db.one("SELECT 1 FROM transactions WHERE plan_id = ? AND plan_date = ?", plan.id, date))
+        continue;
+      best = { plan, date, far };
+    }
+  }
+  return best
+    ? {
+        plan_id: best.plan.id,
+        plan_date: best.date,
+        name: best.plan.name,
+        category_id: best.plan.category_id,
+      }
+    : null;
+}
+
+export const activePlans = (db: HouseholdDb, book: string) =>
+  db.all<PlanRow>("SELECT * FROM plans WHERE book_id = ? AND paused = 0", book);
+
+/** The categories used last for each name, to suggest them for new bookings. Splits teach nothing. */
+export function habits(db: HouseholdDb, book: string): Map<string, string> {
+  const known = new Map<string, string>();
+  for (const r of db.all<{ payee: string; category_id: string }>(
+    `SELECT t.payee, p.category_id FROM transactions t JOIN parts p ON p.transaction_id = t.id
+     JOIN categories c ON c.id = p.category_id AND c.hidden = 0
+     WHERE t.book_id = ? AND t.kind = 'normal' AND t.payee <> ''
+     GROUP BY t.id HAVING COUNT(*) = 1 ORDER BY t.date DESC LIMIT 5000`,
+    book,
+  )) {
+    const key = nameKey(r.payee);
+    if (key && !known.has(key)) known.set(key, r.category_id);
+  }
+  return known;
+}
+
+/** Two bookings of different accounts that look like one transfer between them. */
+export function transferPairs(db: HouseholdDb, book: string) {
+  const pairs = db.all<{ out_id: string; in_id: string }>(
+    `SELECT o.id AS out_id, i.id AS in_id FROM transactions o JOIN transactions i
+       ON i.book_id = o.book_id AND i.amount = -o.amount AND i.account_id <> o.account_id
+       AND i.date BETWEEN date(o.date, '-4 days') AND date(o.date, '+4 days')
+     WHERE o.book_id = ? AND o.amount < 0 AND o.kind = 'normal' AND i.kind = 'normal'
+       AND o.date >= date('now', '-400 days')
+       AND NOT EXISTS (SELECT 1 FROM parts WHERE transaction_id IN (o.id, i.id) AND category_id IS NOT NULL)
+     ORDER BY o.date DESC, ABS(julianday(i.date) - julianday(o.date)) LIMIT 200`,
+    book,
+  );
+  const used = new Set<string>();
+  return pairs
+    .filter(({ out_id, in_id }) => {
+      if (used.has(out_id) || used.has(in_id)) return false;
+      used.add(out_id).add(in_id);
+      return true;
+    })
+    .map(({ out_id, in_id }) => ({
+      out: getTransaction(db, book, out_id),
+      in: getTransaction(db, book, in_id),
+    }));
+}
