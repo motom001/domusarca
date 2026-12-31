@@ -2,20 +2,9 @@
 import { useRef, useState } from "react";
 import { Button, ButtonRow, Card, Facts, Notice, SectionTitle, Tag } from "@basis-app/ui";
 import type { ActualReport } from "../../shared/actual.ts";
-import { ApiError, ask } from "./client.ts";
+import { ApiError, ask, base64, MOST_FILE } from "./client.ts";
 import { Field } from "./fields.tsx";
 import { errorText, useHousehold } from "./household.tsx";
-
-/** The server takes 45 MB of text, and base64 makes a file a third larger. */
-const MOST = 33 * 1024 * 1024;
-
-const base64 = (file: File) =>
-  new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result).replace(/^[^,]*,/u, ""));
-    reader.onerror = () => reject(new ApiError("other"));
-    reader.readAsDataURL(file);
-  });
 
 export function ImportActual() {
   const { t, texts, book, writes, send, refresh, choose } = useHousehold();
@@ -53,7 +42,7 @@ export function ImportActual() {
     setFile(undefined);
     setReport(undefined);
     void work("look", async () => {
-      if (chosen.size > MOST) throw new ApiError("too-large");
+      if (chosen.size > MOST_FILE) throw new ApiError("too-large");
       const data = await base64(chosen);
       setFile(data);
       await look(data, into);

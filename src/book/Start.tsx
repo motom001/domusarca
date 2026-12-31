@@ -4,6 +4,7 @@ import { Button, Card, ColumnHead, Notice } from "@basis-app/ui";
 import type { Texts } from "@basis-app/workbench";
 import { ask } from "./client.ts";
 import { errorText } from "./household.tsx";
+import { RestoreBook } from "./Restore.tsx";
 
 export function StartPage({
   texts,
@@ -74,6 +75,7 @@ export function StartPage({
               </Button>
             </form>
           </Card>
+          <RestoreBook texts={texts} choose={choose} />
         </div>
         {back && <Button onClick={back}>{t("book.start.back")}</Button>}
       </div>

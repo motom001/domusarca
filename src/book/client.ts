@@ -29,6 +29,17 @@ export class ApiError extends Error {
   }
 }
 
+/** The server takes 45 MB of text, and base64 makes a file a third larger. */
+export const MOST_FILE = 33 * 1024 * 1024;
+
+export const base64 = (file: File) =>
+  new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).replace(/^[^,]*,/u, ""));
+    reader.onerror = () => reject(new ApiError("other"));
+    reader.readAsDataURL(file);
+  });
+
 export interface Done {
   readonly id: string;
   readonly what: string;

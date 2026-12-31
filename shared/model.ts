@@ -322,6 +322,20 @@ export interface Report {
   readonly before: ReportYear;
 }
 
+/** What a book brought back from its own file holds. */
+export interface BookReport {
+  readonly id: string;
+  /** The name in the file. */
+  readonly name: string;
+  /** The day the file was made. */
+  readonly saved: string | null;
+  readonly from: string | null;
+  readonly to: string | null;
+  readonly added: Readonly<
+    Record<"transactions" | "accounts" | "categories" | "plans" | "pots", number>
+  >;
+}
+
 export interface Change {
   readonly id: string;
   readonly at: string;

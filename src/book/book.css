@@ -806,7 +806,7 @@
     width: 7.5rem;
   }
 
-  .book-table--years td {
+  .book-table--years :is(td, th:not(:first-child)) {
     padding-inline: 4px;
   }
 

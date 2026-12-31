@@ -75,6 +75,10 @@ curl -H "Authorization: Bearer bas_key_…" http://localhost:3000/api/v1/books
 
 `/api/v1/openapi.json` describes every address and field. Amounts are whole cents, less than zero for money that goes out.
 
+## Taking your figures along
+
+Under _Set up the book → Name and data_ you get everything in the book as one JSON file, and the bookings as a table (CSV) for Excel and other spreadsheets. The JSON file makes a new book again, on the same server or another one: choose _Bring a book back_ there or on the page where books begin. It holds no members and no history of changes, so it does not replace the backup of `data`.
+
 ## Moving over from Actual
 
 In Actual, open _Settings → Export data_ and choose the ZIP file under _Household book → Read in files_. The page first shows what would come. Accounts, categories, splits, transfers, schedules and budgets come along, and at the end the balance of each account is compared. Actual itself is not touched. A later export adds only what is new.

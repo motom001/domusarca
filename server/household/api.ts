@@ -23,6 +23,8 @@ import { compareWays, type WayOption } from "../../shared/ways.ts";
 import { readActualFile } from "../imports/actual-file.ts";
 import { takeOver } from "../imports/actual.ts";
 import { bankFileRoutes } from "../imports/bank.ts";
+import { bookFile, restoreBook } from "./book-file.ts";
+import { csvOf } from "./csv.ts";
 import { loanOf } from "./loans.ts";
 import { newId, TABLES, type Edit, type HouseholdDb, type Row, type Table } from "./db.ts";
 import { fillExample, startCategories, type Language } from "./example.ts";
@@ -1166,24 +1168,51 @@ export const routes: Route[] = [
   route({
     method: "GET",
     path: "/books/:book/export",
-    about: "Everything in the book as one JSON file, yours to keep",
-    run: ({ db, book }) => ({
-      format: "domusarca-book",
-      version: 1,
-      book: db.one("SELECT name, kind, currency FROM books WHERE id = ?", book),
-      ...Object.fromEntries(
-        TABLES.map((t) => [
-          t,
-          db
-            .all(`SELECT * FROM ${t} WHERE book_id = ?`, book)
-            .map(({ book_id: _, ...row }) =>
-              t === "ways"
-                ? { ...row, options: JSON.parse(row.options as string) as unknown }
-                : row,
-            ),
-        ]),
+    about: "Everything in the book as one JSON file, yours to keep. `POST /imports/book` reads it",
+    run: ({ db, book, today }) => bookFile(db, book, today),
+  }),
+  route({
+    method: "GET",
+    path: "/books/:book/export.csv",
+    about: "The bookings as a table for a spreadsheet, one row for each part",
+    query: {
+      from: "First day",
+      to: "Last day",
+      language: "`de` (semicolons, decimal comma) or `en`; default yours",
+    },
+    run: ({ db, book, query, caller }) =>
+      new Response(
+        csvOf(db, book, {
+          from: pattern(query, "from", f.day),
+          to: pattern(query, "to", f.day),
+          language: asked(query, "language", ["de", "en"]) ?? caller.language,
+        }),
+        {
+          headers: {
+            "content-type": "text/csv; charset=utf-8",
+            "content-disposition": "attachment",
+            "cache-control": "no-store",
+          },
+        },
       ),
-    }),
+  }),
+  route({
+    method: "POST",
+    path: "/imports/book",
+    about: "Make a new book from the file of `GET /books/{book}/export`. You become its owner",
+    body: {
+      file: f.base64("The JSON file, as base64"),
+      name: f.maybe(f.text(80, "Default: the name in the file")),
+      look: f.or(f.yes("Only says what is in it and changes nothing"), false),
+    },
+    run: ({ db, caller, body }) =>
+      restoreBook(db, {
+        ...{ file: body.file, name: body.name, look: body.look, by: caller.name },
+        make: ({ name, source }) => createBook(db, caller, { name }, source),
+        fieldsOf: (table) =>
+          routes.find((r) => r.method === "POST" && r.path === `/books/:book/${table}`)?.body ??
+          (table === "parts" ? partFields : undefined),
+      }),
   }),
 ];
 
@@ -1487,6 +1516,7 @@ export function createHouseholdApi(options: {
       if (writes) logger.info("Changed", { route: `${r.method} ${r.path}` });
       // Whoever asked can offer to take exactly this change back.
       const made = done as { id: string; what: string } | null;
+      if (result instanceof Response) return result;
       return answer(result ?? null, r.method === "POST" && !r.reads ? 201 : 200, {
         ...(made ? { "x-change-id": made.id, "x-change-what": made.what } : {}),
       });
