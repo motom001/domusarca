@@ -22,6 +22,8 @@ interface Booking extends Row {
   covers_id: string | null;
   plan_id: string | null;
   plan_date: string | null;
+  owed: number | null;
+  owed_by: string;
 }
 interface Wallet {
   readonly id: string;
@@ -151,7 +153,14 @@ function join(
   const made = (account_id: string, amount: number, state: string): Booking => ({
     ...{ id: newId(), account_id, amount, state, date: purchase.date, payee: "", note: "" },
     ...{ kind: "transfer", source: MADE, source_id: null, transfer_id: null, covers_id: null },
-    ...{ plan_id: null, plan_date: null, created_by: by, created_at: new Date().toISOString() },
+    ...{
+      owed: null,
+      owed_by: "",
+      plan_id: null,
+      plan_date: null,
+      created_by: by,
+      created_at: new Date().toISOString(),
+    },
   });
   let { debit } = found;
   const before = db.one<Booking>(
@@ -185,6 +194,7 @@ function join(
   edit.put("transactions", {
     ...purchase,
     state: debit && !expected(debit) ? "booked" : purchase.state,
+    ...(debit?.owed && !purchase.owed ? { owed: debit.owed, owed_by: debit.owed_by } : {}),
     ...(debit?.plan_id && !purchase.plan_id
       ? { plan_id: debit.plan_id, plan_date: debit.plan_date }
       : {}),
@@ -197,7 +207,7 @@ function join(
     putParts(db, edit, row, []);
     edit.put("transactions", {
       ...row,
-      ...{ kind: "transfer", covers_id: purchase.id, plan_id: null, plan_date: null },
+      ...{ kind: "transfer", covers_id: purchase.id, plan_id: null, plan_date: null, owed: null },
       transfer_id: other?.id ?? null,
     });
   }

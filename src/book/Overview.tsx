@@ -27,6 +27,7 @@ export function OverviewPage() {
   ];
   const todo = [
     { what: "purchases", href: workHref("bookings", "review") },
+    { what: "refunds", href: workHref("bookings", "review") },
     { what: "uncategorised", href: bookingsHref({ only: "uncategorised" }) },
     { what: "transfers", href: workHref("bookings") },
     { what: "entered", href: bookingsHref({ only: "entered" }) },
@@ -132,6 +133,27 @@ export function OverviewPage() {
           </Card>
         )}
         <div className="book-stack">
+          {data.refunds.length > 0 && (
+            <Card label={t("book.refund.card")}>
+              <SectionTitle>{t("book.refund.card")}</SectionTitle>
+              <ul className="book-rows">
+                {data.refunds.slice(0, NEXT).map((r) => (
+                  <li key={r.id}>
+                    <span className="book-rows__name">
+                      <a href={workHref("bookings", r.id)}>{r.from || r.payee}</a>
+                      {r.from && <span className="app-quiet"> · {r.payee}</span>}
+                    </span>
+                    <span className="book-money">{f.money(r.left)}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="app-quiet">
+                {t("book.refund.sum", {
+                  amount: f.money(data.refunds.reduce((s, r) => s + r.left, 0)),
+                })}
+              </p>
+            </Card>
+          )}
           {!narrow && (
             <Card label={t("book.accounts")}>
               <SectionTitle>{t("book.accounts")}</SectionTitle>

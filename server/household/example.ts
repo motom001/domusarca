@@ -141,6 +141,8 @@ export function fillExample(db: HouseholdDb, book: string, today: string, langua
       readonly kind?: string;
       readonly to?: string;
       readonly covers?: string | undefined;
+      readonly owed?: number;
+      readonly owedBy?: string;
       readonly by?: string;
     }
     const book1 = (
@@ -163,6 +165,7 @@ export function fillExample(db: HouseholdDb, book: string, today: string, langua
         created_at: `${date}T12:00:00.${String(nr++ % 1000).padStart(3, "0")}Z`,
         ...(more.plan ? { plan_id: more.plan, plan_date: date } : {}),
         ...(more.covers ? { covers_id: more.covers } : {}),
+        ...(more.owed ? { owed: more.owed, owed_by: more.owedBy ?? "" } : {}),
       };
       if (more.to) {
         const other = newId();
@@ -393,6 +396,10 @@ export function fillExample(db: HouseholdDb, book: string, today: string, langua
       ...([say("Online shop Fundus", "Onlineshop Fundus"), null] as const),
     );
     book1(giro, addDays(today, -3), -4_275, "PayPal", null, { to: pay, covers: purchase });
+    book1(
+      ...([giro, addDays(today, -9), -9_600, say("Theatre Lantern", "Theater Laterne")] as const),
+      ...(["hobby", { owed: 6_400, owedBy: "Robin" }] as const),
+    );
     book1(giro, addDays(today, -6), -10_000, say(...shops), null, {
       parts: [
         ["household", 30],
