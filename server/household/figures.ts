@@ -21,18 +21,17 @@ import type {
   Pot,
   PotState,
 } from "../../shared/model.ts";
+import { amountOn, priceOn } from "../../shared/plans.ts";
 import { wayMonth, type WayOption } from "../../shared/ways.ts";
 import type { HouseholdDb, Row } from "./db.ts";
+import { loanDues } from "./loans.ts";
 import { looseEnds } from "./purchases.ts";
-import { UNCATEGORISED, type PlanRow } from "./transactions.ts";
-
-/** How long a planned payment without a booking still counts as open. */
-const OPEN_DAYS = 10;
+import { activePlans, OPEN_DAYS, plansIn, UNCATEGORISED } from "./transactions.ts";
 
 export function accountsOf(db: HouseholdDb, book: string, day: string): MoneyAccount[] {
   return db
     .all<Row & { id: string }>(
-      `SELECT a.id, a.name, a.kind, a.everyday, a.overdraft, a.closed, a.owner, a.funded_by, a.position,
+      `SELECT a.id, a.name, a.kind, a.everyday, a.overdraft, a.closed, a.owner, a.funded_by, a.interest, a.position,
          COALESCE(SUM(t.amount), 0) AS balance, MAX(CASE WHEN t.state = 'booked' THEN t.date END) AS last
        FROM accounts a LEFT JOIN transactions t ON t.account_id = a.id AND t.date <= ?
        WHERE a.book_id = ? GROUP BY a.id ORDER BY a.closed, a.position, a.name`,
@@ -45,43 +44,59 @@ export function accountsOf(db: HouseholdDb, book: string, day: string): MoneyAcc
 }
 
 export function plansOf(db: HouseholdDb, book: string, day: string): Plan[] {
-  return db
-    .all<PlanRow>("SELECT * FROM plans WHERE book_id = ? ORDER BY paused, name", book)
-    .map((p) => {
-      const far = addMonths(monthOf(day), 600);
-      const paid = new Set(
-        db
-          .all<{ plan_date: string }>(
-            "SELECT plan_date FROM transactions WHERE plan_id = ? AND plan_date >= ?",
-            ...[p.id, addDays(day, -OPEN_DAYS)],
-          )
-          .map((t) => t.plan_date),
-      );
-      const horizon = p.end ? p.end : addDays(day, 366 * Math.max(1, p.every) * 2);
-      const open = occurrences(p, day, horizon < `${far}-01` ? horizon : `${far}-01`).filter(
-        (d) => !paid.has(d),
-      );
-      const counted = p.kind === "installment" && p.end !== null;
-      return {
-        id: p.id,
-        name: p.name,
-        account_id: p.account_id,
-        to_account_id: p.to_account_id,
-        category_id: p.category_id,
-        amount: p.amount,
-        kind: p.kind,
-        unit: p.unit,
-        every: p.every,
-        start: p.start,
-        end: p.end,
-        paused: p.paused === 1,
-        note: p.note as string,
-        per_month: perMonth(p.amount, p),
-        next: p.paused === 1 ? null : (open[0] ?? null),
-        remaining: counted ? open.length : null,
-        remaining_amount: counted ? open.length * p.amount : null,
-      };
-    });
+  const plans = plansIn(db, book);
+  const loans = loanDues(
+    db,
+    book,
+    day,
+    plans.filter((p) => p.paused === 0),
+  );
+  return plans.map((p) => {
+    const loan = loans.get(p.id);
+    const far = addMonths(monthOf(day), 600);
+    const paid = new Set(
+      db
+        .all<{ plan_date: string }>(
+          "SELECT plan_date FROM transactions WHERE plan_id = ? AND plan_date >= ?",
+          ...[p.id, addDays(day, -OPEN_DAYS)],
+        )
+        .map((t) => t.plan_date),
+    );
+    const horizon = p.end ? p.end : addDays(day, 366 * Math.max(1, p.every) * 2);
+    const open = loan
+      ? [...loan.days.keys()].filter((d) => d >= day)
+      : occurrences(p, day, horizon < `${far}-01` ? horizon : `${far}-01`).filter(
+          (d) => !paid.has(d),
+        );
+    const counted = loan ? loan.ends : p.kind === "installment" && p.end !== null;
+    const now = priceOn(p, day);
+    return {
+      id: p.id,
+      name: p.name,
+      account_id: p.account_id,
+      to_account_id: p.to_account_id,
+      category_id: p.category_id,
+      amount: p.amount,
+      prices: p.prices,
+      last_amount: p.last_amount,
+      kind: p.kind,
+      unit: p.unit,
+      every: p.every,
+      start: p.start,
+      end: p.end,
+      paused: p.paused === 1,
+      note: p.note,
+      now,
+      next_price: p.prices.find((x) => x.from > day) ?? null,
+      per_month: perMonth(now, p),
+      next: p.paused === 1 ? null : (open[0] ?? null),
+      remaining: counted ? open.length : null,
+      remaining_amount: counted
+        ? open.reduce((sum, d) => sum + (loan ? -(loan.days.get(d) ?? 0) : amountOn(p, d)), 0)
+        : null,
+      last: counted ? (open.at(-1) ?? null) : null,
+    };
+  });
 }
 
 /** Spent (more than zero) by month and category, from the parts of normal bookings. */
@@ -181,14 +196,13 @@ export function openDues(db: HouseholdDb, book: string, today: string, to: strin
       .map((t) => `${t.plan_id} ${t.plan_date}`),
   );
   const dues: Due[] = [];
-  for (const p of db.all<PlanRow & { created: string | null }>(
-    "SELECT * FROM plans WHERE book_id = ? AND paused = 0",
-    book,
-  )) {
+  const plans = activePlans(db, book);
+  const loans = loanDues(db, book, today, plans);
+  for (const p of plans) {
+    const loan = loans.get(p.id)?.days;
     const leaves = everyday.has(p.account_id);
     const arrives = p.to_account_id !== null && everyday.has(p.to_account_id);
-    const amount = (leaves ? p.amount : 0) - (arrives ? p.amount : 0);
-    if (amount === 0) continue;
+    if (leaves === arrives) continue;
     // Only what the bank could already have told us about can be overdue.
     const seen = db.one<{ last: string | null }>(
       "SELECT MAX(date) AS last FROM transactions WHERE account_id = ? AND state = 'booked' AND date <= ?",
@@ -196,6 +210,9 @@ export function openDues(db: HouseholdDb, book: string, today: string, to: strin
     )?.last;
     for (const date of occurrences(p, addDays(today, -OPEN_DAYS), to)) {
       if (paid.has(`${p.id} ${date}`)) continue;
+      // A loan takes nothing once it is paid off, and only the rest at the end.
+      if (loan && !loan.has(date)) continue;
+      const amount = (loan ? -(loan.get(date) as number) : amountOn(p, date)) * (leaves ? 1 : -1);
       const late = date < today;
       if (late && !seen) continue;
       dues.push({
@@ -531,10 +548,7 @@ export function findRegular(
   today: string,
   nameOf: (payee: string) => string,
 ) {
-  const planned = db.all<{ name: string; account_id: string; amount: number }>(
-    "SELECT name, account_id, amount FROM plans WHERE book_id = ?",
-    book,
-  );
+  const planned = plansIn(db, book);
   type Hit = {
     date: string;
     amount: number;
@@ -582,7 +596,7 @@ export function findRegular(
       planned.some(
         (p) =>
           p.account_id === latest.account_id &&
-          Math.abs(p.amount - latest.amount) <= Math.abs(latest.amount) * 0.15 &&
+          Math.abs(priceOn(p, latest.date) - latest.amount) <= Math.abs(latest.amount) * 0.15 &&
           nameOf(p.name) !== "" &&
           (nameOf(latest.payee).includes(nameOf(p.name)) ||
             nameOf(p.name).includes(nameOf(latest.payee))),

@@ -17,6 +17,7 @@ export function formats(language: string) {
   const short = new Intl.NumberFormat(language, { notation: "compact", maximumFractionDigits: 1 });
   const whole = new Intl.NumberFormat(language);
   const percent = new Intl.NumberFormat(language, { maximumFractionDigits: 2 });
+  const rate = new Intl.NumberFormat(language, { maximumFractionDigits: 3 });
   const date = (options: Intl.DateTimeFormatOptions) => {
     const f = new Intl.DateTimeFormat(language, { timeZone: "UTC", ...options });
     return (day: string) => f.format(at(day));
@@ -38,6 +39,8 @@ export function formats(language: string) {
     /** A percentage for a field. */
     number: (hundredths: number) => percent.format(hundredths / 100),
     percent: (hundredths: number) => `${percent.format(hundredths / 100)} %`,
+    /** An interest, from thousandths of a percent. */
+    rate: (thousandths: number) => `${rate.format(thousandths / 1000)} %`,
     day: date({ day: "numeric", month: "long" }),
     weekday: date({ weekday: "short", day: "numeric", month: "long" }),
     fullDay: date({ day: "numeric", month: "long", year: "numeric" }),

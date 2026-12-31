@@ -14,7 +14,7 @@ import { EVERYDAY, type AccountKind } from "../../shared/model.ts";
 import type { ActualReport } from "../../shared/actual.ts";
 import { newId, type HouseholdDb, type Row } from "../household/db.ts";
 import { potsOf } from "../household/figures.ts";
-import { activePlans, matchPlan, type PlanRow } from "../household/transactions.ts";
+import { activePlans, matchPlan, plansIn, type PlanRow } from "../household/transactions.ts";
 import type { ActualAccount, ActualBook, ActualBooking } from "./actual-file.ts";
 import { rhythmsOf } from "./actual-schedule.ts";
 
@@ -219,7 +219,7 @@ export function importActual(
 
     // Bookings
     const bySchedule = new Map<string, PlanRow[]>();
-    for (const p of db.all<PlanRow>("SELECT * FROM plans WHERE book_id = ?", book)) {
+    for (const p of plansIn(db, book)) {
       const from = String(p.source_id ?? "");
       if (!from.startsWith(PREFIX)) continue;
       const schedule = from.slice(PREFIX.length).split("/")[0] as string;
