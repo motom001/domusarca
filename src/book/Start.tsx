@@ -1,6 +1,6 @@
 /** Where a book begins: a made-up one to look around, or an own one. */
 import { useState } from "react";
-import { Button, Card, ColumnHead, Notice } from "@basis-app/ui";
+import { ButtonRow, Button, Card, ColumnHead, Notice } from "@basis-app/ui";
 import type { Texts } from "@basis-app/workbench";
 import { ask } from "./client.ts";
 import { errorText } from "./household.tsx";
@@ -42,14 +42,16 @@ export function StartPage({
           <Card label={t("book.start.example")}>
             <h2>{t("book.start.example")}</h2>
             <p>{t("book.start.example.lead")}</p>
-            <Button
-              kind="primary"
-              busy={busy === "example"}
-              disabled={busy !== undefined}
-              onClick={() => start("example")}
-            >
-              {t("book.start.example.go")}
-            </Button>
+            <ButtonRow>
+              <Button
+                kind="primary"
+                busy={busy === "example"}
+                disabled={busy !== undefined}
+                onClick={() => start("example")}
+              >
+                {t("book.start.example.go")}
+              </Button>
+            </ButtonRow>
           </Card>
           <Card label={t("book.start.own")}>
             <form
@@ -70,9 +72,11 @@ export function StartPage({
                   onChange={(e) => setName(e.target.value)}
                 />
               </label>
-              <Button type="submit" busy={busy === "categories"} disabled={busy !== undefined}>
-                {t("book.start.own.go")}
-              </Button>
+              <ButtonRow>
+                <Button type="submit" busy={busy === "categories"} disabled={busy !== undefined}>
+                  {t("book.start.own.go")}
+                </Button>
+              </ButtonRow>
             </form>
           </Card>
           <RestoreBook texts={texts} choose={choose} />

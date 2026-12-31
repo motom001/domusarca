@@ -1,6 +1,7 @@
 /** Ways: several options for one question, their costs side by side and over the months. */
 import { useMemo } from "react";
 import {
+  ButtonRow,
   Button,
   Card,
   ColumnHead,
@@ -16,7 +17,7 @@ import type { Way } from "../../shared/model.ts";
 import { compareWays, type Comparison, type LineWhen, type WayOption } from "../../shared/ways.ts";
 import { workHref } from "../../shared/work.ts";
 import { COLORS, Lines } from "./charts.tsx";
-import { cents, EditForm, Field, MoneyInput } from "./fields.tsx";
+import { cents, EditForm, Field, MoneyInput, Titled } from "./fields.tsx";
 import { useHousehold, useRead } from "./household.tsx";
 
 type Compared = Way & { readonly result: Comparison };
@@ -28,7 +29,7 @@ export function WayList({ current }: { readonly current: string | undefined }) {
   return (
     <>
       <ListHead
-        title={t("book.view.ways")}
+        title={<Titled help="ways">{t("book.view.ways")}</Titled>}
         action={
           writes && (
             <a href={workHref("ways", "new")} {...buttonLook({ kind: "create" })}>
@@ -225,7 +226,7 @@ function WayForm({ way }: { readonly way?: Compared }) {
                 ))}
               </div>
               {d.options.length < COLORS.length && (
-                <div>
+                <ButtonRow>
                   <Button
                     kind="create"
                     onClick={() =>
@@ -242,7 +243,7 @@ function WayForm({ way }: { readonly way?: Compared }) {
                   >
                     + {t("book.ways.option")}
                   </Button>
-                </div>
+                </ButtonRow>
               )}
             </>
           );
@@ -313,7 +314,6 @@ function OptionCard({
               ))}
             </select>
             <Button
-              small
               aria-label={t("book.ways.line.remove", nr)}
               onClick={() => change({ lines: option.lines.filter((_, j) => j !== i) })}
             >
@@ -322,9 +322,8 @@ function OptionCard({
           </div>
         );
       })}
-      <div>
+      <ButtonRow>
         <Button
-          small
           kind="create"
           onClick={() =>
             change({ lines: [...option.lines, { label: "", amount: "", when: "month", from: 0 }] })
@@ -332,7 +331,7 @@ function OptionCard({
         >
           + {t("book.ways.line.add")}
         </Button>
-      </div>
+      </ButtonRow>
     </Card>
   );
 }

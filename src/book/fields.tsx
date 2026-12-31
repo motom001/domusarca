@@ -13,9 +13,35 @@ import {
 } from "@basis-app/ui";
 import { withBelow, type Placed } from "../../shared/categories.ts";
 import type { Category } from "../../shared/model.ts";
+import { manualHref, type ManualSection } from "../../shared/manual.ts";
 import { parseMoney } from "../../shared/money.ts";
 import { useHousehold } from "./household.tsx";
 import { BookIcon } from "./icons.tsx";
+
+/** A title with the "?" of the family behind it, which opens the matching section of the manual. */
+export function Titled({
+  help,
+  children,
+}: {
+  readonly help: ManualSection;
+  readonly children: string;
+}) {
+  const { t, texts } = useHousehold();
+  return (
+    <>
+      {children}{" "}
+      <a
+        className="ba-wb-help"
+        href={manualHref(texts.language, help)}
+        target="_blank"
+        rel="noreferrer"
+        aria-label={t("book.help", { title: children })}
+      >
+        ?
+      </a>
+    </>
+  );
+}
 
 export const Field = ({
   label,

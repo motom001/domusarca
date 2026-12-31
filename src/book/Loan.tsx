@@ -1,6 +1,7 @@
 /** How a loan is paid off: what each instalment pays in interest, and what is still owed afterwards. */
 import { Fragment, useState } from "react";
-import { Button, Card, Disclosure, Facts, Notice, SectionTitle } from "@basis-app/ui";
+import { ButtonRow, Button, Card, Disclosure, Facts, Notice, SectionTitle } from "@basis-app/ui";
+import { Titled } from "./fields.tsx";
 import type { Loan, LoanRow } from "../../shared/loan.ts";
 import type { MoneyAccount } from "../../shared/model.ts";
 import { workHref } from "../../shared/work.ts";
@@ -23,7 +24,9 @@ export function LoanCard({ account }: { readonly account: MoneyAccount }) {
   const bad = error ?? failed;
   return (
     <Card label={t("book.loan")}>
-      <SectionTitle>{t("book.loan")}</SectionTitle>
+      <SectionTitle>
+        <Titled help="loans">{t("book.loan")}</Titled>
+      </SectionTitle>
       {bad && <Notice tone="bad">{bad}</Notice>}
       {account.interest === null ? (
         <p className="app-quiet">{t("book.loan.no-interest")}</p>
@@ -41,7 +44,7 @@ export function LoanCard({ account }: { readonly account: MoneyAccount }) {
             {t("book.loan.missing", { amount: f.money(missing.amount), day: f.day(missing.day) })}
           </Notice>
           {writes && (
-            <div>
+            <ButtonRow>
               <Button
                 onClick={() => {
                   setFailed(undefined);
@@ -53,7 +56,7 @@ export function LoanCard({ account }: { readonly account: MoneyAccount }) {
               >
                 {t("book.loan.add-interest")}
               </Button>
-            </div>
+            </ButtonRow>
           )}
         </>
       )}

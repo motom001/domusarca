@@ -23,7 +23,7 @@ import {
 } from "../../shared/model.ts";
 import { workHref } from "../../shared/work.ts";
 import { bookingsHref } from "./Bookings.tsx";
-import { CategoryOptions, depthStyle, EditForm, Field, useCsvHref } from "./fields.tsx";
+import { CategoryOptions, depthStyle, EditForm, Field, useCsvHref, Titled } from "./fields.tsx";
 import { useHousehold, useRead } from "./household.tsx";
 import { RulePage, Rules } from "./Rules.tsx";
 
@@ -95,7 +95,10 @@ function Categories() {
   const { t, groups, placed, writes } = useHousehold();
   return (
     <div className="book-page">
-      <ColumnHead title={t("book.settings.categories")} lead={t("book.categories.lead")} />
+      <ColumnHead
+        title={<Titled help="sorting">{t("book.settings.categories")}</Titled>}
+        lead={t("book.categories.lead")}
+      />
       {writes && (
         <ButtonRow>
           <a href={workHref("settings", "category-new")} {...buttonLook({ kind: "create" })}>
@@ -339,7 +342,10 @@ function People() {
   ));
   return (
     <div className="book-page book-page--form">
-      <ColumnHead title={t("book.settings.people")} lead={t("book.people.lead")} />
+      <ColumnHead
+        title={<Titled help="together">{t("book.settings.people")}</Titled>}
+        lead={t("book.people.lead")}
+      />
       {error && <Notice tone="bad">{error}</Notice>}
       <Card label={t("book.settings.people")}>
         <ul className="book-rows">
@@ -420,7 +426,10 @@ function History() {
   );
   return (
     <div className="book-page book-page--form">
-      <ColumnHead title={t("book.settings.history")} lead={t("book.history.lead")} />
+      <ColumnHead
+        title={<Titled help="undo">{t("book.settings.history")}</Titled>}
+        lead={t("book.history.lead")}
+      />
       {error && <Notice tone="warn">{error}</Notice>}
       {data?.changes.length === 0 && <p className="app-quiet">{t("book.history.none")}</p>}
       {(data?.changes.length ?? 0) > 0 && (
@@ -498,9 +507,11 @@ function Data() {
         </Card>
       )}
       <Card label={t("book.data.export")}>
-        <SectionTitle>{t("book.data.export")}</SectionTitle>
+        <SectionTitle>
+          <Titled help="take-along">{t("book.data.export")}</Titled>
+        </SectionTitle>
         <p>{t("book.data.export.lead")}</p>
-        <div>
+        <ButtonRow>
           <a
             href={`/api/v1/books/${book.id}/export`}
             download={`${book.name}.json`}
@@ -508,11 +519,11 @@ function Data() {
           >
             {t("book.data.export.go")}
           </a>
-        </div>
+        </ButtonRow>
         <p>{t("book.data.restore.lead")}</p>
-        <div>
+        <ButtonRow>
           <Button onClick={() => choose(null)}>{t("book.data.restore.go")}</Button>
-        </div>
+        </ButtonRow>
       </Card>
       <Card label={t("book.data.csv")}>
         <SectionTitle>{t("book.data.csv")}</SectionTitle>

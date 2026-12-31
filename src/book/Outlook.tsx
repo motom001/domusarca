@@ -10,6 +10,7 @@ import {
   SectionTitle,
   Tag,
 } from "@basis-app/ui";
+import { Titled } from "./fields.tsx";
 import { addMonths, lastDay, monthOf } from "../../shared/dates.ts";
 import { linesOf, type Line } from "../../shared/categories.ts";
 import type { Cell, MonthView, Outlook } from "../../shared/model.ts";
@@ -86,7 +87,10 @@ export function OutlookPage({ entry }: { readonly entry: string | undefined }) {
   const overlaid = ways?.ways.find((w) => w.id === query.get("way"));
   return (
     <div className="book-page book-page--wide">
-      <ColumnHead title={t("book.view.outlook")} lead={t("book.outlook.lead")} />
+      <ColumnHead
+        title={<Titled help="outlook">{t("book.view.outlook")}</Titled>}
+        lead={t("book.outlook.lead")}
+      />
       <div className="book-controls">
         <ButtonRow>
           <Button onClick={() => router.go(href({ from: addMonths(from, -6) }), true)}>

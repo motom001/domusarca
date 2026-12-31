@@ -19,7 +19,7 @@ import { bookingsHref } from "./Bookings.tsx";
 import { Lines, type Series } from "./charts.tsx";
 import { parseRate } from "../../shared/money.ts";
 import { LoanCard } from "./Loan.tsx";
-import { AccountSelect, cents, EditForm, Field, MoneyInput } from "./fields.tsx";
+import { AccountSelect, cents, EditForm, Field, MoneyInput, Titled } from "./fields.tsx";
 import { useHousehold, useRead } from "./household.tsx";
 
 type Shelf = "everyday" | "savings" | "volatile" | "loan" | "closed";
@@ -40,7 +40,7 @@ export function AccountList({ current }: { readonly current: string | undefined 
   return (
     <>
       <ListHead
-        title={t("book.accounts")}
+        title={<Titled help="wealth">{t("book.accounts")}</Titled>}
         action={
           writes && (
             <a href={workHref("wealth", "new")} {...buttonLook({ kind: "create" })}>
@@ -225,7 +225,9 @@ function Correct({ account }: { readonly account: MoneyAccount }) {
   const off = read === null ? 0 : read - account.balance;
   return (
     <Card label={t("book.correct")}>
-      <SectionTitle>{t("book.correct")}</SectionTitle>
+      <SectionTitle>
+        <Titled help="correct">{t("book.correct")}</Titled>
+      </SectionTitle>
       <p className="app-quiet">
         {t(
           loan

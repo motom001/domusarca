@@ -114,14 +114,16 @@ export function RestoreBook({
                 onChange={(e) => setName(e.target.value)}
               />
             </label>
-            <Button
-              type="submit"
-              kind="primary"
-              busy={busy === "go"}
-              disabled={busy !== undefined || name.trim() === ""}
-            >
-              {t("book.restore.go")}
-            </Button>
+            <ButtonRow>
+              <Button
+                type="submit"
+                kind="primary"
+                busy={busy === "go"}
+                disabled={busy !== undefined || name.trim() === ""}
+              >
+                {t("book.restore.go")}
+              </Button>
+            </ButtonRow>
           </>
         )}
       </form>

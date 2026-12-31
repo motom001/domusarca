@@ -3,7 +3,7 @@ import { useRef, useState } from "react";
 import { Button, ButtonRow, Card, Facts, Notice, SectionTitle, Tag } from "@basis-app/ui";
 import type { ActualReport } from "../../shared/actual.ts";
 import { ApiError, ask, base64, MOST_FILE } from "./client.ts";
-import { Field } from "./fields.tsx";
+import { Field, Titled } from "./fields.tsx";
 import { errorText, useHousehold } from "./household.tsx";
 
 export function ImportActual() {
@@ -61,7 +61,9 @@ export function ImportActual() {
   const nothing = report && !done && Object.values(report.added).every((n) => n === 0);
   return (
     <Card label={t("book.import.actual")}>
-      <SectionTitle>{t("book.import.actual")}</SectionTitle>
+      <SectionTitle>
+        <Titled help="actual">{t("book.import.actual")}</Titled>
+      </SectionTitle>
       <p className="app-quiet">{t("book.actual.lead")}</p>
       <p className="app-quiet">{t("book.actual.how")}</p>
       {writes && (

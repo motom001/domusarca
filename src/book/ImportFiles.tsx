@@ -379,9 +379,11 @@ function Lines({
             ))}
           </ul>
           {!all && lines.length > FIRST && (
-            <Button small onClick={() => setAll(true)}>
-              {t("book.file.all", { count: lines.length })}
-            </Button>
+            <ButtonRow>
+              <Button onClick={() => setAll(true)}>
+                {t("book.file.all", { count: lines.length })}
+              </Button>
+            </ButtonRow>
           )}
         </div>
       )}

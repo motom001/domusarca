@@ -1,6 +1,7 @@
 /** Planned payments: rent, contracts, instalments, income and what goes to savings. */
 import { useMemo, useState } from "react";
 import {
+  ButtonRow,
   Button,
   Card,
   ColumnHead,
@@ -20,7 +21,15 @@ import type { Plan } from "../../shared/model.ts";
 import type { Price } from "../../shared/plans.ts";
 import { workHref } from "../../shared/work.ts";
 import { bookingsHref } from "./Bookings.tsx";
-import { AccountSelect, CategoryField, cents, EditForm, Field, MoneyInput } from "./fields.tsx";
+import {
+  AccountSelect,
+  CategoryField,
+  cents,
+  EditForm,
+  Field,
+  MoneyInput,
+  Titled,
+} from "./fields.tsx";
 import { rhythmText, type Formats } from "./format.ts";
 import { useHousehold, useRead } from "./household.tsx";
 
@@ -81,7 +90,7 @@ export function PlanList({ current }: { readonly current: string | undefined }) 
   return (
     <>
       <ListHead
-        title={t("book.view.plans")}
+        title={<Titled help="plans">{t("book.view.plans")}</Titled>}
         action={
           writes && (
             <a href={workHref("plans", "new")} {...buttonLook({ kind: "create" })}>
@@ -290,11 +299,11 @@ function Prices({
           </Button>
         </div>
       ))}
-      <div>
-        <Button small kind="create" onClick={() => change([...prices, { from: "", amount: "" }])}>
+      <ButtonRow>
+        <Button kind="create" onClick={() => change([...prices, { from: "", amount: "" }])}>
           + {t("book.plan.price.add")}
         </Button>
-      </div>
+      </ButtonRow>
     </>
   );
 }
@@ -336,7 +345,7 @@ function PlanForm({ plan }: { readonly plan?: Plan }) {
     <div className="book-page book-page--form">
       <ColumnHead
         {...(plan ? { over: t("book.plan") } : {})}
-        title={plan?.name ?? t("book.plan.new")}
+        title={plan?.name ?? <Titled help="plan">{t("book.plan.new")}</Titled>}
         {...(plan?.next ? { lead: t("book.plan.next", { day: f.fullDay(plan.next) }) } : {})}
       />
       {plan && (

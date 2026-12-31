@@ -28,6 +28,7 @@ import {
   EditForm,
   Field,
   MoneyInput,
+  Titled,
 } from "./fields.tsx";
 import { useHousehold, useRead, type Household } from "./household.tsx";
 
@@ -132,7 +133,7 @@ export function BookingList({ current }: { readonly current: string | undefined 
   return (
     <>
       <ListHead
-        title={t("book.view.bookings")}
+        title={<Titled help="bookings">{t("book.view.bookings")}</Titled>}
         action={
           writes && (
             <a href={bookingsHref(filter, "new")} {...buttonLook({ kind: "create" })}>
@@ -364,6 +365,16 @@ function Picked({
           {sortable.length < rows.length && <p className="app-quiet">{t("book.pick.transfers")}</p>}
           <ButtonRow>
             <Button
+              onClick={() =>
+                act(
+                  "/transactions/remove",
+                  rows.map((x) => ({ id: x.id })),
+                )
+              }
+            >
+              {t("book.pick.remove", { count: rows.length })}
+            </Button>
+            <Button
               kind="primary"
               disabled={category === null || sortable.length === 0}
               onClick={() =>
@@ -374,16 +385,6 @@ function Picked({
               }
             >
               {t("book.pick.go", { count: sortable.length })}
-            </Button>
-            <Button
-              onClick={() =>
-                act(
-                  "/transactions/remove",
-                  rows.map((x) => ({ id: x.id })),
-                )
-              }
-            >
-              {t("book.pick.remove", { count: rows.length })}
             </Button>
           </ButtonRow>
         </>
@@ -445,7 +446,7 @@ function Review() {
   return (
     <div className="book-page">
       <ColumnHead
-        title={t("book.review")}
+        title={<Titled help="proposals">{t("book.review")}</Titled>}
         lead={t(count > 0 ? "book.review.lead" : "book.review.none")}
       />
       {error && <Notice tone="bad">{error}</Notice>}
@@ -496,7 +497,9 @@ function Review() {
       )}
       {suggestions.refunds.length > 0 && (
         <Card label={t("book.review.refunds")}>
-          <SectionTitle>{t("book.review.refunds")}</SectionTitle>
+          <SectionTitle>
+            <Titled help="refunds">{t("book.review.refunds")}</Titled>
+          </SectionTitle>
           <p className="app-quiet">{t("book.review.refunds.lead")}</p>
           <ul className="book-rows">
             {suggestions.refunds.map(({ payment, booking }) => (
@@ -735,7 +738,13 @@ function BookingForm({ booking }: { readonly booking?: Transaction }) {
     <div className="book-page book-page--form">
       <ColumnHead
         {...(booking ? { over: t("book.booking") } : {})}
-        title={booking ? titleOf(household, booking) : t("book.booking.new")}
+        title={
+          booking ? (
+            titleOf(household, booking)
+          ) : (
+            <Titled help="enter">{t("book.booking.new")}</Titled>
+          )
+        }
         {...(booking ? { lead: f.fullDay(booking.date) } : {})}
       />
       {booking?.debit && <DebitNote id={booking.id} debit={booking.debit} />}
@@ -856,7 +865,6 @@ function BookingForm({ booking }: { readonly booking?: Transaction }) {
                     {d.parts.length === 0 && (!quick || more) && (
                       <ButtonRow>
                         <Button
-                          small
                           onClick={() =>
                             set({
                               parts: [
@@ -1004,7 +1012,6 @@ function DebitNote({
       {writes && (
         <ButtonRow>
           <Button
-            small
             onClick={() => {
               setError(undefined);
               send("DELETE", `/transactions/${id}/debit`).catch((e: Error) => setError(e.message));
@@ -1096,9 +1103,7 @@ function RefundNote({ booking: b }: { readonly booking: Transaction }) {
         </Notice>
         {writes && (
           <ButtonRow>
-            <Button small onClick={act("DELETE", `${b.id}/refund`)}>
-              {t("book.paid.part")}
-            </Button>
+            <Button onClick={act("DELETE", `${b.id}/refund`)}>{t("book.paid.part")}</Button>
           </ButtonRow>
         )}
         {bad}
@@ -1145,7 +1150,7 @@ function RefundNote({ booking: b }: { readonly booking: Transaction }) {
       </Notice>
       {left > 0 && writes && (
         <ButtonRow>
-          <Button small onClick={act("PATCH", b.id, { owed: received || null })}>
+          <Button onClick={act("PATCH", b.id, { owed: received || null })}>
             {t("book.refund.off")}
           </Button>
         </ButtonRow>
@@ -1168,10 +1173,7 @@ function RuleLink({ booking }: { readonly booking: Transaction }) {
   const sorted = booking.kind === "normal" && booking.parts.some((p) => p.category_id);
   return writes && sorted && (booking.payee || booking.note) ? (
     <ButtonRow>
-      <a
-        href={`${workHref("settings", "rule-new")}?from=${booking.id}`}
-        {...buttonLook({ small: true })}
-      >
+      <a href={`${workHref("settings", "rule-new")}?from=${booking.id}`} {...buttonLook()}>
         {t("book.rule.make")}
       </a>
     </ButtonRow>
@@ -1225,7 +1227,7 @@ export function PartsEditor({
           </Button>
         }
       >
-        {t("book.split.title")}
+        <Titled help="split">{t("book.split.title")}</Titled>
       </SectionTitle>
       {parts.map((p, i) => {
         const amount = typeof result === "string" ? null : result[i];
@@ -1269,7 +1271,6 @@ export function PartsEditor({
               {amount === null || amount === undefined ? "–" : f.money(Math.abs(amount))}
             </span>
             <Button
-              small
               aria-label={t("book.split.remove", { nr: i + 1 })}
               title={t("book.split.remove", { nr: i + 1 })}
               onClick={() => {
@@ -1299,7 +1300,6 @@ export function PartsEditor({
                   : t("book.split.open", { amount: f.money(left) })}
         </span>
         <Button
-          small
           kind="create"
           onClick={() =>
             set({ parts: [...parts, { category_id: null, mode: "amount", value: "", note: "" }] })

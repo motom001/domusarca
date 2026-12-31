@@ -1015,3 +1015,42 @@
     overflow: visible;
   }
 }
+
+/* As in the save bar and in every window: buttons stand on the right, the main one last. */
+:is(.book-page, .book-start, .book-picked) .ba-button-row,
+.book-filter ~ .ba-button-row {
+  justify-content: flex-end;
+}
+
+.book-inline > .app-field + .ba-button,
+.ba-list-head__row > .ba-button {
+  margin-left: auto;
+}
+
+/* Except the ones that turn the pages of the table below them. */
+.book-controls .ba-button-row {
+  justify-content: flex-start;
+}
+
+/* The "?" of the family is made for page titles; section titles are much smaller. */
+.ba-section-title .ba-wb-help {
+  font-size: 0.95em;
+  letter-spacing: 0;
+  vertical-align: 0.05em;
+}
+
+@media (pointer: coarse) {
+  .ba-wb-help {
+    position: relative;
+  }
+
+  .ba-wb-help::after {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 44px;
+    height: 44px;
+    content: "";
+    transform: translate(-50%, -50%);
+  }
+}

@@ -1,5 +1,6 @@
 /** The first page: what is free until money comes in, how that is worked out, and what comes next. */
 import { Card, Facts, Notice, SectionTitle, Tag, buttonLook } from "@basis-app/ui";
+import { Titled } from "./fields.tsx";
 import { VOLATILE, type Overview } from "../../shared/model.ts";
 import { workHref } from "../../shared/work.ts";
 import { bookingsHref } from "./Bookings.tsx";
@@ -36,7 +37,9 @@ export function OverviewPage() {
     <div className="book-page">
       <h1 className="ba-sr">{t("book.view.overview")}</h1>
       <Card label={t("book.free", { day: f.day(free.until) })}>
-        <SectionTitle>{t("book.free", { day: f.day(free.until) })}</SectionTitle>
+        <SectionTitle>
+          <Titled help="overview">{t("book.free", { day: f.day(free.until) })}</Titled>
+        </SectionTitle>
         <div className="book-first">
           <p className="book-figure">{f.money(free.amount)}</p>
           {writes && (
@@ -74,7 +77,9 @@ export function OverviewPage() {
 
       {!data.last && writes && (
         <Card label={t("book.first")}>
-          <SectionTitle>{t("book.first")}</SectionTitle>
+          <SectionTitle>
+            <Titled help="begin">{t("book.first")}</Titled>
+          </SectionTitle>
           <ol className="book-steps">
             {steps.map(({ step, href }) => (
               <li key={step}>
@@ -135,7 +140,9 @@ export function OverviewPage() {
         <div className="book-stack">
           {data.refunds.length > 0 && (
             <Card label={t("book.refund.card")}>
-              <SectionTitle>{t("book.refund.card")}</SectionTitle>
+              <SectionTitle>
+                <Titled help="refunds">{t("book.refund.card")}</Titled>
+              </SectionTitle>
               <ul className="book-rows">
                 {data.refunds.slice(0, NEXT).map((r) => (
                   <li key={r.id}>
