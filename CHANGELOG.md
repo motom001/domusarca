@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.5.0](https://github.com/motom001/domusarca/compare/v0.4.0...v0.5.0) (2026-12-31)
+
+
+### Features
+
+* change several bookings at once and track money that comes back ([#46](https://github.com/motom001/domusarca/issues/46)) ([0ad6003](https://github.com/motom001/domusarca/commit/0ad600383f46c53f7a17bc8e8a10742ea2aafb2e)), refs [#44](https://github.com/motom001/domusarca/issues/44) [#45](https://github.com/motom001/domusarca/issues/45)
+* enter a booking on a phone with the amount and a tap ([#49](https://github.com/motom001/domusarca/issues/49)) ([a88302b](https://github.com/motom001/domusarca/commit/a88302ba1a48b8e561d255f9e9eab24b28cf03ce)), refs [#47](https://github.com/motom001/domusarca/issues/47)
+* give bookings their categories by rules ([#43](https://github.com/motom001/domusarca/issues/43)) ([17ad6db](https://github.com/motom001/domusarca/commit/17ad6db3622e2e50e188b57c6b0e35bd3d0c5a90)), refs [#33](https://github.com/motom001/domusarca/issues/33)
+* nest categories inside categories ([#42](https://github.com/motom001/domusarca/issues/42)) ([ffeaaf6](https://github.com/motom001/domusarca/commit/ffeaaf6dbafbaa6d7c6cc384ac04c3ca5c1fd4b1)), refs [#37](https://github.com/motom001/domusarca/issues/37)
+* show a purchase through a payment service as one booking ([#40](https://github.com/motom001/domusarca/issues/40)) ([e663882](https://github.com/motom001/domusarca/commit/e663882e24cf7add1f193edf98e09c90ed9c0eab)), refs [#32](https://github.com/motom001/domusarca/issues/32)
+* show how a loan is paid off, and new prices from a day on ([#41](https://github.com/motom001/domusarca/issues/41)) ([e9985b8](https://github.com/motom001/domusarca/commit/e9985b849d66a0c141c2d200f8d53ca3001579ce)), refs [#35](https://github.com/motom001/domusarca/issues/35) [#36](https://github.com/motom001/domusarca/issues/36)
+
 ## [0.4.0](https://github.com/motom001/domusarca/compare/v0.3.0...v0.4.0) (2026-12-31)
 
 
