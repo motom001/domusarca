@@ -36,6 +36,10 @@
 }
 
 .book-page {
+  /* Facts put the name above the value when the column is narrow. */
+  container-type: inline-size;
+  box-sizing: border-box;
+  width: 100%;
   display: grid;
   gap: 20px;
   max-width: 68rem;

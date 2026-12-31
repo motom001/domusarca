@@ -236,7 +236,7 @@ export function fillExample(db: HouseholdDb, book: string, today: string, langua
           ...(more.to ? { to: more.to } : {}),
         });
     };
-    plan(say("Salary, Beispiel Ltd", "Gehalt Beispiel GmbH"), 27, 261_500, "salary");
+    plan(say("Salary, Beispiel Ltd", "Gehalt Beispiel GmbH"), 25, 261_500, "salary");
     plan(say("Salary, Muster workshop", "Gehalt Werkstatt Muster"), 1, 121_000, "salary");
     plan(say("Rent, Muster housing", "Miete Musterbau"), 3, -134_000, "rent");
     plan(say("Energy, Musterstadt", "Stadtwerke Musterstadt"), 5, -16_400, "energy");

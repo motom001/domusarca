@@ -62,7 +62,7 @@ describe("the household book", () => {
 
   it("says what is still available and how that is worked out", async () => {
     open("/book");
-    expect(await screen.findByText("Still available until March 26")).toBeTruthy();
+    expect(await screen.findByText("Still available until March 24")).toBeTruthy();
     expect(screen.getByText("Set aside in pots until then")).toBeTruthy();
   });
 
