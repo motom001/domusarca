@@ -14,7 +14,7 @@ import { newId, type Edit, type HouseholdDb } from "./db.ts";
 export type Language = "en" | "de";
 type Words = readonly [en: string, de: string];
 
-/** Key, group and names; the keys are only used below. */
+/** Key, group, names, and the category it stands in; the keys are only used below. */
 const GROUPS: Record<string, Words> = {
   income: ["Income", "Einnahmen"],
   home: ["Home and contracts", "Wohnen und Verträge"],
@@ -23,7 +23,10 @@ const GROUPS: Record<string, Words> = {
   free: ["Leisure", "Freizeit"],
   other: ["Other", "Sonstiges"],
 };
-const CATEGORIES: Record<string, readonly [group: string, ...Words]> = {
+const CATEGORIES: Record<
+  string,
+  readonly [group: string, en: string, de: string, parent?: string]
+> = {
   salary: ["income", "Salary", "Gehalt"],
   otherIncome: ["income", "Other income", "Sonstige Einnahmen"],
   rent: ["home", "Rent", "Miete"],
@@ -37,6 +40,7 @@ const CATEGORIES: Record<string, readonly [group: string, ...Words]> = {
   health: ["daily", "Health", "Gesundheit"],
   clothes: ["daily", "Clothes", "Kleidung"],
   car: ["way", "Car", "Auto"],
+  fuel: ["way", "Petrol", "Tanken", "car"],
   train: ["way", "Bus and train", "Bus und Bahn"],
   eatingOut: ["free", "Eating out", "Essen gehen"],
   children: ["daily", "Children", "Kinder"],
@@ -54,11 +58,12 @@ function addCategories(edit: Edit, language: Language): Record<string, string> {
     edit.put("groups", { id, name: pick(name), income: key === "income" ? 1 : 0, position });
   });
   const ids: Record<string, string> = {};
-  Object.entries(CATEGORIES).forEach(([key, [group, en, de]], position) => {
+  Object.entries(CATEGORIES).forEach(([key, [group, en, de, parent]], position) => {
     const id = (ids[key] = newId());
     edit.put("categories", {
       id,
       group_id: groups[group] as string,
+      parent_id: parent ? (ids[parent] as string) : null,
       name: pick([en, de]),
       position,
     });
@@ -291,14 +296,14 @@ export function fillExample(db: HouseholdDb, book: string, today: string, langua
         at(11),
         -roll(5_200, 7_800),
         say("Petrol station North", "Tankstelle Nord"),
-        "car",
+        "fuel",
       );
       book1(
         giro,
         at(25),
         -roll(4_800, 7_400),
         say("Petrol station North", "Tankstelle Nord"),
-        "car",
+        "fuel",
       );
       book1(giro, at(14), -roll(2_900, 6_400), say("Pizzeria Sole", "Pizzeria Sole"), "eatingOut");
       book1(giro, at(22), -roll(1_800, 4_200), say("Bistro Linden", "Bistro Linde"), "eatingOut");
@@ -376,7 +381,7 @@ export function fillExample(db: HouseholdDb, book: string, today: string, langua
       }
     };
     pot(say("Food and household", "Einkaufen"), 68_000, ["food", "drinks", "household"], 0);
-    pot(say("On the road", "Auto und Bahn"), 15_000, ["car", "train"], 1);
+    pot(say("On the road", "Auto und Bahn"), 15_000, ["car", "fuel", "train"], 1);
     pot(say("Going out", "Ausgehen"), 12_000, ["eatingOut"], 2, { carry: 1 });
     pot(say("Clothes and health", "Kleidung und Gesundheit"), 10_000, ["clothes", "health"], 3, {
       carry: 1,

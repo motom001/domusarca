@@ -1,23 +1,24 @@
 /** The coming months: the balance of each day above a table with one column for each month. */
-import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import {
   Button,
   ButtonRow,
   Card,
   ColumnHead,
-  Disclosure,
   Facts,
   Notice,
   SectionTitle,
   Tag,
 } from "@basis-app/ui";
 import { addMonths, lastDay, monthOf } from "../../shared/dates.ts";
+import { linesOf, type Line } from "../../shared/categories.ts";
 import type { Cell, MonthView, Outlook } from "../../shared/model.ts";
 import type { WayOption } from "../../shared/ways.ts";
 import { workHref } from "../../shared/work.ts";
 import { bookingsHref } from "./Bookings.tsx";
 import { Legend, Lines } from "./charts.tsx";
 import { useHousehold, useRead } from "./household.tsx";
+import { useLines } from "./lines.tsx";
 
 const sum = (c: Cell | undefined) => (c ? c.booked + c.planned + c.living : 0);
 const add = (cells: readonly (Cell | undefined)[]): Cell => ({
@@ -39,7 +40,7 @@ export function OutlookPage({ entry }: { readonly entry: string | undefined }) {
   const { data: ways } = useRead<{
     ways: readonly { id: string; name: string; options: readonly WayOption[] }[];
   }>("/ways");
-  const [open, setOpen] = useState<readonly string[]>([]);
+  const shown = useLines();
   const href = (change: Record<string, string>, month = entry) => {
     const next = new URLSearchParams(search);
     for (const [key, value] of Object.entries(change))
@@ -53,52 +54,28 @@ export function OutlookPage({ entry }: { readonly entry: string | undefined }) {
   const { months } = data;
   const chosen = months.find((m) => m.month === entry);
 
-  const cellHref = (m: MonthView, filter: { category?: string }) =>
+  const cellHref = (m: MonthView, filter: Line["filter"]) =>
     m.when === "past"
       ? bookingsHref({ ...filter, from: `${m.month}-01`, to: lastDay(m.month) })
       : href({}, m.month);
   const section = (income: boolean) =>
-    groups
-      .filter((g) => g.income === income)
-      .map((g) => {
-        const own = categories.filter(
-          (c) => c.group_id === g.id && months.some((m) => sum(m.categories[c.id]) !== 0),
-        );
-        if (own.length === 0) return null;
-        const unfolded = open.includes(g.id);
-        return (
-          <Fragment key={g.id}>
-            <Row
-              months={months}
-              hrefOf={cellHref}
-              name={
-                <Disclosure
-                  shape="row"
-                  open={unfolded}
-                  onToggle={() =>
-                    setOpen((o) => (unfolded ? o.filter((i) => i !== g.id) : [...o, g.id]))
-                  }
-                >
-                  {g.name}
-                </Disclosure>
-              }
-              cells={months.map((m) => add(own.map((c) => m.categories[c.id])))}
-            />
-            {unfolded &&
-              own.map((c) => (
-                <Row
-                  months={months}
-                  hrefOf={cellHref}
-                  key={c.id}
-                  nested
-                  name={c.name}
-                  filter={{ category: c.id }}
-                  cells={months.map((m) => m.categories[c.id])}
-                />
-              ))}
-          </Fragment>
-        );
-      });
+    shown(
+      linesOf(
+        groups.filter((g) => g.income === income),
+        categories,
+        (c) => months.some((m) => sum(m.categories[c]) !== 0),
+      ),
+    ).map(({ line, depth, name }) => (
+      <Row
+        key={line.key}
+        months={months}
+        hrefOf={cellHref}
+        nested={depth > 0}
+        filter={line.filter}
+        name={name}
+        cells={months.map((m) => add(line.ids.map((c) => m.categories[c])))}
+      />
+    ));
 
   // One point for each day, so a tight day shows even between two good month ends.
   const days = months.flatMap((m) =>
@@ -302,9 +279,9 @@ interface RowProps {
   readonly name: ReactNode;
   readonly months: readonly MonthView[];
   readonly cells: readonly (Cell | undefined)[];
-  readonly hrefOf: (month: MonthView, filter: { category?: string }) => string;
+  readonly hrefOf: (month: MonthView, filter: Line["filter"]) => string;
   readonly kind?: "total";
-  readonly filter?: { category?: string };
+  readonly filter?: Line["filter"];
   readonly nested?: boolean;
 }
 

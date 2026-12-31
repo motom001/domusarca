@@ -17,8 +17,9 @@ import {
 import { monthOf } from "../../shared/dates.ts";
 import type { PotState } from "../../shared/model.ts";
 import { workHref } from "../../shared/work.ts";
+import { withBelow } from "../../shared/categories.ts";
 import { bookingsHref } from "./Bookings.tsx";
-import { AccountSelect, cents, EditForm, Field, MoneyInput } from "./fields.tsx";
+import { AccountSelect, cents, depthStyle, EditForm, Field, MoneyInput } from "./fields.tsx";
 import { useHousehold, useRead } from "./household.tsx";
 
 export const usePots = () => useRead<{ pots: readonly PotState[] }>("/pots");
@@ -145,7 +146,7 @@ interface PotDraft {
 }
 
 function PotForm({ pot }: { readonly pot?: PotState }) {
-  const { t, f, router, groups, categories, today } = useHousehold();
+  const { t, f, router, groups, categories, placed, today } = useHousehold();
   const saved = useMemo<PotDraft>(
     () => ({
       name: pot?.name ?? "",
@@ -263,21 +264,24 @@ function PotForm({ pot }: { readonly pot?: PotState }) {
                     .map((g) => (
                       <fieldset key={g.id}>
                         <legend>{g.name}</legend>
-                        {categories
-                          .filter((c) => c.group_id === g.id && !c.hidden)
-                          .map((c) => (
-                            <label key={c.id} className="book-check">
+                        {placed(g.id)
+                          .filter((p) => !p.category.hidden)
+                          .map(({ category: c, depth }) => (
+                            <label key={c.id} className="book-check" style={depthStyle(depth)}>
                               <input
                                 type="checkbox"
                                 checked={d.categories.includes(c.id)}
-                                onChange={(e) =>
+                                onChange={(e) => {
+                                  // What lies below goes along; each can be changed on its own after.
+                                  const below = withBelow(categories, c.id);
+                                  const others = d.categories.filter((i) => !below.has(i));
                                   set({
                                     categories: (e.target.checked
-                                      ? [...d.categories, c.id]
-                                      : d.categories.filter((i) => i !== c.id)
+                                      ? [...others, ...below]
+                                      : others
                                     ).sort(),
-                                  })
-                                }
+                                  });
+                                }}
                               />
                               <span>
                                 {c.name}

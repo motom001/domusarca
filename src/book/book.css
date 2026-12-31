@@ -625,7 +625,6 @@
 }
 
 .book-table th.book-table__nested {
-  padding-left: 38px;
   color: var(--ba-muted);
 }
 
