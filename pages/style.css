@@ -1,0 +1,40 @@
+:root {
+  color-scheme: light dark;
+  --ground: light-dark(#ffffff, #102524);
+  --ink: light-dark(#17302f, #eaf3f2);
+  --link: light-dark(#0f5e5c, #8fc4c1);
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-height: 100dvh;
+  margin: 0;
+  padding: 2rem 1.25rem;
+  background: var(--ground);
+  color: var(--ink);
+  font:
+    1.125rem/1.5 system-ui,
+    sans-serif;
+  text-align: center;
+}
+
+main {
+  margin: auto;
+}
+
+h1 {
+  margin: 1.25rem 0 0.25rem;
+  font-size: 2.5rem;
+  line-height: 1.2;
+}
+
+.claim {
+  margin-top: 0;
+  font-size: 1.375rem;
+}
+
+a {
+  color: var(--link);
+}

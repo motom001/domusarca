@@ -1,0 +1,7 @@
+# The app's own labels. The shared groups (type, size, severity, status) come from basis-app;
+# .github/workflows/labels.yml syncs both to GitHub on every change. One label per line, in this form.
+# How it works: https://github.com/motom001/basis-app/blob/main/docs/guides/ci.md#labels
+
+# DomusArca keeps its personas outside this repository, so issues need no persona:* label here. This line
+# replaces the shared group, which would ask for one.
+- { group: "persona", own: true }
