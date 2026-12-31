@@ -17,7 +17,7 @@ import { ACCOUNT_KINDS, EVERYDAY, VOLATILE, type MoneyAccount } from "../../shar
 import { workHref } from "../../shared/work.ts";
 import { bookingsHref } from "./Bookings.tsx";
 import { Lines, type Series } from "./charts.tsx";
-import { cents, EditForm, Field, MoneyInput } from "./fields.tsx";
+import { AccountSelect, cents, EditForm, Field, MoneyInput } from "./fields.tsx";
 import { useHousehold, useRead } from "./household.tsx";
 
 type Shelf = "everyday" | "savings" | "volatile" | "loan" | "closed";
@@ -72,9 +72,12 @@ export function AccountList({ current }: { readonly current: string | undefined 
                     </>
                   }
                   sub={
-                    a.last
-                      ? t("book.account.last", { day: f.fullDay(a.last) })
-                      : t(`book.kind-of.${a.kind}`)
+                    <>
+                      {a.owner && `${a.owner} · `}
+                      {a.last
+                        ? t("book.account.last", { day: f.fullDay(a.last) })
+                        : t(`book.kind-of.${a.kind}`)}
+                    </>
                   }
                 />
               ))}
@@ -264,10 +267,13 @@ interface AccountDraft {
   readonly everyday: boolean;
   readonly overdraft: string;
   readonly closed: boolean;
+  readonly owner: string;
+  readonly funded_by: string;
 }
 
 function AccountForm({ account }: { readonly account?: MoneyAccount }) {
-  const { t, f, router } = useHousehold();
+  const { t, f, router, accounts, members } = useHousehold();
+  const people = [...new Set([...accounts.map((a) => a.owner), ...members.map((m) => m.name)])];
   const saved = useMemo<AccountDraft>(
     () => ({
       name: account?.name ?? "",
@@ -275,6 +281,8 @@ function AccountForm({ account }: { readonly account?: MoneyAccount }) {
       everyday: account?.everyday ?? true,
       overdraft: account?.overdraft ? f.plain(account.overdraft) : "",
       closed: account?.closed ?? false,
+      owner: account?.owner ?? "",
+      funded_by: account?.funded_by ?? "",
     }),
     [account, f],
   );
@@ -288,7 +296,11 @@ function AccountForm({ account }: { readonly account?: MoneyAccount }) {
       opened={(id) => router.go(workHref("wealth", id))}
       removeLabel={t("book.account.remove")}
       invalid={(d) => d.name.trim() === "" || (d.overdraft !== "" && cents(d.overdraft) === null)}
-      toRequest={(d) => ({ ...d, overdraft: Math.abs(cents(d.overdraft) ?? 0) })}
+      toRequest={(d) => ({
+        ...d,
+        overdraft: Math.abs(cents(d.overdraft) ?? 0),
+        funded_by: (d.kind === "wallet" && d.funded_by) || null,
+      })}
     >
       {(d, set) => (
         <>
@@ -307,7 +319,12 @@ function AccountForm({ account }: { readonly account?: MoneyAccount }) {
                 value={d.kind}
                 onChange={(e) => {
                   const kind = e.target.value as AccountDraft["kind"];
-                  set({ kind, everyday: EVERYDAY.includes(kind) });
+                  // Usually the first current account pays; it stands in the field and can be changed.
+                  const bank = accounts.find((x) => x.kind === "giro" && !x.closed)?.id ?? "";
+                  set({
+                    ...{ kind, everyday: EVERYDAY.includes(kind) },
+                    ...(kind === "wallet" && !d.funded_by ? { funded_by: bank } : {}),
+                  });
                 }}
               >
                 {ACCOUNT_KINDS.map((k) => (
@@ -316,6 +333,30 @@ function AccountForm({ account }: { readonly account?: MoneyAccount }) {
                   </option>
                 ))}
               </select>
+            </Field>
+            {d.kind === "wallet" && (
+              <Field label={t("book.account.funded")} hint={t("book.account.funded.hint")}>
+                <AccountSelect
+                  value={d.funded_by}
+                  none={t("book.account.funded.none")}
+                  {...(account ? { without: account.id } : {})}
+                  onChange={(funded_by) => set({ funded_by })}
+                />
+              </Field>
+            )}
+            <Field label={t("book.account.owner")} hint={t("book.account.owner.hint")}>
+              <input
+                value={d.owner}
+                list="owners"
+                maxLength={80}
+                autoComplete="off"
+                onChange={(e) => set({ owner: e.target.value })}
+              />
+              <datalist id="owners">
+                {people.filter(Boolean).map((name) => (
+                  <option key={name} value={name} />
+                ))}
+              </datalist>
             </Field>
             {(d.kind === "giro" || d.kind === "card") && (
               <Field label={t("book.account.overdraft")}>

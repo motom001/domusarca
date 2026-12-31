@@ -5,11 +5,11 @@ import { splitAmount, type PartMode } from "../../shared/money.ts";
 import { newId, type Edit, type HouseholdDb, type Row } from "./db.ts";
 import { Refused } from "./fields.ts";
 
-type Bare = Omit<Transaction, "parts">;
+type Bare = Omit<Transaction, "parts" | "purchase" | "debit">;
 
 const PART_COLUMNS = "id, category_id, amount, mode, share, note";
 const COLUMNS =
-  "id, account_id, date, amount, payee, note, kind, state, source, transfer_id, plan_id, plan_date, created_by";
+  "id, account_id, date, amount, payee, note, kind, state, source, transfer_id, plan_id, plan_date, created_by, covers_id";
 
 export interface PartGiven {
   readonly category_id: string | null;
@@ -50,7 +50,32 @@ export function withParts(db: HouseholdDb, rows: readonly Bare[]): Transaction[]
     if (list) list.push(part);
     else parts.set(transaction_id, [part]);
   }
-  return rows.map((r) => ({ ...r, parts: parts.get(r.id) ?? [] }));
+  const debits = new Map(
+    db
+      .all<NonNullable<Transaction["debit"]> & { covers_id: string }>(
+        `SELECT d.id, d.account_id, d.date, d.state, d.covers_id FROM transactions d
+         JOIN transactions p ON p.id = d.covers_id AND p.account_id <> d.account_id
+         WHERE d.covers_id IN (SELECT value FROM json_each(?))`,
+        ids,
+      )
+      .map(({ covers_id, ...debit }) => [covers_id, debit]),
+  );
+  const covered = rows.flatMap((r) => (r.covers_id ? [r.covers_id] : []));
+  const purchases = new Map(
+    (covered.length === 0
+      ? []
+      : db.all<NonNullable<Transaction["purchase"]>>(
+          "SELECT id, account_id, payee, note FROM transactions WHERE id IN (SELECT value FROM json_each(?))",
+          JSON.stringify(covered),
+        )
+    ).map((p) => [p.id, p]),
+  );
+  return rows.map((r) => ({
+    ...r,
+    purchase: (r.covers_id && purchases.get(r.covers_id)) || null,
+    debit: debits.get(r.id) ?? null,
+    parts: parts.get(r.id) ?? [],
+  }));
 }
 
 /** The ids of a category and of all below it. */
@@ -65,6 +90,9 @@ export function findTransactions(db: HouseholdDb, book: string, filter: Filter) 
     values.push(...v);
   };
   if (filter.account) and("t.account_id = ?", filter.account);
+  // What covers a purchase stands behind it; only the list of the bank account shows the debit.
+  if (filter.account) and("(p.account_id IS NULL OR p.account_id <> t.account_id)");
+  else and("t.covers_id IS NULL");
   if (filter.plan) and("t.plan_id = ?", filter.plan);
   if (filter.from) and("t.date >= ?", filter.from);
   if (filter.to) and("t.date <= ?", filter.to);
@@ -87,19 +115,19 @@ export function findTransactions(db: HouseholdDb, book: string, filter: Filter) 
   for (const word of (filter.q ?? "").split(/\s+/u).filter(Boolean).slice(0, 8)) {
     const like = `%${word.replace(/[\\%_]/gu, "\\$&")}%`;
     and(
-      `(t.payee LIKE ? ESCAPE '\\' OR t.note LIKE ? ESCAPE '\\' OR ABS(t.amount) = ?
+      `(t.payee LIKE ? ESCAPE '\\' OR t.note LIKE ? ESCAPE '\\' OR p.payee LIKE ? ESCAPE '\\' OR ABS(t.amount) = ?
         OR EXISTS (SELECT 1 FROM parts p LEFT JOIN categories c ON c.id = p.category_id
           WHERE p.transaction_id = t.id AND (p.note LIKE ? ESCAPE '\\' OR c.name LIKE ? ESCAPE '\\')))`,
-      ...[like, like, filter.amount ?? -1, like, like],
+      ...[like, like, like, filter.amount ?? -1, like, like],
     );
   }
-  const from = `FROM transactions t WHERE ${where.join(" AND ")}`;
+  const from = `FROM transactions t LEFT JOIN transactions p ON p.id = t.covers_id WHERE ${where.join(" AND ")}`;
   const { count, sum } = db.one<{ count: number; sum: number | null }>(
     `SELECT COUNT(*) AS count, SUM(t.amount) AS sum ${from}`,
     ...values,
   ) ?? { count: 0, sum: 0 };
   const rows = db.all<Bare>(
-    `SELECT ${COLUMNS} ${from} ORDER BY t.date DESC, t.created_at DESC, t.id LIMIT ? OFFSET ?`,
+    `SELECT ${COLUMNS.replace(/\w+/gu, "t.$&")} ${from} ORDER BY t.date DESC, t.created_at DESC, t.id LIMIT ? OFFSET ?`,
     ...[...values, filter.limit ?? 100, filter.offset ?? 0],
   );
   // Of a split booking only a part may fit, and sums by category count only that.
@@ -203,7 +231,8 @@ export interface PlanRow extends Row {
   end: string | null;
 }
 
-const fold = (s: string) =>
+/** Small letters and figures only, without accents and marks. */
+export const plain = (s: string) =>
   s
     .normalize("NFKD")
     .replace(/\p{M}/gu, "")
@@ -212,14 +241,14 @@ const fold = (s: string) =>
     .trim();
 /** The first telling words of a name: banks add branches, dates and numbers behind it. */
 export const sameName = (a: string, b: string) => {
-  const [x, y] = [fold(a), fold(b)];
+  const [x, y] = [plain(a), plain(b)];
   if (!x || !y) return false;
   if (x.includes(y) || y.includes(x)) return true;
-  const words = new Set(x.split(" ").filter((w) => w.length > 3 && !/^\d+$/u.test(w)));
-  return y.split(" ").some((w) => words.has(w));
+  const telling = new Set(x.split(" ").filter((w) => w.length > 3 && !/^\d+$/u.test(w)));
+  return y.split(" ").some((w) => telling.has(w));
 };
 export const nameKey = (s: string) =>
-  fold(s)
+  plain(s)
     .split(" ")
     .filter((w) => !/\d/u.test(w))
     .slice(0, 3)

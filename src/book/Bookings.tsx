@@ -40,6 +40,10 @@ interface Found {
 }
 interface Suggestions {
   readonly categories: readonly { readonly id: string; readonly category_id: string }[];
+  readonly purchases: readonly {
+    readonly purchase: Transaction;
+    readonly debit: Transaction | null;
+  }[];
   readonly transfers: readonly { readonly out: Transaction; readonly in: Transaction }[];
 }
 
@@ -76,6 +80,7 @@ const useFilter = (): Filter => {
 /** What a booking is called where nobody wrote a name. */
 function titleOf(household: Household, x: Transaction) {
   const { t, account } = household;
+  if (x.purchase) return x.purchase.payee || x.purchase.note || x.payee;
   if (x.payee) return x.payee;
   if (x.kind === "transfer")
     return t(x.amount < 0 ? "book.transfer.out" : "book.transfer.in", {
@@ -90,7 +95,14 @@ const partName = ({ t, categoryPath }: Household, p: Part) =>
 
 function subOf(household: Household, x: Transaction) {
   const { t, account } = household;
-  const of = account(x.account_id)?.name ?? "";
+  const service = account(x.account_id)?.name ?? "";
+  const of = x.debit
+    ? t(x.debit.state === "booked" ? "book.paid.through" : "book.paid.expected", {
+        ...{ service, bank: account(x.debit.account_id)?.name ?? "" },
+      })
+    : service;
+  if (x.purchase)
+    return `${t("book.paid.by", { service: account(x.purchase.account_id)?.name ?? "" })} · ${of}`;
   if (x.kind === "transfer") return `${t("book.transfer")} · ${of}`;
   if (x.kind !== "normal") return of;
   if (x.parts.length > 1) return `${t("book.parts", { count: x.parts.length })} · ${of}`;
@@ -205,8 +217,8 @@ export function BookingList({ current }: { readonly current: string | undefined 
                 <ListEntry
                   key={x.id}
                   title={titleOf(household, x)}
-                  current={current === x.id}
-                  href={bookingsHref(filter, x.id)}
+                  current={current === (x.purchase?.id ?? x.id)}
+                  href={bookingsHref(filter, x.purchase?.id ?? x.id)}
                   sub={
                     <>
                       {subOf(household, x)}
@@ -285,7 +297,7 @@ function useReview() {
   return {
     suggestions: data,
     open,
-    count: (data?.transfers.length ?? 0) + (open?.count ?? 0),
+    count: (data?.transfers.length ?? 0) + (data?.purchases.length ?? 0) + (open?.count ?? 0),
   };
 }
 
@@ -314,6 +326,51 @@ function Review() {
         lead={t(count > 0 ? "book.review.lead" : "book.review.none")}
       />
       {error && <Notice tone="bad">{error}</Notice>}
+      {suggestions.purchases.length > 0 && (
+        <Card label={t("book.review.purchases")}>
+          <SectionTitle
+            action={
+              writes && suggestions.purchases.length > 1 ? (
+                <Button
+                  small
+                  onClick={act("/transactions/purchases", {
+                    purchases: suggestions.purchases.map((p) => ({ id: p.purchase.id })),
+                  })}
+                >
+                  {t("book.review.purchases.all", { count: suggestions.purchases.length })}
+                </Button>
+              ) : undefined
+            }
+          >
+            {t("book.review.purchases")}
+          </SectionTitle>
+          <p className="app-quiet">{t("book.review.purchases.lead")}</p>
+          <ul className="book-rows">
+            {suggestions.purchases.map(({ purchase, debit }) => (
+              <li key={purchase.id}>
+                <span className="book-rows__day">{f.shortDay(purchase.date)}</span>
+                <span className="book-rows__name">
+                  <a href={workHref("bookings", purchase.id)}>{titleOf(household, purchase)}</a>
+                  <span className="app-quiet">
+                    {` · ${account(purchase.account_id)?.name ?? ""}`}
+                    {debit &&
+                      `, ${account(debit.account_id)?.name ?? ""} ${f.shortDay(debit.date)}`}
+                  </span>
+                </span>
+                <span className="book-money">{f.signed(purchase.amount)}</span>
+                {writes && (
+                  <Button
+                    small
+                    onClick={act("/transactions/purchases", { purchases: [{ id: purchase.id }] })}
+                  >
+                    {t("book.review.join")}
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
       {suggestions.transfers.length > 0 && (
         <Card label={t("book.review.transfers")}>
           <SectionTitle>{t("book.review.transfers")}</SectionTitle>
@@ -507,6 +564,7 @@ function BookingForm({ booking }: { readonly booking?: Transaction }) {
         title={booking ? titleOf(household, booking) : t("book.booking.new")}
         {...(booking ? { lead: f.fullDay(booking.date) } : {})}
       />
+      {booking?.debit && <DebitNote id={booking.id} debit={booking.debit} />}
       {booking?.plan_id && <PlanLink booking={booking} />}
       <EditForm<BookingDraft>
         saved={saved}
@@ -665,6 +723,41 @@ function BookingForm({ booking }: { readonly booking?: Transaction }) {
         </p>
       )}
     </div>
+  );
+}
+
+/** A purchase through a payment service: when the bank was charged, and the way to part the two. */
+function DebitNote({
+  id,
+  debit,
+}: {
+  readonly id: string;
+  readonly debit: NonNullable<Transaction["debit"]>;
+}) {
+  const { t, f, account, send, writes } = useHousehold();
+  const [error, setError] = useState<string>();
+  return (
+    <>
+      <Notice>
+        {t(debit.state === "booked" ? "book.paid.note" : "book.paid.note.expected", {
+          ...{ bank: account(debit.account_id)?.name ?? "", day: f.fullDay(debit.date) },
+        })}
+      </Notice>
+      {error && <Notice tone="bad">{error}</Notice>}
+      {writes && (
+        <ButtonRow>
+          <Button
+            small
+            onClick={() => {
+              setError(undefined);
+              send("DELETE", `/transactions/${id}/debit`).catch((e: Error) => setError(e.message));
+            }}
+          >
+            {t("book.paid.part")}
+          </Button>
+        </ButtonRow>
+      )}
+    </>
   );
 }
 

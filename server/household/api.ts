@@ -43,9 +43,9 @@ import {
   putParts,
   removeTransaction,
   resplit,
-  transferPairs,
   type PartGiven,
 } from "./transactions.ts";
+import { joinChosen, joinPurchases, looseEnds, partPurchase } from "./purchases.ts";
 
 /** Who asks: a person in the browser, or their API key. */
 export interface Caller {
@@ -491,7 +491,7 @@ export const routes: Route[] = [
       parts: f.or(transactionFields.parts, []),
       to_account_id: f.maybe(f.ref("accounts", "The other account of a transfer")),
     },
-    run: ({ db, book, body, caller, change }) => {
+    run: ({ db, book, body, caller, change, today }) => {
       const { parts, to_account_id, ...rest } = body;
       if (to_account_id === rest.account_id) throw new Refused("same-account", "to_account_id");
       const id = newId();
@@ -526,6 +526,7 @@ export const routes: Route[] = [
             ? [{ category_id: plan.category_id, mode: "rest" }]
             : parts;
         putParts(db, edit, { id, amount: row.amount }, known);
+        joinPurchases(db, book, edit, { fresh: new Set([id]), by: caller.name, today });
       });
       return getTransaction(db, book, id);
     },
@@ -544,6 +545,11 @@ export const routes: Route[] = [
       change("transactions.change", rest.payee ?? old.payee, (edit) => {
         const row = db.row("transactions", book, id) as Row & { id: string };
         const amount = rest.amount ?? old.amount;
+        const other =
+          amount !== old.amount || (rest.account_id ?? old.account_id) !== old.account_id;
+        if (other && old.covers_id) throw new Refused("covers", null, 409);
+        // With another amount or account it is no longer what the bank was charged for.
+        if (other && old.debit) partPurchase(db, book, edit, id);
         edit.put("transactions", { ...row, ...toRow(rest) });
         if (old.transfer_id) {
           if (parts && parts.length > 0) throw new Refused("transfer-parts", "parts");
@@ -566,7 +572,10 @@ export const routes: Route[] = [
     about: "Remove a booking; a transfer goes with both halves",
     run: ({ db, book, id, change }) => {
       const old = getTransaction(db, book, id);
-      change("transactions.remove", old.payee, (edit) => removeTransaction(db, edit, old));
+      change("transactions.remove", old.payee, (edit) => {
+        partPurchase(db, book, edit, id);
+        removeTransaction(db, edit, old);
+      });
       return null;
     },
   }),
@@ -599,7 +608,14 @@ export const routes: Route[] = [
     run: ({ db, book, id, body, change }) => {
       const a = getTransaction(db, book, id);
       const b = getTransaction(db, book, body.other);
-      if (a.account_id === b.account_id || a.amount !== -b.amount || a.transfer_id || b.transfer_id)
+      if (
+        a.account_id === b.account_id ||
+        a.amount !== -b.amount ||
+        a.transfer_id ||
+        b.transfer_id ||
+        a.covers_id ||
+        b.covers_id
+      )
         throw new Refused("no-pair", "other");
       change("transactions.pair", a.payee || b.payee, (edit) => {
         for (const [one, two] of [
@@ -618,18 +634,49 @@ export const routes: Route[] = [
     },
   }),
   route({
+    method: "POST",
+    path: "/books/:book/transactions/purchases",
+    about:
+      "Join proposed purchases through a payment service with the debit of the bank, so each counts and shows once",
+    body: { purchases: f.list({ id: f.ref("transactions") }, 200) },
+    run: ({ db, book, body, caller, change, today }) => {
+      const ids = body.purchases.map((p) => p.id);
+      change("transactions.purchases", String(ids.length), (edit) =>
+        joinChosen(db, book, edit, { ids, by: caller.name, today }),
+      );
+      return { joined: ids.length };
+    },
+  }),
+  route({
+    method: "DELETE",
+    path: "/books/:book/transactions/:id/debit",
+    about: "Part a purchase through a payment service from the debit of the bank",
+    run: ({ db, book, id, change }) => {
+      const t = getTransaction(db, book, id);
+      change("transactions.part", t.payee || t.note, (edit) => {
+        if (!partPurchase(db, book, edit, id)) throw new Refused("not-found", null, 404);
+      });
+      return null;
+    },
+  }),
+  route({
     method: "GET",
     path: "/books/:book/suggestions",
     about: "Proposals, never applied by themselves: categories, transfers, regular payments",
     run: ({ db, book, today }) => {
       const known = habits(db, book);
+      const { purchases, transfers } = looseEnds(db, book);
       const open = findTransactions(db, book, { only: "uncategorised", limit: 1000 }).transactions;
       return {
         categories: open.flatMap((t) => {
           const category = known.get(nameKey(t.payee));
           return category && t.parts.length < 2 ? [{ id: t.id, category_id: category }] : [];
         }),
-        transfers: transferPairs(db, book),
+        transfers,
+        purchases: purchases.map((p) => ({
+          purchase: getTransaction(db, book, p.purchase.id),
+          debit: p.debit && getTransaction(db, book, p.debit.id),
+        })),
         plans: findRegular(db, book, today, nameKey),
       };
     },
@@ -666,16 +713,24 @@ export const routes: Route[] = [
       everyday: f.maybe(f.yes("Counts as money for everyday life; default by kind")),
       overdraft: f.or(f.whole(0, 100_000_000, "How far below zero it may go, in cents"), 0),
       closed: f.or(f.yes(), false),
+      owner: f.or(f.words(80, "Whose it is, in your words"), ""),
+      funded_by: f.or(
+        f.orNull(f.ref("accounts", "For a payment service: the account it takes its money from")),
+        null,
+      ),
       position: f.or(f.whole(0, 10_000, "Order in lists"), 0),
     },
     check: (row) => {
       row.everyday ??= bit(EVERYDAY.includes(row.kind as AccountKind));
+      if (row.kind !== "wallet") row.funded_by = null;
+      if (row.funded_by === row.id) throw new Refused("same-account", "funded_by");
     },
     beforeRemove: ({ db, id }) => {
       if (
         uses(db, "transactions WHERE account_id = ?", id) ||
         uses(db, "plans WHERE account_id = ? OR to_account_id = ?", id, id) ||
-        uses(db, "pots WHERE account_id = ?", id)
+        uses(db, "pots WHERE account_id = ?", id) ||
+        uses(db, "accounts WHERE funded_by = ?", id)
       )
         throw new Refused("in-use", null, 409);
     },

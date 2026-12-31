@@ -378,7 +378,7 @@ const NAMES: readonly (readonly [ColumnRole, RegExp])[] = [
   ],
   [
     "balance",
-    /^(saldo|kontostand|balance|saldo nach buchung|neuer saldo|account balance)( (in )?(eur|euro))?$/u,
+    /^(saldo|kontostand|guthaben|balance|saldo nach buchung|neuer saldo|account balance)( (in )?(eur|euro))?$/u,
   ],
   ["state", /^(status|state|info)$/u],
   ["currency", /^(wahrung|currency)$/u],
@@ -397,6 +397,11 @@ function rolesByName(head: readonly string[]): ColumnRole[] {
       if (roles[i] !== "ignore" || !name.test(n)) return;
       if (ONCE.includes(role) && roles.includes(role)) return;
       roles[i] = role;
+    });
+  // Beside a name a description only says what kind of payment it was.
+  if (roles.filter((r) => r === "payee").length > 1)
+    names.forEach((n, i) => {
+      if (/^(description|beschreibung)$/u.test(n)) roles[i] = "note";
     });
   // "Auftraggeber" alone is the other side, whichever way the money goes.
   if (roles.includes("payer") !== roles.includes("recipient"))

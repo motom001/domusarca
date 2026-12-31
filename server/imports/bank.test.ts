@@ -166,4 +166,128 @@ describe("reading files of the bank into an account", () => {
     });
     expect(late).toMatchObject({ status: 409, body: { error: "file-changed" } });
   });
+
+  describe("purchases through a payment service", () => {
+    const PAY = "Datum;Uhrzeit;Beschreibung;Währung;Brutto;Entgelt;Netto;Guthaben;Name;Status";
+    const SHOP =
+      "08.03.2027;10:00:00;PayPal Express-Zahlung;EUR;-42,75;0,00;-42,75;-42,75;Fundus;Abgeschlossen";
+    const MONEY =
+      "08.03.2027;10:00:00;Bankgutschrift auf PayPal-Konto;EUR;42,75;0,00;42,75;0,00;;Abgeschlossen";
+    const DEBIT = "10.03.2027;PayPal Europe;PP.1234.PP Ihr Einkauf;-42,75;957,25";
+    let pay: string;
+    const payFile = (...rows: string[]) => ({
+      account_id: pay,
+      content: Buffer.from([PAY, ...rows].join("\n")).toString("base64"),
+    });
+    const balances = async () =>
+      Object.fromEntries(
+        (await good<{ accounts: { id: string; balance: number }[] }>("GET", "")).accounts.map(
+          (a) => [a.id === pay ? "pay" : "giro", a.balance],
+        ),
+      );
+    const spent = async () =>
+      (
+        await good<{ months: { expense: { booked: number }; income: { booked: number } }[] }>(
+          ...(["GET", "/outlook?from=2027-03&months=1"] as const),
+        )
+      ).months.map((m) => [m.expense.booked, m.income.booked]);
+    beforeEach(async () => {
+      pay = (
+        await good("POST", "/accounts", { name: "PayPal Lea", kind: "wallet", funded_by: giro })
+      ).id;
+    });
+    const joined = async () => {
+      expect(await bookings()).toMatchObject([
+        { payee: "Fundus", amount: -4275, account_id: pay, debit: { account_id: giro } },
+      ]);
+      expect(await balances()).toEqual({ pay: 0, giro: -4275 });
+      expect(await spent()).toEqual([[-4275, 0]]);
+    };
+
+    it("shows and counts one booking, whichever file comes first", async () => {
+      expect(await take(payFile(SHOP, MONEY))).toMatchObject({ added: 2, purchases: 1 });
+      // The debit is expected already, so the current account does not look too full.
+      await joined();
+      expect((await bookings())[0]?.debit?.state).toBe("entered");
+      expect(await take(file(DEBIT))).toMatchObject({ added: 0, joined: 1 });
+      await joined();
+      expect((await bookings())[0]?.debit).toMatchObject({ state: "booked", date: "2027-03-10" });
+
+      const { transactions } = await good<{ transactions: Transaction[] }>(
+        ...(["GET", `/transactions?account=${giro}`] as const),
+      );
+      expect(transactions).toMatchObject([{ amount: -4275, purchase: { payee: "Fundus" } }]);
+    });
+
+    it("works with the bank first, and keeps the category that was given", async () => {
+      await take(file(DEBIT));
+      const [debit] = await bookings();
+      await good("PATCH", `/transactions/${debit?.id}`, {
+        parts: [{ category_id: food, mode: "rest" }],
+      });
+      expect(await take(payFile(SHOP, MONEY))).toMatchObject({ added: 2, purchases: 1 });
+      await joined();
+      expect((await bookings())[0]?.parts).toMatchObject([{ category_id: food, amount: -4275 }]);
+      // Reading both in again changes nothing.
+      expect(await take(payFile(SHOP, MONEY))).toMatchObject({ added: 0 });
+      expect(await take(file(DEBIT))).toMatchObject({ added: 0 });
+      await joined();
+    });
+
+    it("joins a purchase typed in by hand with the debit, and its file later", async () => {
+      await good("POST", "/transactions", {
+        ...{ account_id: pay, date: "2027-03-08", amount: -4275, payee: "Fundus" },
+      });
+      await take(file(DEBIT));
+      await joined();
+      expect(await take(payFile(SHOP, MONEY))).toMatchObject({ added: 0, joined: 2 });
+      await joined();
+    });
+
+    it("parts and joins again, and takes the reading in back", async () => {
+      await take(file(DEBIT));
+      const read = await ask("POST", `/books/${book}/files`, payFile(SHOP, MONEY));
+      const id = (await bookings())[0]?.id;
+      const parted = await ask("DELETE", `/books/${book}/transactions/${id}/debit`);
+      expect(await bookings()).toHaveLength(3);
+      const { purchases, transfers } = await good<{ purchases: unknown[]; transfers: unknown[] }>(
+        ...(["GET", "/suggestions"] as const),
+      );
+      expect([purchases.length, transfers.length]).toEqual([1, 0]);
+      await good("POST", "/transactions/purchases", { purchases: [{ id }] });
+      await joined();
+      expect(parted.change).toBeTruthy();
+      expect((await ask("POST", `/books/${book}/changes/${read.change}/undo`)).status).toBe(409);
+    });
+
+    it("takes a purchase back with its reading in", async () => {
+      await take(file(DEBIT));
+      const read = await ask("POST", `/books/${book}/files`, payFile(SHOP, MONEY));
+      expect((await ask("POST", `/books/${book}/changes/${read.change}/undo`)).status).toBe(201);
+      expect(await bookings()).toMatchObject([{ kind: "normal", amount: -4275, account_id: giro }]);
+    });
+
+    it("tells two services of two people apart by the shop, and leaves others alone", async () => {
+      const second = (
+        await good("POST", "/accounts", { name: "PayPal Alex", kind: "wallet", funded_by: giro })
+      ).id;
+      for (const [account_id, payee] of [
+        [pay, "Fundus"],
+        [second, "Buchladen"],
+      ])
+        await good("POST", "/transactions", {
+          ...{ account_id, date: "2027-03-08", amount: -2000, payee },
+        });
+      await take(
+        file(
+          "10.03.2027;PayPal Europe;Ihr Einkauf bei Buchladen;-20,00;980,00",
+          "10.03.2027;Markt;Danke;-20,00;960,00",
+        ),
+      );
+      const all = await bookings();
+      expect(all.find((b) => b.payee === "Buchladen")?.debit).toBeTruthy();
+      expect(all.find((b) => b.payee === "Fundus")?.debit).toBeNull();
+      expect(all.find((b) => b.payee === "Markt")?.kind).toBe("normal");
+    });
+  });
 });
