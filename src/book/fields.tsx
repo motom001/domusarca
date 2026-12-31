@@ -1,0 +1,271 @@
+/** Fields and the form every page of the book uses, on top of the family's save bar and picker. */
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import {
+  Picker,
+  PICKER_TEXTS_DE,
+  PICKER_TEXTS_EN,
+  SAVE_BAR_TEXTS_DE,
+  SAVE_BAR_TEXTS_EN,
+  SaveBar,
+  sameState,
+  useDraft,
+} from "@basis-app/ui";
+import { parseMoney } from "../../shared/money.ts";
+import { useHousehold } from "./household.tsx";
+import { BookIcon } from "./icons.tsx";
+
+export const Field = ({
+  label,
+  hint,
+  children,
+}: {
+  readonly label: string;
+  readonly hint?: ReactNode;
+  readonly children: ReactNode;
+}) => (
+  <label className="app-field">
+    <span>{label}</span>
+    {children}
+    {hint && <small className="app-quiet">{hint}</small>}
+  </label>
+);
+
+/** An amount as it is typed; `null` while it cannot be read. */
+export const cents = (text: string) => parseMoney(text);
+
+export function MoneyInput({
+  value,
+  onChange,
+  label,
+  autoFocus,
+  className,
+  percent,
+}: {
+  readonly value: string;
+  /** The field holds a percentage. */
+  readonly percent?: boolean;
+  readonly onChange: (value: string) => void;
+  /** Needed where no `Field` names it. */
+  readonly label?: string;
+  readonly autoFocus?: boolean;
+  readonly className?: string;
+}) {
+  const { t, f } = useHousehold();
+  const bad = value.trim() !== "" && cents(value) === null;
+  return (
+    <input
+      className={`book-input-money ${className ?? ""}`}
+      inputMode="decimal"
+      autoComplete="off"
+      placeholder={percent ? "0" : f.plain(0)}
+      value={value}
+      aria-label={label}
+      aria-invalid={bad || undefined}
+      title={bad ? t("book.error.invalid.amount") : undefined}
+      autoFocus={autoFocus}
+      onChange={(e) => onChange(e.target.value)}
+      onBlur={() => {
+        const read = cents(value);
+        if (read !== null) onChange(percent ? f.number(read) : f.plain(read));
+      }}
+    />
+  );
+}
+
+export function AccountSelect({
+  value,
+  onChange,
+  none,
+  without,
+}: {
+  readonly value: string;
+  readonly onChange: (id: string) => void;
+  /** Offers to choose none, in these words. */
+  readonly none?: string;
+  readonly without?: string;
+}) {
+  const { accounts } = useHousehold();
+  return (
+    <select value={value} onChange={(e) => onChange(e.target.value)}>
+      {none !== undefined && <option value="">{none}</option>}
+      {accounts
+        .filter((a) => (!a.closed || a.id === value) && a.id !== without)
+        .map((a) => (
+          <option key={a.id} value={a.id}>
+            {a.name}
+          </option>
+        ))}
+    </select>
+  );
+}
+
+/** Choosing a category by typing a few letters; the usual ones stand on top. */
+export function CategoryPicker({
+  value,
+  onChange,
+  label,
+  labelledBy,
+  suggested,
+  income,
+}: {
+  readonly value: string | null;
+  readonly onChange: (id: string | null) => void;
+  readonly label: string;
+  readonly labelledBy?: string;
+  readonly suggested?: string | null | undefined;
+  /** Shows the groups of income first. */
+  readonly income?: boolean;
+}) {
+  const { t, texts, groups, categories, category } = useHousehold();
+  const sorted = [...groups].sort(
+    (a, b) => Number(b.income === (income === true)) - Number(a.income === (income === true)),
+  );
+  const proposal = category(suggested ?? null);
+  return (
+    <Picker
+      showValue
+      value={value ?? ""}
+      groups={[
+        { items: [{ id: "", label: t("book.no-category") }] },
+        ...sorted.map((g) => ({
+          title: g.name,
+          items: categories
+            .filter((c) => c.group_id === g.id && (!c.hidden || c.id === value))
+            .map((c) => ({ id: c.id, label: c.name })),
+        })),
+      ].filter((g) => g.items.length > 0)}
+      suggestions={proposal ? [{ id: proposal.id, label: proposal.name }] : undefined}
+      onPick={(item) => onChange(item.id || null)}
+      locale={texts.language}
+      {...(labelledBy ? { labelledBy } : {})}
+      texts={{
+        ...(texts.language.startsWith("de") ? PICKER_TEXTS_DE : PICKER_TEXTS_EN),
+        label,
+        search: t("book.category.search"),
+      }}
+    />
+  );
+}
+
+/** A picker with its visible name above it. */
+export function CategoryField(props: Omit<Parameters<typeof CategoryPicker>[0], "labelledBy">) {
+  const id = useId();
+  return (
+    <div className="app-field">
+      <span id={id}>{props.label}</span>
+      <CategoryPicker {...props} labelledBy={id} />
+    </div>
+  );
+}
+
+/**
+ * The form for one thing of the book: keeps what is typed, saves it as one step, and goes on when the book
+ * was changed elsewhere meanwhile.
+ */
+export function EditForm<T>({
+  saved,
+  id,
+  item,
+  resource,
+  toRequest,
+  close,
+  opened,
+  removeLabel,
+  mainLabel,
+  invalid,
+  children,
+}: {
+  readonly saved: T;
+  /** Without it the form creates something new. */
+  readonly id?: string | undefined;
+  /** Named in the main button: "Save {item}". */
+  readonly item: string;
+  readonly resource: string;
+  readonly toRequest: (value: T) => unknown;
+  readonly close: () => void;
+  /** After something new was created; default: `close`. */
+  readonly opened?: (id: string) => void;
+  readonly removeLabel?: string | undefined;
+  readonly mainLabel?: string | undefined;
+  readonly invalid?: ((value: T) => boolean) | undefined;
+  readonly children: (value: T, set: (change: Partial<T>) => void) => ReactNode;
+}) {
+  const { texts, send, writes } = useHousehold();
+  const words = texts.language.startsWith("de") ? SAVE_BAR_TEXTS_DE : SAVE_BAR_TEXTS_EN;
+  const [base, setBase] = useState(saved);
+  const [value, setValue] = useState(saved);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  // Read again after a change elsewhere: takes the new state unless something is being typed.
+  const latest = useRef({ base, value });
+  latest.current = { base, value };
+  useEffect(() => {
+    if (sameState(saved, latest.current.base)) return;
+    if (sameState(latest.current.base, latest.current.value)) setValue(saved);
+    setBase(saved);
+  }, [saved]);
+  const draft = useDraft(base, value, {
+    isNew: id === undefined,
+    reset: () => {
+      setValue(base);
+      setError(undefined);
+    },
+    close,
+    texts: words,
+    off: !writes,
+  });
+  const run = async (work: () => Promise<void>) => {
+    setBusy(true);
+    setError(undefined);
+    try {
+      await work();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+    setBusy(false);
+  };
+  const save = (event: FormEvent) => {
+    event.preventDefault();
+    if (!writes || busy) return;
+    void run(async () => {
+      const body = toRequest(value);
+      if (id === undefined) {
+        const made = await send("POST", `/${resource}`, body);
+        (opened ?? close)(made.id);
+      } else {
+        await send("PATCH", `/${resource}/${id}`, body);
+        setBase(value);
+      }
+    });
+  };
+  return (
+    <form className="book-form" onSubmit={save} onKeyDown={draft.onKeyDown}>
+      <fieldset disabled={!writes}>
+        {children(value, (change) => setValue((old) => ({ ...old, ...change })))}
+      </fieldset>
+      <SaveBar
+        draft={draft}
+        item={item}
+        texts={words}
+        busy={busy}
+        readOnly={!writes}
+        {...(mainLabel ? { mainLabel } : {})}
+        {...(invalid ? { invalid: invalid(value) } : {})}
+        {...(error ? { message: { tone: "bad", text: error } } : {})}
+        {...(id !== undefined && removeLabel && writes
+          ? {
+              remove: {
+                label: removeLabel,
+                icon: <BookIcon name="trash" size={16} />,
+                onClick: () =>
+                  run(async () => {
+                    await send("DELETE", `/${resource}/${id}`);
+                    close();
+                  }),
+              },
+            }
+          : {})}
+      />
+    </form>
+  );
+}

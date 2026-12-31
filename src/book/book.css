@@ -177,3 +177,174 @@
     padding: 16px;
   }
 }
+
+/* Fields and forms. */
+.app-field select,
+.book-filter select,
+.book-split select {
+  box-sizing: border-box;
+  min-height: 38px;
+  padding: 7px 10px;
+  border: 1px solid var(--ba-input-border);
+  border-radius: var(--ba-radius);
+  background: var(--ba-surface);
+  color: var(--ba-ink);
+  font: inherit;
+}
+
+.app-field select {
+  width: 100%;
+}
+
+.app-field small {
+  font-weight: 400;
+}
+
+.book-page--form {
+  max-width: 44rem;
+  margin: 0;
+}
+
+.book-form fieldset {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  margin: 0 0 20px;
+  padding: 0;
+  border: 0;
+}
+
+.book-input-money {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.app-field > input.book-input-large {
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+
+.book-input-money[aria-invalid] {
+  border-color: var(--ba-bad);
+}
+
+.book-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 16px;
+}
+
+.book-check {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.book-check small {
+  display: block;
+}
+
+:is(.app-field, .book-filter, .book-split, .book-choice, .book-check)
+  :is(input, select):focus-visible {
+  outline: 2px solid var(--ba-accent);
+  outline-offset: 1px;
+}
+
+.book-page a:not([class]),
+.book-found a {
+  color: var(--ba-accent);
+}
+
+/* Bookings. */
+.book-filter {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.book-filter select {
+  min-width: 0;
+}
+
+.book-found {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+
+.book-day {
+  margin-top: 16px;
+}
+
+.book-end {
+  margin-left: auto;
+  font-weight: 600;
+}
+
+.book-parts {
+  padding: 0 10px 6px 13px;
+}
+
+.book-parts .ba-disclosure {
+  padding-block: 0;
+  color: var(--ba-muted);
+  font-size: 0.8125rem;
+}
+
+.book-parts .book-rows {
+  padding-left: 18px;
+}
+
+.book-parts .book-rows > li {
+  padding: 5px 0;
+}
+
+.book-split {
+  display: grid;
+  gap: 10px;
+}
+
+.book-split__part {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7rem auto 6.5rem auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.book-split .book-input-money {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 38px;
+  padding: 7px 10px;
+  border: 1px solid var(--ba-input-border);
+  border-radius: var(--ba-radius);
+  background: var(--ba-surface);
+  color: var(--ba-ink);
+  font: inherit;
+  text-align: right;
+}
+
+.book-split__rest {
+  color: var(--ba-muted);
+  text-align: right;
+}
+
+.book-split .book-found {
+  margin: 0;
+}
+
+@media (max-width: 767px) {
+  .book-split__part {
+    grid-template-columns: minmax(0, 1fr) auto minmax(5rem, auto) auto;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--ba-line);
+  }
+
+  .book-split__category {
+    grid-column: 1 / -1;
+  }
+}

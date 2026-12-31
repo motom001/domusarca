@@ -38,13 +38,13 @@ body {
   gap: 4px;
 }
 
-.app-field span {
+.app-field > span {
   font-size: 0.875rem;
   font-weight: 600;
 }
 
-.app-field input,
-.app-field textarea {
+.app-field > input,
+.app-field > textarea {
   box-sizing: border-box;
   width: 100%;
   padding: 8px 10px;

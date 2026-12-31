@@ -243,6 +243,19 @@ describe("the API of the household books", () => {
     expect(await free()).toMatchObject({ balance: 39_000, dues: 0, amount: 39_000 });
   });
 
+  it("takes a booking for a planned payment by its name, or by an amount that is no round one", async () => {
+    const plan = (name: string, amount: number) =>
+      good("POST", `/books/${book}/plans`, {
+        ...{ account_id: giro, unit: "month", start: "2027-01-10", name, amount },
+      });
+    await plan("Savings plan", -10_000);
+    const films = await plan("Films", -1299);
+    expect((await add({ amount: -10_000, payee: "Market" })).plan_id).toBeNull();
+    expect((await add({ amount: -1299, payee: "Card payment" })).plan_id).toBe(films.id);
+    const { payees } = await good<{ payees: object[] }>("GET", `/books/${book}/payees`);
+    expect(payees).toContainEqual({ name: "Market", category_id: null });
+  });
+
   it("keeps the money of the pots until the next income, over the end of the month too", async () => {
     const date = "2027-03-01";
     await good("POST", `/books/${book}/accounts/${giro}/balance`, { balance: 100_000, date });
