@@ -96,6 +96,24 @@ describe("the household book", () => {
     expect(panel && within(panel).getByLabelText("Amount")).toBeTruthy();
   });
 
+  it("shows a purchase through a payment service once, and parts it", async () => {
+    open("/book/bookings", "?q=Fundus");
+    expect(await screen.findAllByText(/PayPal, charged to Current account/)).toHaveLength(1);
+    const { data } = await ask<{ transactions: Transaction[] }>(
+      "GET",
+      `/books/${book}/transactions?q=Fundus`,
+    );
+    cleanup();
+    open(`/book/bookings/${data.transactions[0]?.id}`);
+    fireEvent.click(await screen.findByRole("button", { name: "Part them" }));
+    await screen.findByText("Purchase and debit parted");
+    cleanup();
+    open("/book/bookings/review");
+    const card = await screen.findByRole("region", { name: "Purchase and debit" });
+    fireEvent.click(await within(card).findByRole("button", { name: "Join" }));
+    expect(await screen.findByText("Purchase and debit joined")).toBeTruthy();
+  });
+
   it("shows a split booking once and opens its parts", async () => {
     open("/book/bookings", "?only=split");
     const show = (await screen.findAllByRole("button", { name: "Show parts" }))[0] as HTMLElement;

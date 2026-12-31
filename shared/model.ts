@@ -8,6 +8,7 @@ export const ACCOUNT_KINDS = [
   "cash",
   "savings",
   "card",
+  "wallet",
   "loan",
   "depot",
   "crypto",
@@ -17,7 +18,7 @@ export type AccountKind = (typeof ACCOUNT_KINDS)[number];
 /** What goes up and down by itself: never counted as money that is free. */
 export const VOLATILE: readonly AccountKind[] = ["depot", "crypto"];
 /** Usually for everyday money; people may change it for each account. */
-export const EVERYDAY: readonly AccountKind[] = ["giro", "cash", "card"];
+export const EVERYDAY: readonly AccountKind[] = ["giro", "cash", "card", "wallet"];
 
 export const BOOK_KINDS = ["private", "business"] as const;
 export const ROLES = ["owner", "editor", "viewer"] as const;
@@ -44,6 +45,10 @@ export interface MoneyAccount {
   /** How far the bank lets it go below zero; 0 for not at all. */
   readonly overdraft: number;
   readonly closed: boolean;
+  /** Whose it is, in the words of the household; empty when nobody said. */
+  readonly owner: string;
+  /** For a payment service: the account it takes its money from. */
+  readonly funded_by: string | null;
   readonly position: number;
   /** Worked out: booked and entered up to today. */
   readonly balance: number;
@@ -128,6 +133,22 @@ export interface Transaction {
   readonly plan_id: string | null;
   readonly plan_date: string | null;
   readonly created_by: string;
+  /** Stands behind this purchase through a payment service and counts as a transfer. */
+  readonly covers_id: string | null;
+  /** The purchase it covers. */
+  readonly purchase: {
+    readonly id: string;
+    readonly account_id: string;
+    readonly payee: string;
+    readonly note: string;
+  } | null;
+  /** For such a purchase: when and where the bank was charged, or is expected to be. */
+  readonly debit: {
+    readonly id: string;
+    readonly account_id: string;
+    readonly date: string;
+    readonly state: (typeof STATES)[number];
+  } | null;
   readonly parts: readonly Part[];
 }
 
@@ -231,6 +252,8 @@ export interface Overview {
     readonly uncategorised: number;
     readonly entered: number;
     readonly transfers: number;
+    /** Purchases through a payment service that wait to be joined with the debit. */
+    readonly purchases: number;
   };
   readonly last: string | null;
 }

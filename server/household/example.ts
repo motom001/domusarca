@@ -119,6 +119,7 @@ export function fillExample(db: HouseholdDb, book: string, today: string, langua
     const giro = account(say("Current account", "Girokonto"), "giro", true, 0, {
       overdraft: 50_000,
     });
+    const pay = account("PayPal", "wallet", true, 4, { funded_by: giro });
     const cash = account(say("Wallet", "Geldbörse"), "cash", true, 1);
     const savings = account(say("Savings", "Tagesgeld"), "savings", false, 2);
     const depot = account("Depot", "depot", false, 3);
@@ -131,6 +132,7 @@ export function fillExample(db: HouseholdDb, book: string, today: string, langua
       readonly state?: "booked" | "entered";
       readonly kind?: string;
       readonly to?: string;
+      readonly covers?: string | undefined;
       readonly by?: string;
     }
     const book1 = (
@@ -141,7 +143,7 @@ export function fillExample(db: HouseholdDb, book: string, today: string, langua
       category: string | null,
       more: More = {},
     ) => {
-      if (date > today) return;
+      if (date > today) return undefined;
       const id = newId();
       const row = {
         date,
@@ -152,6 +154,7 @@ export function fillExample(db: HouseholdDb, book: string, today: string, langua
         created_by: more.by ?? "",
         created_at: `${date}T12:00:00.${String(nr++ % 1000).padStart(3, "0")}Z`,
         ...(more.plan ? { plan_id: more.plan, plan_date: date } : {}),
+        ...(more.covers ? { covers_id: more.covers } : {}),
       };
       if (more.to) {
         const other = newId();
@@ -170,7 +173,7 @@ export function fillExample(db: HouseholdDb, book: string, today: string, langua
           ...{ ...bare, id: other, account_id: more.to, amount: -amount, kind: "transfer" },
           transfer_id: id,
         });
-        return;
+        return id;
       }
       edit.put("transactions", { ...row, id, account_id: on, amount, kind: more.kind ?? "normal" });
       const parts = more.parts ?? (category ? [[category, "rest"] as const] : []);
@@ -188,6 +191,7 @@ export function fillExample(db: HouseholdDb, book: string, today: string, langua
           share: share === "rest" ? null : share * 100,
         });
       });
+      return id;
     };
 
     const opening = `${first}-01`;
@@ -351,7 +355,12 @@ export function fillExample(db: HouseholdDb, book: string, today: string, langua
     book1(giro, addDays(today, -1), -2_340, say("Bistro Linden", "Bistro Linde"), "eatingOut", {
       ...{ state: "entered", by: "Alex" },
     });
-    book1(giro, addDays(today, -3), -4_275, say("Online shop Fundus", "Onlineshop Fundus"), null);
+    // Paid through a payment service: one purchase, though three rows stand for it.
+    const purchase = book1(
+      ...([pay, addDays(today, -4), -4_275] as const),
+      ...([say("Online shop Fundus", "Onlineshop Fundus"), null] as const),
+    );
+    book1(giro, addDays(today, -3), -4_275, "PayPal", null, { to: pay, covers: purchase });
     book1(giro, addDays(today, -6), -10_000, say(...shops), null, {
       parts: [
         ["household", 30],
