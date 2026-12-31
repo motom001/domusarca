@@ -289,12 +289,14 @@ export function outlookOf(
 ): Outlook {
   const now = monthOf(today);
   const last = addMonths(from, months - 1);
+  // A look that starts later still has to walk there from this month.
+  const walkFrom = from < now ? from : now;
   const hasPots = potsOf(db, book, now, today).some(
     (p) => p.kind === "month" && p.categories.length > 0 && p.monthly > 0,
   );
   const living = wish ?? (hasPots ? "pots" : "recent");
   const each = livingOf(db, book, today, living);
-  const booked = spending(db, book, `${from}-01`, today, true);
+  const booked = spending(db, book, `${walkFrom}-01`, today, true);
   const income = new Set(
     db
       .all<{ id: string }>(
@@ -314,7 +316,7 @@ export function outlookOf(
       .all<{ date: string; amount: number }>(
         `SELECT t.date, SUM(t.amount) AS amount FROM transactions t JOIN accounts a ON a.id = t.account_id
          WHERE t.book_id = ? AND a.everyday = 1 AND t.date BETWEEN ? AND ? GROUP BY t.date`,
-        ...[book, `${from}-01`, today],
+        ...[book, `${walkFrom}-01`, today],
       )
       .map((r) => [r.date, r.amount]),
   );
@@ -349,8 +351,6 @@ export function outlookOf(
     byDay.set(day, [...(byDay.get(day) ?? []), due]);
   }
 
-  // A look that starts later still has to walk there from today.
-  const walkFrom = from < now ? from : now;
   let balance = balanceAt(addDays(`${walkFrom}-01`, -1));
   const views: MonthView[] = [];
   for (let month = walkFrom; month <= last; month = addMonths(month, 1)) {
