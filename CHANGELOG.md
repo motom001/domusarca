@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.6.0](https://github.com/motom001/domusarca/compare/v0.5.0...v0.6.0) (2026-12-31)
+
+
+### Features
+
+* compare the years by category ([#48](https://github.com/motom001/domusarca/issues/48)) ([a72c133](https://github.com/motom001/domusarca/commit/a72c133119542785a350f55d66a9f4a95f7c22a1)), refs [#38](https://github.com/motom001/domusarca/issues/38)
+* take bookings to a spreadsheet and bring a book back ([#51](https://github.com/motom001/domusarca/issues/51)) ([30ed77e](https://github.com/motom001/domusarca/commit/30ed77eab1cf89da2f373ac3f099114490eca98b)), refs [#39](https://github.com/motom001/domusarca/issues/39)
+
 ## [0.5.0](https://github.com/motom001/domusarca/compare/v0.4.0...v0.5.0) (2026-12-31)
 
 
