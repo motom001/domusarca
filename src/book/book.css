@@ -348,3 +348,26 @@
     grid-column: 1 / -1;
   }
 }
+
+/* A file of the bank before it is read in. */
+.book-file {
+  display: grid;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.book-file__match {
+  display: block;
+}
+
+@media (max-width: 767px) {
+  .book-file .book-rows > li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .book-file .book-rows .ba-button {
+    grid-column: 2 / -1;
+    justify-self: end;
+  }
+}

@@ -101,4 +101,45 @@ describe("the household book", () => {
     fireEvent.click(screen.getByRole("button", { name: "Enter booking" }));
     expect(await added80()).toBeUndefined();
   });
+
+  it("shows a file of the bank first, then reads it in and joins what was typed in", async () => {
+    const { data } = await ask<{ id: string }>("POST", `/books/${book}/accounts`, {
+      ...{ name: "Second account", kind: "giro" },
+    });
+    await ask("POST", `/books/${book}/transactions`, {
+      ...{ account_id: data.id, date: "2027-03-09", amount: -1234, payee: "Bakery" },
+    });
+    open("/book/import");
+    const input = await screen.findByLabelText("Choose a file");
+    const rows =
+      "Datum;Name;Betrag;Saldo\n10.03.2027;BAKERY 12;-12,34;87,66\n11.03.2027;Kiosk;-7,66;80,00";
+    fireEvent.change(input, { target: { files: [new File([rows], "march.csv")] } });
+    fireEvent.change(await screen.findByLabelText("Into which account?"), {
+      target: { value: data.id },
+    });
+    expect(await screen.findByText("Typed in: Bakery, March 9")).toBeTruthy();
+    expect(screen.getByText("1 new booking")).toBeTruthy();
+    const read = async () =>
+      (
+        await ask<{ transactions: Transaction[] }>(
+          "GET",
+          `/books/${book}/transactions?account=${data.id}`,
+        )
+      ).data.transactions;
+    expect(await read()).toHaveLength(1);
+
+    // The bank never booked anything here, so the money from before is proposed as the opening balance.
+    const opening = screen.getByLabelText(/^Enter the difference as the opening balance/u);
+    expect((opening as HTMLInputElement).checked).toBe(true);
+    const go = screen.getByRole("button", { name: "Read in 2 bookings" }) as HTMLButtonElement;
+    await vi.waitFor(() => expect(go.disabled).toBe(false));
+    fireEvent.click(go);
+    expect(await screen.findByText("1 booking added. 1 joined.")).toBeTruthy();
+    const after = await read();
+    expect(after.map((x) => [x.payee, x.amount, x.kind, x.state])).toEqual([
+      ["Kiosk", -766, "normal", "booked"],
+      ...[["Bakery", -1234, "normal", "booked"]],
+      ...[["", 10_000, "opening", "booked"]],
+    ]);
+  });
 });
