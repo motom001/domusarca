@@ -26,7 +26,7 @@ export const BookIcon = ({ name, size = 18 }: { name: BookIconName; size?: numbe
     height={size}
     fill="none"
     stroke="currentColor"
-    strokeWidth="1.8"
+    strokeWidth="2"
     strokeLinecap="round"
     strokeLinejoin="round"
     aria-hidden="true"

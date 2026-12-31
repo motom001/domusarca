@@ -1,6 +1,6 @@
 /** The work area: choosing a book, its views on the left, and the bar that takes a change back. */
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { SideNav } from "@basis-app/ui";
+import { Button, Notice, SideNav } from "@basis-app/ui";
 import {
   PHONE_UP_TO,
   useNarrow,
@@ -211,21 +211,16 @@ function DoneBar({ done, close }: { readonly done: Done; readonly close: () => v
   const undo = () =>
     send("POST", `/changes/${done.id}/undo`).then(close, (e: Error) => setError(e.message));
   return (
-    <div className="book-done" role="status">
-      <span>{error ?? t(`book.done.${done.what}`)}</span>
+    <div className="book-done">
+      <Notice tone={error ? "warn" : "good"}>{error ?? t(`book.done.${done.what}`)}</Notice>
       {!error && (
-        <button type="button" onClick={() => void undo()}>
-          <BookIcon name="undo" /> {t("book.undo")}
-        </button>
+        <Button small onClick={() => void undo()}>
+          {t("book.undo")}
+        </Button>
       )}
-      <button
-        type="button"
-        className="book-done__close"
-        aria-label={t("book.close")}
-        onClick={close}
-      >
-        ×
-      </button>
+      <Button small onClick={close}>
+        {t("book.close")}
+      </Button>
     </div>
   );
 }

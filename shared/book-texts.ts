@@ -50,10 +50,7 @@ const WORDS = {
   "book.free.balance": ["In your everyday accounts", "Auf den Alltagskonten"],
   "book.free.dues": ["Planned until then", "Bis dahin geplant"],
   "book.free.pots": ["Set aside in pots until then", "Bis dahin in Töpfen vorgesehen"],
-  "book.free.income": [
-    "Next income: {name}, {day}, {amount}",
-    "Nächster Eingang: {name}, {day}, {amount}",
-  ],
+  "book.free.income": ["Next income", "Nächster Eingang"],
   "book.free.no-income": [
     "No income is planned yet, so this counts to the end of the month.",
     "Noch ist kein Eingang geplant, deshalb rechnet das bis zum Monatsende.",

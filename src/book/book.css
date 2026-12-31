@@ -62,54 +62,14 @@
 }
 
 /* The one figure that comes first. */
-.book-hero {
-  padding: 28px 32px;
-  border-radius: 20px;
-  background: linear-gradient(135deg, #0f5e5c, #0b4746);
-  color: #fff;
-}
-
-.book-hero h2 {
+.book-figure {
   margin: 0;
-  font-size: 1.0625rem;
-  font-weight: 500;
-}
-
-.book-hero__figure {
-  margin: 4px 0 18px;
-  font-size: clamp(2.5rem, 6vw, 3.75rem);
+  color: var(--ba-accent);
+  font-size: clamp(2.25rem, 6vw, 3.25rem);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
   line-height: 1.1;
-}
-
-.book-hero__next {
-  margin: 14px 0 0;
-  color: #d5e7e6;
-}
-
-.book-sum {
-  display: grid;
-  gap: 4px;
-  max-width: 26rem;
-  margin: 0;
-}
-
-.book-sum > div {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.book-sum dt {
-  color: #d5e7e6;
-}
-
-.book-sum dd {
-  margin: 0;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
 }
 
 .book-columns {
@@ -117,34 +77,6 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
   gap: 20px;
   align-items: start;
-}
-
-.book-panel {
-  display: grid;
-  align-content: start;
-  gap: 12px;
-  min-width: 0;
-  padding: 20px 22px;
-  border: 1px solid var(--ba-line);
-  border-radius: 16px;
-  background: var(--ba-surface);
-}
-
-.book-panel h2 {
-  margin: 0;
-  font-size: 1.0625rem;
-}
-
-.book-panel p {
-  margin: 0;
-}
-
-.book-panel__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
 }
 
 .book-rows {
@@ -200,31 +132,19 @@
   padding: clamp(24px, 7vh, 72px) 20px;
 }
 
-.book-start h1 {
-  margin: 0;
-  font-size: clamp(1.75rem, 4vw, 2.5rem);
-  letter-spacing: -0.02em;
-}
-
-.book-start__lead {
-  max-width: 40rem;
-  margin: 0;
-  color: var(--ba-muted);
-  font-size: 1.125rem;
-}
-
 .book-start__ways {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
   gap: 20px;
 }
 
-.book-start .book-panel {
-  justify-items: start;
+.book-start__ways p {
+  margin: 0;
 }
 
-.book-start .app-field {
-  width: 100%;
+.book-start__inner .ba-button {
+  justify-self: start;
+  align-self: start;
 }
 
 /* What was done, with the way back. */
@@ -235,50 +155,25 @@
   z-index: var(--ba-layer-dropdown);
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 8px;
   box-sizing: border-box;
   max-width: calc(100vw - 32px);
-  padding: 8px 10px 8px 18px;
-  border-radius: 999px;
-  background: var(--ba-ink);
-  color: var(--ba-ground);
+  padding: 8px;
+  border: 1px solid var(--ba-line);
+  border-radius: var(--ba-radius);
+  background: var(--ba-surface);
   box-shadow: 0 6px 24px var(--ba-shadow);
   transform: translateX(-50%);
 }
 
-.book-done button {
-  min-height: 36px;
-  padding: 4px 12px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.book-done button:hover {
-  background: rgb(128 128 128 / 0.3);
-}
-
-.book-done__close {
-  font-size: 1.25rem;
+.book-done .ba-notice {
+  margin: 0;
 }
 
 @media (max-width: 767px) {
   .ba-work__views:has(.book-page) {
     display: grid;
     gap: 20px;
-    padding: 16px;
-  }
-
-  .book-hero {
-    padding: 22px;
-  }
-
-  .book-panel {
     padding: 16px;
   }
 }

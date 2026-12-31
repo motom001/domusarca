@@ -1,6 +1,5 @@
 /** The first page: what is free until money comes in, how that is worked out, and what comes next. */
-import type { ReactNode } from "react";
-import { Notice, Tag } from "@basis-app/ui";
+import { Card, Facts, Notice, SectionTitle, Tag } from "@basis-app/ui";
 import { VOLATILE, type Overview } from "../../shared/model.ts";
 import { useHousehold, useRead } from "./household.tsx";
 
@@ -16,24 +15,25 @@ export function OverviewPage() {
   return (
     <div className="book-page">
       <h1 className="ba-sr">{t("book.view.overview")}</h1>
-      <section className="book-hero" aria-labelledby="free">
-        <h2 id="free">{t("book.free", { day: f.day(free.until) })}</h2>
-        <p className="book-hero__figure">{f.money(free.amount)}</p>
-        <dl className="book-sum">
-          <Line label={t("book.free.balance")} value={f.money(free.balance)} />
-          {free.dues !== 0 && <Line label={t("book.free.dues")} value={f.signed(free.dues)} />}
-          {free.pots !== 0 && <Line label={t("book.free.pots")} value={f.signed(-free.pots)} />}
-        </dl>
-        <p className="book-hero__next">
-          {free.income
-            ? t("book.free.income", {
-                name: free.income.name,
-                day: f.weekday(free.income.date),
-                amount: f.money(free.income.amount),
-              })
-            : t("book.free.no-income")}
-        </p>
-      </section>
+      <Card label={t("book.free", { day: f.day(free.until) })}>
+        <SectionTitle>{t("book.free", { day: f.day(free.until) })}</SectionTitle>
+        <p className="book-figure">{f.money(free.amount)}</p>
+        <Facts
+          framed={false}
+          rows={[
+            { label: t("book.free.balance"), value: f.money(free.balance) },
+            { label: t("book.free.dues"), value: free.dues ? f.signed(free.dues) : null },
+            { label: t("book.free.pots"), value: free.pots ? f.signed(-free.pots) : null },
+            {
+              label: t("book.free.income"),
+              value:
+                free.income &&
+                `${free.income.name}, ${f.weekday(free.income.date)}, ${f.money(free.income.amount)}`,
+            },
+          ]}
+        />
+        {!free.income && <p className="app-quiet">{t("book.free.no-income")}</p>}
+      </Card>
 
       {accounts.length === 0 && <Notice>{t("book.overview.empty")}</Notice>}
       {low.amount < 0 && (
@@ -46,7 +46,8 @@ export function OverviewPage() {
       )}
 
       <div className="book-columns">
-        <Panel title={t("book.dues")}>
+        <Card label={t("book.dues")}>
+          <SectionTitle>{t("book.dues")}</SectionTitle>
           {dues.length === 0 ? (
             <p className="app-quiet">{t("book.dues.none")}</p>
           ) : (
@@ -68,8 +69,9 @@ export function OverviewPage() {
               ))}
             </ul>
           )}
-        </Panel>
-        <Panel title={t("book.accounts")}>
+        </Card>
+        <Card label={t("book.accounts")}>
+          <SectionTitle>{t("book.accounts")}</SectionTitle>
           <ul className="book-rows">
             {[...everyday, ...others].map((a) => (
               <li key={a.id}>
@@ -81,7 +83,7 @@ export function OverviewPage() {
               </li>
             ))}
           </ul>
-        </Panel>
+        </Card>
       </div>
       <p className="book-foot">
         {t("book.as-of", { day: f.fullDay(today) })}
@@ -91,28 +93,3 @@ export function OverviewPage() {
     </div>
   );
 }
-
-const Line = ({ label, value }: { readonly label: string; readonly value: string }) => (
-  <div>
-    <dt>{label}</dt>
-    <dd>{value}</dd>
-  </div>
-);
-
-export const Panel = ({
-  title,
-  action,
-  children,
-}: {
-  readonly title: string;
-  readonly action?: ReactNode;
-  readonly children: ReactNode;
-}) => (
-  <section className="book-panel">
-    <div className="book-panel__head">
-      <h2>{title}</h2>
-      {action}
-    </div>
-    {children}
-  </section>
-);
