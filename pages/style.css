@@ -648,6 +648,66 @@ input[type="range"] {
   border-top: 1px solid var(--line);
 }
 
+.screens {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr;
+  gap: 2.5rem clamp(1.5rem, 3vw, 2.5rem);
+  align-items: start;
+  margin-top: 2.5rem;
+}
+
+.screens figure {
+  margin: 0;
+}
+
+.screens figure:first-child {
+  grid-column: 1 / -1;
+}
+
+.screens a {
+  display: block;
+}
+
+.screens img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.screens figcaption {
+  margin-top: 0.75rem;
+}
+
+.how {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.5rem clamp(1.5rem, 3vw, 2.5rem);
+  margin-block: 2.5rem 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: how;
+}
+
+.how li::before {
+  counter-increment: how;
+  content: counter(how);
+  display: block;
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+code {
+  overflow-wrap: anywhere;
+  font-size: 0.9375em;
+}
+
+.how + .buttons + .state {
+  margin-top: clamp(3.5rem, 7vw, 6rem);
+}
+
 /* Legal notice and privacy */
 
 .plain {
@@ -1021,7 +1081,8 @@ footer p {
 }
 
 @media (max-width: 1000px) {
-  .points {
+  .points,
+  .how {
     grid-template-columns: 1fr 1fr;
   }
 }
@@ -1076,6 +1137,8 @@ footer p {
 
 @media (max-width: 560px) {
   .points,
+  .how,
+  .screens,
   .end > div {
     grid-template-columns: 1fr;
   }

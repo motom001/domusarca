@@ -33,7 +33,7 @@
       >
       <nav aria-label="Bereiche" class="sections">
         <a href="#attic">Rundgang</a><a href="#ways">Wege vergleichen</a
-        ><a href="#different">Was anders ist</a><a href="#progress">Stand</a>
+        ><a href="#different">Was anders ist</a><a href="#try-it">Ausprobieren</a>
       </nav>
       <a href="../?en" lang="en" hreflang="en">English</a>
     </header>
@@ -49,13 +49,11 @@
             </p>
             <p class="buttons">
               <a class="button" href="#attic">Rundgang durchs Haus</a
-              ><a class="button quiet" href="https://github.com/motom001/domusarca"
-                >Code auf GitHub</a
-              >
+              ><a class="button quiet" href="#try-it">Ausprobieren</a>
             </p>
             <p class="note">
-              Die erste Version entsteht gerade. Der Rundgang zeigt, was wir bauen, mit erfundenen
-              Beträgen.
+              Die erste Version ist da und kann ausprobiert werden. Alle Beträge auf dieser Seite
+              sind erfunden.
             </p>
           </section>
           <section class="step" id="attic" data-view="attic">
@@ -421,32 +419,108 @@
           </div>
         </div>
       </section>
-      <section class="band" id="progress">
+      <section class="band" id="look">
         <div class="head">
-          <h2>Wo wir stehen</h2>
+          <h2>So sieht es aus.</h2>
           <p class="lead">
-            DomusArca ist noch nicht fertig, und du kannst es noch nicht im Alltag benutzen. Das
-            hier ist der Plan:
+            Aufnahmen aus der ersten Version, mit dem Beispielhaushalt, der dabei ist.
           </p>
         </div>
+        <div class="screens">
+          <figure>
+            <a href="../screens/outlook-de.webp"
+              ><img
+                src="../screens/outlook-de.webp"
+                width="2048"
+                height="1280"
+                loading="lazy"
+                alt="Der Ausblick: vergangene Monate, wie sie waren, kommende, wie geplant. Die Linie zeigt den Kontostand Tag für Tag."
+            /></a>
+            <figcaption>
+              Der Ausblick: vergangene Monate, wie sie waren, kommende, wie geplant. Die Linie zeigt
+              den Kontostand Tag für Tag.
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="../screens/ways-de.webp"
+              ><img
+                src="../screens/ways-de.webp"
+                width="1109"
+                height="811"
+                loading="lazy"
+                alt="Wege vergleichen: die Antwort zuerst, darunter die Rechnung."
+            /></a>
+            <figcaption>Wege vergleichen: die Antwort zuerst, darunter die Rechnung.</figcaption>
+          </figure>
+          <figure>
+            <a href="../screens/pots-de.webp"
+              ><img
+                src="../screens/pots-de.webp"
+                width="723"
+                height="843"
+                loading="lazy"
+                alt="Töpfe für jeden Monat und für Ziele."
+            /></a>
+            <figcaption>Töpfe für jeden Monat und für Ziele.</figcaption>
+          </figure>
+        </div>
+      </section>
+      <section class="band soft" id="try-it">
+        <div class="head">
+          <h2>Probier es bei dir zu Hause aus.</h2>
+          <p class="lead">
+            Die erste Version ist da. Getestet ist sie bisher nur mit erfundenen Daten. Verlass dich
+            also noch nicht allein auf sie: Fang mit dem Beispielhaushalt an oder mit einer Kopie
+            deiner Zahlen.
+          </p>
+        </div>
+        <ol class="how">
+          <li>Du brauchst ein Gerät mit Docker, zum Beispiel einen Netzwerkspeicher.</li>
+          <li>
+            Lege einen Ordner an, darin einen leeren Ordner „data“ und daneben die Datei
+            <a href="https://github.com/motom001/domusarca/blob/main/docker-compose.yml"
+              >docker-compose.yml</a
+            >.
+          </li>
+          <li>
+            Starte den Container mit <code>docker compose up -d</code> oder in der Docker-App deines
+            Geräts.
+          </li>
+          <li>
+            Das erste Passwort steht im Protokoll: <code>docker compose logs domusarca</code>.
+            DomusArca öffnest du unter Port 8090.
+          </li>
+        </ol>
+        <p class="buttons">
+          <a
+            class="button"
+            href="https://github.com/motom001/domusarca/blob/main/README.de.md#auf-deinem-server"
+            >Anleitung mit allen Einzelheiten</a
+          >
+        </p>
         <div class="state">
           <div>
-            <h3>Daran bauen wir gerade</h3>
+            <h3>Das kann die erste Version</h3>
             <ul class="now">
               <li>Buchungen schnell eintragen und aufteilen, in Euro und Prozent</li>
-              <li>Töpfe für alles, was dir wichtig ist</li>
-              <li>Ausblick auf die kommenden Tage und Monate</li>
+              <li>Zeigen, was bis zum nächsten Gehalt noch verfügbar ist</li>
+              <li>Töpfe für jeden Monat und für Ziele</li>
+              <li>Feste Zahlungen und alle Raten in einer Summe</li>
+              <li>Ausblick, Tag für Tag</li>
               <li>Wege anlegen und vergleichen</li>
-              <li>Umsätze aus Dateien deiner Bank einlesen</li>
+              <li>Konten, Bargeld und Depot nebeneinander</li>
+              <li>Umsätze aus Dateien deiner Bank einlesen (CSV, CAMT.053, MT940)</li>
               <li>Umzug aus einem anderen Haushaltsbuch</li>
+              <li>Mehrere Personen mit eigenen Rechten</li>
+              <li>Jede Änderung zurücknehmen</li>
               <li>API für eigene Werkzeuge</li>
-              <li>Docker-Container für zu Hause</li>
             </ul>
           </div>
           <div>
-            <h3>Das kommt danach</h3>
+            <h3>Das fehlt noch</h3>
             <ul>
               <li>Umsätze direkt bei der Bank abrufen</li>
+              <li>Bestellungen den Abbuchungen zuordnen</li>
               <li>Rechnungen und Verträge mit ihren Zahlungen verbinden</li>
             </ul>
           </div>

@@ -38,7 +38,7 @@
       >
       <nav aria-label="Sections" class="sections">
         <a href="#attic">The tour</a><a href="#ways">Compare ways</a
-        ><a href="#different">What is different</a><a href="#progress">Progress</a>
+        ><a href="#different">What is different</a><a href="#try-it">Try it</a>
       </nav>
       <a href="de/" lang="de" hreflang="de">Deutsch</a>
     </header>
@@ -54,13 +54,10 @@
             </p>
             <p class="buttons">
               <a class="button" href="#attic">Tour the house</a
-              ><a class="button quiet" href="https://github.com/motom001/domusarca"
-                >Code on GitHub</a
-              >
+              ><a class="button quiet" href="#try-it">Try it</a>
             </p>
             <p class="note">
-              The first version is being built right now. The tour shows what we are building, with
-              made-up amounts.
+              The first version is here for you to try. All amounts on this page are made up.
             </p>
           </section>
           <section class="step" id="attic" data-view="attic">
@@ -428,32 +425,108 @@
           </div>
         </div>
       </section>
-      <section class="band" id="progress">
+      <section class="band" id="look">
         <div class="head">
-          <h2>Where we are</h2>
+          <h2>What it looks like.</h2>
           <p class="lead">
-            DomusArca is not finished, and you cannot use it for everyday life yet. This is the
-            plan:
+            Taken from the first version, with the example household that comes with it.
           </p>
         </div>
+        <div class="screens">
+          <figure>
+            <a href="screens/outlook-en.webp"
+              ><img
+                src="screens/outlook-en.webp"
+                width="2048"
+                height="1280"
+                loading="lazy"
+                alt="The outlook: past months as they were, coming ones as planned. The line shows the balance day by day."
+            /></a>
+            <figcaption>
+              The outlook: past months as they were, coming ones as planned. The line shows the
+              balance day by day.
+            </figcaption>
+          </figure>
+          <figure>
+            <a href="screens/ways-en.webp"
+              ><img
+                src="screens/ways-en.webp"
+                width="1109"
+                height="811"
+                loading="lazy"
+                alt="Compare ways: the answer first, the calculation below."
+            /></a>
+            <figcaption>Compare ways: the answer first, the calculation below.</figcaption>
+          </figure>
+          <figure>
+            <a href="screens/pots-en.webp"
+              ><img
+                src="screens/pots-en.webp"
+                width="723"
+                height="843"
+                loading="lazy"
+                alt="Pots for every month and for goals."
+            /></a>
+            <figcaption>Pots for every month and for goals.</figcaption>
+          </figure>
+        </div>
+      </section>
+      <section class="band soft" id="try-it">
+        <div class="head">
+          <h2>Try it at your home.</h2>
+          <p class="lead">
+            The first version is here. So far it has been tested with made-up data only. So do not
+            rely on it alone yet: start with the example household or with a copy of your numbers.
+          </p>
+        </div>
+        <ol class="how">
+          <li>You need a device with Docker, for example network storage.</li>
+          <li>
+            Create a folder with an empty folder “data” in it, and put the file
+            <a href="https://github.com/motom001/domusarca/blob/main/docker-compose.yml"
+              >docker-compose.yml</a
+            >
+            next to “data”.
+          </li>
+          <li>
+            Start the container with <code>docker compose up -d</code> or in the Docker app of your
+            device.
+          </li>
+          <li>
+            The first password is in the log: <code>docker compose logs domusarca</code>. You open
+            DomusArca on port 8090.
+          </li>
+        </ol>
+        <p class="buttons">
+          <a
+            class="button"
+            href="https://github.com/motom001/domusarca/blob/main/README.md#on-your-server"
+            >Guide with all the details</a
+          >
+        </p>
         <div class="state">
           <div>
-            <h3>What we are building now</h3>
+            <h3>What the first version can do</h3>
             <ul class="now">
-              <li>Enter transactions quickly and split them, in euros and percent</li>
-              <li>Pots for everything that matters to you</li>
-              <li>A look at the coming days and months</li>
+              <li>Enter bookings quickly and split them, in euros and percent</li>
+              <li>Show what is still available until the next salary</li>
+              <li>Pots for every month and for goals</li>
+              <li>Regular payments, and all instalments in one sum</li>
+              <li>An outlook, day by day</li>
               <li>Set up ways and compare them</li>
-              <li>Read in transactions from your bank’s files</li>
+              <li>Accounts, cash and investments side by side</li>
+              <li>Read in transactions from your bank’s files (CSV, CAMT.053, MT940)</li>
               <li>Move over from another budget app</li>
+              <li>Several people, each with their own rights</li>
+              <li>Take back every change</li>
               <li>An API for your own tools</li>
-              <li>A Docker container for your home</li>
             </ul>
           </div>
           <div>
-            <h3>What comes after that</h3>
+            <h3>What is still missing</h3>
             <ul>
               <li>Fetch transactions directly from the bank</li>
+              <li>Match orders with the payments for them</li>
               <li>Connect bills and contracts with their payments</li>
             </ul>
           </div>
