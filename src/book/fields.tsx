@@ -102,6 +102,16 @@ export function AccountSelect({
   );
 }
 
+/** The bookings of a time as a table for a spreadsheet. */
+export const useCsvHref = () => {
+  const { book, texts } = useHousehold();
+  return (time: { readonly from?: string; readonly to?: string } = {}) =>
+    `/api/v1/books/${book.id}/export.csv?${new URLSearchParams({
+      ...time,
+      language: texts.language.startsWith("de") ? "de" : "en",
+    }).toString()}`;
+};
+
 /** Sets an entry in by how deep it lies. */
 export const depthStyle = (depth: number) =>
   depth > 0 ? { paddingInlineStart: `${depth * 1.25}rem` } : undefined;

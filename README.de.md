@@ -75,6 +75,10 @@ curl -H "Authorization: Bearer bas_key_…" http://localhost:3000/api/v1/books
 
 `/api/v1/openapi.json` beschreibt jede Adresse und jedes Feld. Beträge sind ganze Cent, unter null für Geld, das hinausgeht.
 
+## Deine Zahlen mitnehmen
+
+Unter _Buch einrichten → Name und Daten_ bekommst du alles aus dem Buch als eine JSON-Datei und die Buchungen als Tabelle (CSV) für Excel und andere Tabellenprogramme. Aus der JSON-Datei wird wieder ein neues Buch, auf demselben Server oder einem anderen: Wähle dort oder auf der Seite, auf der Bücher beginnen, _Buch zurückholen_. Mitglieder und die Liste der Änderungen stehen nicht darin, deshalb ersetzt sie nicht die Sicherung von `data`.
+
 ## Umzug aus Actual
 
 Öffne in Actual _Settings → Export data_ (Daten exportieren) und wähle die ZIP-Datei unter _Haushaltsbuch → Dateien einlesen_. Die Seite zeigt zuerst, was mitkäme. Konten, Kategorien, Aufteilungen, Umbuchungen, Termine und Budgets kommen mit, und am Ende wird der Stand jedes Kontos verglichen. Actual selbst bleibt unberührt. Ein späterer Export ergänzt nur, was neu ist.

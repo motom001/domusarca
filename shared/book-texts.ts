@@ -45,6 +45,14 @@ const WORDS = {
   "book.start.own.go": ["Create the book", "Buch anlegen"],
   "book.start.name": ["Name", "Name"],
   "book.start.name.usual": ["Our household", "Unser Haushalt"],
+  "book.restore": ["Bring a book back", "Buch zurückholen"],
+  "book.restore.lead": [
+    "From the file (JSON) you downloaded under “Name and data”. It becomes a new book; others stay as they are.",
+    "Aus der Datei (JSON), die du unter „Name und Daten“ heruntergeladen hast. Daraus wird ein neues Buch, andere bleiben, wie sie sind.",
+  ],
+  "book.restore.file": ["File of a book (JSON)", "Datei eines Buchs (JSON)"],
+  "book.restore.saved": ["Saved on", "Gespeichert am"],
+  "book.restore.go": ["Bring it back", "Zurückholen"],
   "book.start.back": ["Back to the book", "Zurück zum Buch"],
 
   "book.free": ["Still available until {day}", "Noch verfügbar bis {day}"],
@@ -455,6 +463,14 @@ const WORDS = {
   "book.error.file-unknown": [
     "No bookings were found in this file. CSV, CAMT.053 and MT940 can be read.",
     "In dieser Datei wurden keine Buchungen gefunden. Lesen lassen sich CSV, CAMT.053 und MT940.",
+  ],
+  "book.error.file-book": [
+    "This is not a file of a household book. It is made under “Name and data” and ends in .json.",
+    "Das ist keine Datei eines Haushaltsbuchs. Sie entsteht unter „Name und Daten“ und endet auf .json.",
+  ],
+  "book.error.file-newer": [
+    "This file was made by a newer version of DomusArca. Please update the app first.",
+    "Diese Datei stammt von einer neueren Version von DomusArca. Bitte aktualisiere zuerst die App.",
   ],
   "book.error.file-broken": [
     "The file is damaged or incomplete. Please download it again.",
@@ -1019,6 +1035,25 @@ const WORDS = {
     "Alles aus diesem Buch in einer Datei, die auch andere Programme lesen können (JSON).",
   ],
   "book.data.export.go": ["Download the file", "Datei herunterladen"],
+  "book.data.restore.lead": [
+    "The same file makes a new book again, here or on another server.",
+    "Aus derselben Datei wird wieder ein neues Buch, hier oder auf einem anderen Server.",
+  ],
+  "book.data.restore.go": ["Bring a book back", "Buch zurückholen"],
+  "book.data.csv": ["Table for a spreadsheet", "Tabelle für Excel"],
+  "book.data.csv.lead": [
+    "The bookings as a table (CSV) for Excel and other spreadsheets. A split booking has one row for each part.",
+    "Die Buchungen als Tabelle (CSV) für Excel und andere Tabellenprogramme. Eine aufgeteilte Buchung hat eine Zeile je Teil.",
+  ],
+  "book.data.csv.time": ["Which bookings", "Welche Buchungen"],
+  "book.data.csv.all": ["All", "Alle"],
+  "book.data.csv.go": ["Download the table", "Tabelle herunterladen"],
+  "book.csv.nr": ["No.", "Nr."],
+  "book.csv.payee": ["Name", "Name"],
+  "book.csv.part-note": ["Note on the part", "Notiz zum Teil"],
+  "book.csv.booked": ["Booked by the bank", "Von der Bank gebucht"],
+  "book.csv.yes": ["yes", "ja"],
+  "book.csv.no": ["no", "nein"],
   "book.data.remove": ["Remove the book", "Buch löschen"],
   "book.data.remove.lead": [
     "Everything in “{name}” goes, and this cannot be taken back.",

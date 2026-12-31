@@ -19,7 +19,7 @@ import {
   type LineChoice,
 } from "../../shared/bank-files.ts";
 import { workHref } from "../../shared/work.ts";
-import { ask } from "./client.ts";
+import { ask, base64 } from "./client.ts";
 import { AccountSelect, Field } from "./fields.tsx";
 import { errorText, useHousehold } from "./household.tsx";
 
@@ -37,14 +37,6 @@ interface Result {
   readonly purchases: number;
   readonly sorted: number;
 }
-
-const base64 = (file: File) =>
-  new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result).split(",")[1] ?? "");
-    reader.onerror = () => reject(new Error("unreadable"));
-    reader.readAsDataURL(file);
-  });
 
 export function ImportFiles() {
   const { t, texts, writes } = useHousehold();

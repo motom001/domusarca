@@ -13,10 +13,17 @@ import {
   Tag,
   buttonLook,
 } from "@basis-app/ui";
-import { ROLES, type Category, type Change, type Group, type Role } from "../../shared/model.ts";
+import {
+  ROLES,
+  type Category,
+  type Change,
+  type Group,
+  type Report,
+  type Role,
+} from "../../shared/model.ts";
 import { workHref } from "../../shared/work.ts";
 import { bookingsHref } from "./Bookings.tsx";
-import { CategoryOptions, depthStyle, EditForm, Field } from "./fields.tsx";
+import { CategoryOptions, depthStyle, EditForm, Field, useCsvHref } from "./fields.tsx";
 import { useHousehold, useRead } from "./household.tsx";
 import { RulePage, Rules } from "./Rules.tsx";
 
@@ -456,9 +463,14 @@ function History() {
 }
 
 function Data() {
-  const { t, book, owner, send, choose } = useHousehold();
+  const { t, book, owner, send, choose, today } = useHousehold();
   const [name, setName] = useState(book.name);
   const [confirm, setConfirm] = useState("");
+  const { data: report } = useRead<Report>("/report");
+  const [year, setYear] = useState("");
+  const csvHref = useCsvHref();
+  const newest = Number(today.slice(0, 4));
+  const years = newest - Number((report?.first ?? today).slice(0, 4)) + 1;
   const [error, setError] = useState<string>();
   const fail = (e: Error) => setError(e.message);
   return (
@@ -495,6 +507,31 @@ function Data() {
             {...buttonLook()}
           >
             {t("book.data.export.go")}
+          </a>
+        </div>
+        <p>{t("book.data.restore.lead")}</p>
+        <div>
+          <Button onClick={() => choose(null)}>{t("book.data.restore.go")}</Button>
+        </div>
+      </Card>
+      <Card label={t("book.data.csv")}>
+        <SectionTitle>{t("book.data.csv")}</SectionTitle>
+        <p>{t("book.data.csv.lead")}</p>
+        <div className="book-inline">
+          <Field label={t("book.data.csv.time")}>
+            <select value={year} onChange={(e) => setYear(e.target.value)}>
+              <option value="">{t("book.data.csv.all")}</option>
+              {Array.from({ length: years }, (_, i) => newest - i).map((y) => (
+                <option key={y}>{y}</option>
+              ))}
+            </select>
+          </Field>
+          <a
+            href={csvHref(year ? { from: `${year}-01-01`, to: `${year}-12-31` } : {})}
+            download={`${[book.name, year].filter(Boolean).join(" ")}.csv`}
+            {...buttonLook()}
+          >
+            {t("book.data.csv.go")}
           </a>
         </div>
       </Card>
