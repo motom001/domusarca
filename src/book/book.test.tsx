@@ -143,6 +143,17 @@ describe("the household book", () => {
     ]);
   });
 
+  it("helps to begin in an empty book and draws its outlook", async () => {
+    await ask("DELETE", `/books/${book}?confirm=Ex`);
+    await ask("POST", "/books", { name: "Own", start: "categories" });
+    open("/book");
+    expect(await screen.findByText("Enter what is on your accounts")).toBeTruthy();
+    cleanup();
+    open("/book/outlook");
+    await screen.findByText("Lowest day");
+    expect(document.body.innerHTML).not.toContain("NaN");
+  });
+
   it("plans a payment and counts it in every month", async () => {
     open("/book/plans/new");
     fireEvent.change(await screen.findByLabelText(/^Name/u), { target: { value: "Club" } });

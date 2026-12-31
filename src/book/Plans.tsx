@@ -132,16 +132,21 @@ function PlansTogether() {
   const remains = KINDS.reduce((s, k) => s + month(k), 0);
   return (
     <div className="book-page book-page--form">
-      <ColumnHead title={t("book.plans.month")} lead={t("book.plans.lead")} />
-      <Facts
-        rows={[
-          ...KINDS.map((k) => ({
-            label: t(`book.plans.${k}`),
-            value: month(k) ? f.signed(month(k)) : null,
-          })),
-          { label: t("book.plans.remains"), value: live.length ? f.money(remains) : null },
-        ]}
+      <ColumnHead
+        title={t("book.plans.month")}
+        lead={t(live.length > 0 ? "book.plans.lead" : "book.plans.empty")}
       />
+      {live.length > 0 && (
+        <Facts
+          rows={[
+            ...KINDS.map((k) => ({
+              label: t(`book.plans.${k}`),
+              value: month(k) ? f.signed(month(k)) : null,
+            })),
+            { label: t("book.plans.remains"), value: f.money(remains) },
+          ]}
+        />
+      )}
       {debts.length > 0 && (
         <Notice>
           {t("book.plans.debts", {

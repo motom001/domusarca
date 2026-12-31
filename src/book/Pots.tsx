@@ -101,7 +101,10 @@ export function PotPage({ entry }: { readonly entry: string | undefined }) {
   const total = (pick: (p: PotState) => number) => monthly.reduce((s, p) => s + pick(p), 0);
   return (
     <div className="book-page book-page--form">
-      <ColumnHead title={f.month(monthOf(today))} lead={t("book.pots.lead")} />
+      <ColumnHead
+        title={f.month(monthOf(today))}
+        lead={t(data.pots.length > 0 ? "book.pots.lead" : "book.pots.empty")}
+      />
       {monthly.length > 0 && (
         <Facts
           rows={[

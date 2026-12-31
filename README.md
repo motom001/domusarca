@@ -6,7 +6,7 @@
 
 A household budget app that runs at home.
 
-**Status:** the first version is being built ([milestone](https://github.com/motom001/domusarca/milestone/1)). It is made with the packages of [basis-app](https://github.com/motom001/basis-app).
+**Status:** the first version is ready to try. Get to know it with the made-up example or a copy of your figures before you rely on it. It is made with the packages of [basis-app](https://github.com/motom001/basis-app).
 
 ## On your server
 

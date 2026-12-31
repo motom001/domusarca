@@ -6,7 +6,7 @@
 
 Ein Haushaltsbuch, das zu Hause läuft.
 
-**Stand:** Die erste Version entsteht gerade ([Meilenstein](https://github.com/motom001/domusarca/milestone/1)). Sie ist aus den Paketen der [basis-app](https://github.com/motom001/basis-app/blob/main/README.de.md) gebaut.
+**Stand:** Die erste Version ist zum Ausprobieren da. Lerne sie mit dem erfundenen Beispiel oder einer Kopie deiner Zahlen kennen, bevor du dich auf sie verlässt. Sie ist aus den Paketen der [basis-app](https://github.com/motom001/basis-app/blob/main/README.de.md) gebaut.
 
 ## Auf deinem Server
 

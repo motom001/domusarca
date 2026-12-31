@@ -6,7 +6,7 @@ import { bookingsHref } from "./Bookings.tsx";
 import { useHousehold, useRead } from "./household.tsx";
 
 export function OverviewPage() {
-  const { t, f, book, accounts, today } = useHousehold();
+  const { t, f, book, accounts, today, writes } = useHousehold();
   const { data, error } = useRead<Overview>("/overview");
   if (error) return <Notice tone="bad">{error}</Notice>;
   if (!data) return <p className="book-wait">{t("book.loading")}</p>;
@@ -14,6 +14,12 @@ export function OverviewPage() {
   const open = accounts.filter((a) => !a.closed);
   const everyday = open.filter((a) => a.everyday);
   const others = open.filter((a) => !a.everyday);
+  const steps = [
+    { step: "accounts", href: workHref("wealth") },
+    { step: "files", href: workHref("import") },
+    { step: "plans", href: workHref("plans") },
+    { step: "pots", href: workHref("pots") },
+  ];
   const todo = [
     { what: "uncategorised", href: bookingsHref({ only: "uncategorised" }) },
     { what: "transfers", href: workHref("bookings") },
@@ -50,6 +56,20 @@ export function OverviewPage() {
             amount: f.money(low.amount),
           })}
         </Notice>
+      )}
+
+      {!data.last && writes && (
+        <Card label={t("book.first")}>
+          <SectionTitle>{t("book.first")}</SectionTitle>
+          <ol className="book-steps">
+            {steps.map(({ step, href }) => (
+              <li key={step}>
+                <a href={href}>{t(`book.first.${step}`)}</a>
+                <span className="app-quiet">{t(`book.first.${step}.why`)}</span>
+              </li>
+            ))}
+          </ol>
+        </Card>
       )}
 
       <div className="book-columns">

@@ -300,6 +300,9 @@ describe("the API of the household books", () => {
     expect(april?.low_day).toBe("2027-04-27");
     for (const m of outlook.months) expect(m.days.at(-1)).toBe(m.end);
     expect((may?.end ?? 0) - (april?.end ?? 0)).toBe(99_000);
+    // Beginning later shows the same balances.
+    const later = await good<Outlook>("GET", `/books/${book}/outlook?from=2027-04&months=2`);
+    expect(later.months.map((m) => m.end)).toEqual([april?.end, may?.end]);
   });
 
   it("lays a way over the outlook and names the best one", async () => {
