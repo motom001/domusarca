@@ -911,6 +911,7 @@
     min-height: 44px;
   }
 
+  .book-inline .ba-button,
   .book-line .ba-button {
     min-width: 44px;
   }
@@ -918,4 +919,9 @@
   .book-page .ba-button--small {
     min-height: 44px;
   }
+}
+
+.book-rows__under {
+  display: block;
+  font-size: 0.875rem;
 }

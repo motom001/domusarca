@@ -93,6 +93,15 @@ const MIGRATIONS = [
   ALTER TABLE plans ADD COLUMN prices TEXT NOT NULL DEFAULT '[]';
   ALTER TABLE plans ADD COLUMN last_amount INTEGER;
   `,
+  // Rules that give bookings their categories; a booking remembers which one did it.
+  `
+  CREATE TABLE rules (
+    id TEXT PRIMARY KEY, book_id TEXT NOT NULL REFERENCES books(id) ON DELETE CASCADE,
+    words TEXT NOT NULL, account_id TEXT REFERENCES accounts(id), direction TEXT NOT NULL,
+    least INTEGER, most INTEGER, parts TEXT NOT NULL, paused INTEGER NOT NULL DEFAULT 0,
+    position INTEGER NOT NULL DEFAULT 0);
+  ALTER TABLE transactions ADD COLUMN rule_id TEXT;
+  `,
 ];
 
 /** Tables whose rows people change; each has `id` and `book_id`. */
@@ -106,6 +115,7 @@ export const TABLES = [
   "transactions",
   "parts",
   "ways",
+  "rules",
 ] as const;
 export type Table = (typeof TABLES)[number];
 

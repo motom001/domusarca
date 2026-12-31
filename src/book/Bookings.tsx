@@ -436,7 +436,7 @@ function OpenBooking({ id }: { readonly id: string }) {
   return <BookingForm booking={data} />;
 }
 
-interface PartDraft {
+export interface PartDraft {
   readonly category_id: string | null;
   readonly mode: PartMode;
   /** What stands in the field: an amount or a percentage. */
@@ -457,10 +457,12 @@ interface BookingDraft {
   readonly parts: readonly PartDraft[];
 }
 
-const signOf = (d: BookingDraft) => (d.way === "in" ? 1 : -1);
+type Split = Pick<BookingDraft, "amount" | "way" | "parts">;
+
+const signOf = (d: Split) => (d.way === "in" ? 1 : -1);
 
 /** The parts with their cents, or why they do not fit. */
-function split(d: BookingDraft) {
+function split(d: Split) {
   const total = cents(d.amount);
   if (total === null) return "empty";
   const parts = d.parts.map((p) => {
@@ -553,6 +555,7 @@ function BookingForm({ booking }: { readonly booking?: Transaction }) {
       />
       {booking?.debit && <DebitNote id={booking.id} debit={booking.debit} />}
       {booking?.plan_id && <PlanLink booking={booking} />}
+      {booking && <RuleLink booking={booking} />}
       <EditForm<BookingDraft>
         saved={saved}
         id={booking?.id}
@@ -748,6 +751,29 @@ function DebitNote({
   );
 }
 
+/** Which rule sorted this booking, or the way to make one from it. */
+function RuleLink({ booking }: { readonly booking: Transaction }) {
+  const { t, rules, writes } = useHousehold();
+  const rule = rules.find((r) => r.id === booking.rule_id);
+  if (rule)
+    return (
+      <Notice>
+        {t("book.rule.did")} <a href={workHref("settings", `rule-${rule.id}`)}>{rule.words}</a>
+      </Notice>
+    );
+  const sorted = booking.kind === "normal" && booking.parts.some((p) => p.category_id);
+  return writes && sorted && (booking.payee || booking.note) ? (
+    <ButtonRow>
+      <a
+        href={`${workHref("settings", "rule-new")}?from=${booking.id}`}
+        {...buttonLook({ small: true })}
+      >
+        {t("book.rule.make")}
+      </a>
+    </ButtonRow>
+  ) : null;
+}
+
 function PlanLink({ booking }: { readonly booking: Transaction }) {
   const { t, plans } = useHousehold();
   const plan = plans.find((p) => p.id === booking.plan_id);
@@ -755,12 +781,15 @@ function PlanLink({ booking }: { readonly booking: Transaction }) {
 }
 
 /** The parts of one booking in euros, percent or as the rest, always with what is still open. */
-function PartsEditor({
+export function PartsEditor({
   draft,
   set,
+  status,
 }: {
-  readonly draft: BookingDraft;
-  readonly set: (change: Partial<BookingDraft>) => void;
+  readonly draft: Split;
+  readonly set: (change: Partial<Pick<BookingDraft, "parts" | "category_id">>) => void;
+  /** Instead of how much of the amount is still open. */
+  readonly status?: string;
 }) {
   const { t, f } = useHousehold();
   const { parts } = draft;
@@ -855,13 +884,15 @@ function PartsEditor({
       })}
       <div className="book-found">
         <span role="status">
-          {typeof result !== "string"
-            ? t("book.split.fits")
-            : total === 0
-              ? t("book.split.amount-first")
-              : left < 0
-                ? t("book.split.over", { amount: f.money(-left) })
-                : t("book.split.open", { amount: f.money(left) })}
+          {status !== undefined
+            ? status
+            : typeof result !== "string"
+              ? t("book.split.fits")
+              : total === 0
+                ? t("book.split.amount-first")
+                : left < 0
+                  ? t("book.split.over", { amount: f.money(-left) })
+                  : t("book.split.open", { amount: f.money(left) })}
         </span>
         <Button
           small

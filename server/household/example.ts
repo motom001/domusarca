@@ -446,6 +446,21 @@ export function fillExample(db: HouseholdDb, book: string, today: string, langua
         ],
       },
     ];
+    const rules: readonly [string, object[]][] = [
+      [say("Petrol station", "Tankstelle"), [{ category_id: cat.car as string, mode: "rest" }]],
+      [
+        say("Drinks market", "Getränkemarkt"),
+        [
+          { category_id: cat.drinks as string, mode: "percent", share: 8_000 },
+          { category_id: cat.food as string, mode: "rest" },
+        ],
+      ],
+    ];
+    rules.forEach(([words, parts], position) =>
+      edit.put("rules", {
+        ...{ id: newId(), words, direction: "out", parts: JSON.stringify(parts), position },
+      }),
+    );
     edit.put("ways", {
       id: newId(),
       name: say("How do we get to work?", "Wie kommen wir zur Arbeit?"),
