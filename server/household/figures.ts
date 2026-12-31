@@ -24,6 +24,7 @@ import type {
 import { amountOn, priceOn } from "../../shared/plans.ts";
 import { wayMonth, type WayOption } from "../../shared/ways.ts";
 import type { HouseholdDb, Row } from "./db.ts";
+import { openRefunds, refundProposals } from "./refunds.ts";
 import { loanDues } from "./loans.ts";
 import { looseEnds } from "./purchases.ts";
 import { activePlans, OPEN_DAYS, plansIn, UNCATEGORISED } from "./transactions.ts";
@@ -512,7 +513,12 @@ export function overviewOf(db: HouseholdDb, book: string, today: string): Overvi
       entered: count("t.state = 'entered' AND t.covers_id IS NULL"),
       transfers: loose.transfers.length,
       purchases: loose.purchases.length,
+      refunds: refundProposals(db, book).length,
     },
+    refunds: openRefunds(db, book).map((r) => ({
+      ...{ id: r.id, date: r.date, payee: r.payee || r.note, from: r.owed_by },
+      left: r.owed - r.received,
+    })),
     last: accounts.reduce<string | null>(
       (l, a) => (a.last && (!l || a.last > l) ? a.last : l),
       null,

@@ -52,6 +52,7 @@ import {
 } from "./transactions.ts";
 import { joinChosen, joinPurchases, looseEnds, partPurchase } from "./purchases.ts";
 import { applyRules, phrasesOf, previewRule, ruleFinder, rulesOf, rulesWith } from "./rules.ts";
+import { leavePayment, linkRefund, partRefund, refundProposals } from "./refunds.ts";
 
 /** Who asks: a person in the browser, or their API key. */
 export interface Caller {
@@ -214,6 +215,8 @@ const transactionFields = {
   payee: f.words(200, "Who was paid, or who paid"),
   note: f.words(1000),
   state: f.one(STATES, "`booked`: the bank has it. `entered`: typed in, waits for the bank"),
+  owed: f.orNull(f.whole(1, 100_000_000_000, "Cents of a payment that come back, no sign")),
+  owed_by: f.words(80, "Who gives it back"),
   parts: f.list(partFields, 50, "Empty for no category; the parts add up to the amount"),
 };
 
@@ -275,6 +278,11 @@ const asked = <T extends string>(query: URLSearchParams, key: string, values: re
 const pattern = (query: URLSearchParams, key: string, field: typeof f.day | typeof f.month) => {
   const v = query.get(key);
   return v ? field().read(v, key, {} as never) : undefined;
+};
+
+/** Only what was paid can come back, and not more of it. */
+const checkOwed = (owed: number | null, amount: number, other: boolean) => {
+  if (owed !== null && (other || amount >= 0 || owed > -amount)) throw new Refused("owed", "owed");
 };
 
 /** What lies below a category goes along into its group. */
@@ -472,7 +480,7 @@ export const routes: Route[] = [
       from: "First day",
       to: "Last day",
       q: "Words in payee, note, category; or an amount",
-      only: "`uncategorised`, `entered` or `split`",
+      only: "`uncategorised`, `entered`, `split` or `owed` (money still to come back)",
       limit: "Up to 1000; default 100",
       offset: "Skip this many",
     },
@@ -490,7 +498,7 @@ export const routes: Route[] = [
         to: pattern(query, "to", f.day),
         q,
         amount: amount === null ? undefined : Math.abs(amount),
-        only: asked(query, "only", ["uncategorised", "entered", "split"]),
+        only: asked(query, "only", ["uncategorised", "entered", "split", "owed"]),
         limit: number(query, "limit", 100, 1, 1000),
         offset: number(query, "offset", 0, 0, 10_000_000),
       });
@@ -512,11 +520,14 @@ export const routes: Route[] = [
       note: f.or(transactionFields.note, ""),
       state: f.or(transactionFields.state, "entered"),
       parts: f.or(transactionFields.parts, []),
+      owed: f.or(transactionFields.owed, null),
+      owed_by: f.or(transactionFields.owed_by, ""),
       to_account_id: f.maybe(f.ref("accounts", "The other account of a transfer")),
     },
     run: ({ db, book, body, caller, change, today }) => {
       const { parts, to_account_id, ...rest } = body;
       if (to_account_id === rest.account_id) throw new Refused("same-account", "to_account_id");
+      checkOwed(rest.owed, rest.amount, to_account_id !== undefined);
       const id = newId();
       change("transactions.add", rest.payee || rest.note, (edit) => {
         const row = {
@@ -568,6 +579,8 @@ export const routes: Route[] = [
       const old = getTransaction(db, book, id);
       const { parts, ...rest } = body;
       if (rest.plan_id === null) rest.plan_date = null;
+      const owed = rest.owed === undefined ? old.owed : rest.owed;
+      checkOwed(owed, rest.amount ?? old.amount, old.kind !== "normal");
       change("transactions.change", rest.payee ?? old.payee, (edit) => {
         const row = db.row("transactions", book, id) as Row & { id: string };
         const amount = rest.amount ?? old.amount;
@@ -608,7 +621,52 @@ export const routes: Route[] = [
       const old = getTransaction(db, book, id);
       change("transactions.remove", old.payee, (edit) => {
         partPurchase(db, book, edit, id);
+        leavePayment(db, book, edit, id);
         removeTransaction(db, edit, old);
+      });
+      return null;
+    },
+  }),
+  route({
+    method: "POST",
+    path: "/books/:book/transactions/remove",
+    about: "Remove several bookings in one step; a transfer goes with both halves",
+    body: { items: f.list({ id: f.ref("transactions") }, 1000) },
+    run: ({ db, book, body, change }) => {
+      const ids = new Set(body.items.map((i) => i.id));
+      change("transactions.remove-many", String(ids.size), (edit) => {
+        for (const id of ids) {
+          // The other half of a transfer may have gone already.
+          if (!db.row("transactions", book, id)) continue;
+          partPurchase(db, book, edit, id);
+          leavePayment(db, book, edit, id);
+          removeTransaction(db, edit, getTransaction(db, book, id));
+        }
+      });
+      return { removed: ids.size };
+    },
+  }),
+  route({
+    method: "POST",
+    path: "/books/:book/transactions/:id/refunds",
+    about: "Say that a booking brought money back for this payment; it gets the same category",
+    body: { booking: f.ref("transactions") },
+    run: ({ db, book, id, body, change }) => {
+      const { payee, note } = getTransaction(db, book, id);
+      change("transactions.refund", payee || note, (edit) =>
+        linkRefund(db, book, edit, id, body.booking),
+      );
+      return getTransaction(db, book, id);
+    },
+  }),
+  route({
+    method: "DELETE",
+    path: "/books/:book/transactions/:id/refund",
+    about: "Part a booking from the payment it brought money back for",
+    run: ({ db, book, id, change }) => {
+      const { payee, note } = getTransaction(db, book, id);
+      change("transactions.part-refund", payee || note, (edit) => {
+        if (!partRefund(db, book, edit, id)) throw new Refused("not-found", null, 404);
       });
       return null;
     },
@@ -715,6 +773,10 @@ export const routes: Route[] = [
         purchases: purchases.map((p) => ({
           purchase: getTransaction(db, book, p.purchase.id),
           debit: p.debit && getTransaction(db, book, p.debit.id),
+        })),
+        refunds: refundProposals(db, book).map((r) => ({
+          payment: getTransaction(db, book, r.payment),
+          booking: getTransaction(db, book, r.booking),
         })),
         plans: findRegular(db, book, today, nameKey),
       };

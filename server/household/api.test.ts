@@ -406,6 +406,87 @@ describe("the API of the household books", () => {
     expect(plans).toMatchObject([{ amount: -1299, unit: "month", every: 1, seen: 4 }]);
   });
 
+  describe("money that comes back", () => {
+    const b = () => `/books/${book}`;
+    const overview = () => good<Overview>("GET", `${b()}/overview`);
+    const spent = async () =>
+      (await good<Outlook>("GET", `${b()}/outlook?from=2027-03&months=1`)).months[0];
+
+    it("counts only the own share in the end, in several steps", async () => {
+      const paid = await add({
+        ...{ payee: "Concert tickets", amount: -9000, owed: 6000, owed_by: "Robin" },
+        parts: [{ category_id: food, mode: "rest" }],
+      });
+      expect((await overview()).refunds).toMatchObject([{ from: "Robin", left: 6000 }]);
+      const first = await add({ payee: "Robin K.", amount: 2500, date: "2027-03-12" });
+      expect((await overview()).todo.refunds).toBe(1);
+      const { refunds } = await good<{ refunds: { booking: { id: string } }[] }>(
+        ...(["GET", `${b()}/suggestions`] as const),
+      );
+      expect(refunds.map((r) => r.booking.id)).toEqual([first.id]);
+      const path = `${b()}/transactions/${paid.id}`;
+      const joined = await good<Transaction>("POST", `${path}/refunds`, { booking: first.id });
+      expect(joined.refunds).toMatchObject([{ id: first.id, amount: 2500 }]);
+      expect((await overview()).refunds).toMatchObject([{ left: 3500 }]);
+      const month = await spent();
+      expect([month?.expense.booked, month?.income.booked]).toEqual([-6500, 0]);
+
+      // Nothing more comes: what is there is all.
+      await good("PATCH", path, { owed: 2500 });
+      expect((await overview()).refunds).toEqual([]);
+
+      await good("DELETE", `${b()}/transactions/${first.id}/refund`);
+      expect((await good<Transaction>("GET", path)).refunds).toEqual([]);
+      expect((await spent())?.income.booked).toBe(2500);
+    });
+
+    it("goes back into the same shares, and stays when the payment goes", async () => {
+      const paid = await add({
+        ...{ payee: "Shop", amount: -10000, owed: 10000 },
+        parts: [
+          { category_id: drinks, mode: "percent", share: 3000 },
+          { category_id: food, mode: "rest" },
+        ],
+      });
+      const back = await add({ payee: "Shop", amount: 5000 });
+      await good("POST", `${b()}/transactions/${paid.id}/refunds`, { booking: back.id });
+      const path = `${b()}/transactions/${back.id}`;
+      expect((await good<Transaction>("GET", path)).parts.map((p) => p.amount)).toEqual([
+        1500, 3500,
+      ]);
+      await good("DELETE", `${b()}/transactions/${paid.id}`);
+      expect((await good<Transaction>("GET", path)).refunds_id).toBeNull();
+    });
+
+    it("refuses what cannot be", async () => {
+      const wrong = { account_id: giro, date: "2027-03-10", payee: "x" };
+      for (const body of [
+        { ...wrong, amount: -100, owed: 200 },
+        { ...wrong, amount: 100, owed: 50 },
+      ])
+        expect((await ask("POST", `${b()}/transactions`, body)).status).toBe(422);
+      const plain = await add({ payee: "x", amount: -100 });
+      const back = await add({ payee: "y", amount: 100 });
+      expect(
+        (await ask("POST", `${b()}/transactions/${plain.id}/refunds`, { booking: back.id })).status,
+      ).toBe(422);
+    });
+  });
+
+  it("removes several bookings in one step that can be undone", async () => {
+    const b = `/books/${book}`;
+    const one = await add({ payee: "One", amount: -100 });
+    const two = await add({ amount: -500, to_account_id: savings });
+    await add({ payee: "Three", amount: -300 });
+    const items = [{ id: one.id }, { id: two.id }, { id: two.transfer_id }];
+    await good("POST", `${b}/transactions/remove`, { items });
+    const count = async () => (await good<{ count: number }>("GET", `${b}/transactions`)).count;
+    expect(await count()).toBe(1);
+    const { changes } = await good<{ changes: { id: string }[] }>("GET", `${b}/changes`);
+    await good("POST", `${b}/changes/${changes[0]?.id}/undo`);
+    expect(await count()).toBe(4);
+  });
+
   describe("rules", () => {
     const b = () => `/books/${book}`;
     const rule = (body: object) => good("POST", `${b()}/rules`, body);

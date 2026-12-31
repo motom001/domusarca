@@ -141,6 +141,17 @@ export interface Transaction {
   readonly created_by: string;
   /** Stands behind this purchase through a payment service and counts as a transfer. */
   readonly covers_id: string | null;
+  /** How much of a payment is expected back, in cents without a sign; null for nothing. */
+  readonly owed: number | null;
+  readonly owed_by: string;
+  /** The payment this booking brings money back for. */
+  readonly refunds_id: string | null;
+  /** What came back for this payment so far. */
+  readonly refunds: readonly {
+    readonly id: string;
+    readonly date: string;
+    readonly amount: number;
+  }[];
   /** The rule that gave it its categories. */
   readonly rule_id: string | null;
   /** The purchase it covers. */
@@ -269,7 +280,17 @@ export interface Overview {
     readonly transfers: number;
     /** Purchases through a payment service that wait to be joined with the debit. */
     readonly purchases: number;
+    /** Incoming bookings that look like money somebody waits for. */
+    readonly refunds: number;
   };
+  /** Payments with money still to come back; not counted as free. */
+  readonly refunds: readonly {
+    readonly id: string;
+    readonly date: string;
+    readonly payee: string;
+    readonly from: string;
+    readonly left: number;
+  }[];
   readonly last: string | null;
 }
 
