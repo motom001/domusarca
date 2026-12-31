@@ -114,6 +114,23 @@ describe("the household book", () => {
     expect(await screen.findByText("Purchase and debit joined")).toBeTruthy();
   });
 
+  it("makes a rule from a booking and shows what it fits", async () => {
+    const { data } = await ask<{ transactions: Transaction[] }>(
+      "GET",
+      `/books/${book}/transactions?only=split`,
+    );
+    open(`/book/bookings/${data.transactions[0]?.id}`);
+    const link = await screen.findByRole("link", { name: "Make a rule from it" });
+    const [path, search] = (link.getAttribute("href") ?? "").split("?");
+    cleanup();
+    open(path as string, `?${search}`);
+    const name = await screen.findByLabelText(/Name or note contains/);
+    expect((name as HTMLInputElement).value).not.toBe("");
+    expect(await screen.findByText(/bookings fit\./)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /Rule/ }));
+    expect(await screen.findByText("Rule added")).toBeTruthy();
+  });
+
   it("shows a split booking once and opens its parts", async () => {
     open("/book/bookings", "?only=split");
     const show = (await screen.findAllByRole("button", { name: "Show parts" }))[0] as HTMLElement;

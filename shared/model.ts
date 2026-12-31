@@ -141,6 +141,8 @@ export interface Transaction {
   readonly created_by: string;
   /** Stands behind this purchase through a payment service and counts as a transfer. */
   readonly covers_id: string | null;
+  /** The rule that gave it its categories. */
+  readonly rule_id: string | null;
   /** The purchase it covers. */
   readonly purchase: {
     readonly id: string;

@@ -94,6 +94,15 @@ const MIGRATIONS = [
   ALTER TABLE plans ADD COLUMN prices TEXT NOT NULL DEFAULT '[]';
   ALTER TABLE plans ADD COLUMN last_amount INTEGER;
   `,
+  // Rules that give bookings their categories; a booking remembers which one did it.
+  `
+  CREATE TABLE rules (
+    id TEXT PRIMARY KEY, book_id TEXT NOT NULL REFERENCES books(id) ON DELETE CASCADE,
+    words TEXT NOT NULL, account_id TEXT REFERENCES accounts(id), direction TEXT NOT NULL,
+    least INTEGER, most INTEGER, parts TEXT NOT NULL, paused INTEGER NOT NULL DEFAULT 0,
+    position INTEGER NOT NULL DEFAULT 0);
+  ALTER TABLE transactions ADD COLUMN rule_id TEXT;
+  `,
   `
   ALTER TABLE categories ADD COLUMN parent_id TEXT REFERENCES categories(id);
   CREATE INDEX categories_parent ON categories (parent_id);
@@ -111,6 +120,7 @@ export const TABLES = [
   "transactions",
   "parts",
   "ways",
+  "rules",
 ] as const;
 export type Table = (typeof TABLES)[number];
 
@@ -297,6 +307,12 @@ export class HouseholdDb {
 
   /** Whether a row that is gone is still named by another one. */
   private stillUsed(table: Table, id: string): boolean {
+    // Rules name categories inside a list, where the database does not look.
+    if (
+      table === "categories" &&
+      this.one("SELECT 1 FROM rules WHERE instr(parts, json_quote(?)) > 0 LIMIT 1", id)
+    )
+      return true;
     return TABLES.some((other) =>
       this.all<{ table: string; from: string }>(`PRAGMA foreign_key_list(${other})`).some(
         (key) =>

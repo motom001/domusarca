@@ -139,6 +139,18 @@ describe("categories inside categories", () => {
     ).toMatchObject({ status: 422 });
   });
 
+  it("keeps the rules that name a category", async () => {
+    const tyres = await add("Tyres", { parent_id: car });
+    const made = change;
+    await good("POST", `/books/${book}/rules`, {
+      ...{ words: "tyre", parts: [{ category_id: tyres, mode: "rest" }] },
+    });
+    expect(await undo(made)).toMatchObject({ status: 409 });
+    await good("POST", `/books/${book}/categories/${tyres}/merge`, { into: fuel });
+    const { rules } = await good<{ rules: { parts: object[] }[] }>("GET", `/books/${book}`);
+    expect(rules[0]?.parts[0]).toMatchObject({ category_id: fuel });
+  });
+
   it("puts a new category into the pot of the one it stands in", async () => {
     const pot = await good("POST", `/books/${book}/pots`, {
       ...{ name: "Mobility", monthly: 10_000, categories: [{ id: car }] },

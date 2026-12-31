@@ -18,13 +18,18 @@ import { workHref } from "../../shared/work.ts";
 import { bookingsHref } from "./Bookings.tsx";
 import { CategoryOptions, depthStyle, EditForm, Field } from "./fields.tsx";
 import { useHousehold, useRead } from "./household.tsx";
+import { RulePage, Rules } from "./Rules.tsx";
 
-const SECTIONS = ["categories", "people", "history", "data"] as const;
+const SECTIONS = ["categories", "rules", "people", "history", "data"] as const;
 type Section = (typeof SECTIONS)[number];
 
 const sectionOf = (entry: string | undefined): Section | undefined =>
   SECTIONS.find((s) => s === entry) ??
-  (/^(?:category|group)-/u.test(entry ?? "") ? "categories" : undefined);
+  (/^(?:category|group)-/u.test(entry ?? "")
+    ? "categories"
+    : entry?.startsWith("rule-")
+      ? "rules"
+      : undefined);
 
 export function SettingsList({ current }: { readonly current: string | undefined }) {
   const { t } = useHousehold();
@@ -47,8 +52,8 @@ export function SettingsList({ current }: { readonly current: string | undefined
 }
 
 export function SettingsPage({ entry }: { readonly entry: string | undefined }) {
-  const { t, categories, groups } = useHousehold();
-  const [, what, id] = /^(category|group)-(.+)$/u.exec(entry ?? "") ?? [];
+  const { t, categories, groups, rules } = useHousehold();
+  const [, what, id] = /^(category|group|rule)-(.+)$/u.exec(entry ?? "") ?? [];
   if (what === "category") {
     const category = categories.find((c) => c.id === id);
     if (category || id === "new")
@@ -60,7 +65,14 @@ export function SettingsPage({ entry }: { readonly entry: string | undefined }) 
     if (group || id === "new") return <GroupForm key={id} {...(group ? { group } : {})} />;
     return <Notice tone="warn">{t("book.error.not-found")}</Notice>;
   }
+  if (what === "rule") {
+    const rule = rules.find((r) => r.id === id);
+    if (rule || id === "new") return <RulePage key={id} {...(rule ? { rule } : {})} />;
+    return <Notice tone="warn">{t("book.error.not-found")}</Notice>;
+  }
   switch (sectionOf(entry)) {
+    case "rules":
+      return <Rules />;
     case "people":
       return <People />;
     case "history":

@@ -2,6 +2,7 @@
  * The API of the household books, below `/api/v1`. The page uses exactly these routes, and so can scripts with
  * an API key. Each route says what it takes; `openapi.ts` turns the same list into the description.
  */
+import { DIRECTIONS, partsFitAll, type RulePart } from "../../shared/rules.ts";
 import type { Logger } from "@basis-app/workbench/server";
 import { withBelow, type Branch } from "../../shared/categories.ts";
 import { addMonths, monthOf, today as serverToday } from "../../shared/dates.ts";
@@ -49,6 +50,7 @@ import {
   type PartGiven,
 } from "./transactions.ts";
 import { joinChosen, joinPurchases, looseEnds, partPurchase } from "./purchases.ts";
+import { applyRules, phrasesOf, previewRule, ruleFinder, rulesOf, rulesWith } from "./rules.ts";
 
 /** Who asks: a person in the browser, or their API key. */
 export interface Caller {
@@ -129,16 +131,18 @@ function resource<F extends Fields>(options: {
   readonly table: Table;
   readonly path: string;
   readonly one: string;
+  /** The column that names it in the history. */
+  readonly name?: string;
   readonly fields: F;
   readonly check?: (row: Row, call: Call) => void;
   /** What else changes with it, in the same step. */
   readonly afterPut?: (row: Row & { id: string }, call: Call, edit: Edit) => void;
   readonly beforeRemove?: (call: Call, edit: Edit) => void;
 }): Route[] {
-  const { table, path, one, fields, check, afterPut, beforeRemove } = options;
+  const { table, path, one, name = "name", fields, check, afterPut, beforeRemove } = options;
   const base = `/books/:book/${path}`;
   const put = (call: Call, what: string, row: Row & { id: string }) =>
-    call.change(`${table}.${what}`, String(row.name ?? ""), (edit) => {
+    call.change(`${table}.${what}`, String(row[name] ?? ""), (edit) => {
       edit.put(table, row);
       afterPut?.(row, call, edit);
     });
@@ -181,7 +185,7 @@ function resource<F extends Fields>(options: {
       about: `Remove ${one}`,
       run: (call) => {
         const row = current(call);
-        call.change(`${table}.remove`, String(row.name ?? ""), (edit) => {
+        call.change(`${table}.remove`, String(row[name] ?? ""), (edit) => {
           beforeRemove?.(call, edit);
           edit.remove(table, call.id);
         });
@@ -287,7 +291,8 @@ const removeCategoryUse = (call: Call) => {
   if (
     uses(call.db, "categories WHERE parent_id = ?", call.id) ||
     uses(call.db, "parts WHERE category_id = ?", call.id) ||
-    uses(call.db, "plans WHERE category_id = ?", call.id)
+    uses(call.db, "plans WHERE category_id = ?", call.id) ||
+    rulesWith(call.db, call.book, call.id).length > 0
   )
     throw new Refused("in-use", null, 409);
 };
@@ -391,6 +396,7 @@ export const routes: Route[] = [
           )
           .map((c) => ({ ...c, hidden: c.hidden === 1 })),
         plans: plansOf(db, book, today),
+        rules: rulesOf(db, book),
         members: db.all(
           "SELECT id, person_id, name, role FROM members WHERE book_id = ? ORDER BY name",
           book,
@@ -525,16 +531,17 @@ export const routes: Route[] = [
           });
           return;
         }
+        const hit = parts.length === 0 && !plan?.category_id ? ruleFinder(db, book)(row) : null;
         const planned = {
           ...row,
           ...(plan ? { plan_id: plan.plan_id, plan_date: plan.plan_date } : {}),
         };
         if (parts.length === 0 && payLoan(db, edit, planned, plan)) return;
-        edit.put("transactions", planned);
+        edit.put("transactions", { ...planned, ...(hit ? { rule_id: hit.rule } : {}) });
         const known: PartGiven[] =
           parts.length === 0 && plan?.category_id
             ? [{ category_id: plan.category_id, mode: "rest" }]
-            : parts;
+            : (hit?.parts ?? parts);
         putParts(db, edit, { id, amount: row.amount }, known);
         joinPurchases(db, book, edit, { fresh: new Set([id]), by: caller.name, today });
       });
@@ -560,7 +567,15 @@ export const routes: Route[] = [
         if (other && old.covers_id) throw new Refused("covers", null, 409);
         // With another amount or account it is no longer what the bank was charged for.
         if (other && old.debit) partPurchase(db, book, edit, id);
-        edit.put("transactions", { ...row, ...toRow(rest) });
+        // Somebody else decided now, so it is no longer the work of a rule.
+        const same =
+          !parts ||
+          (parts.length === old.parts.length &&
+            parts.every((p, i) => {
+              const was = old.parts[i];
+              return was && was.category_id === p.category_id && was.mode === p.mode;
+            }));
+        edit.put("transactions", { ...row, ...toRow(rest), ...(same ? {} : { rule_id: null }) });
         if (old.transfer_id) {
           if (parts && parts.length > 0) throw new Refused("transfer-parts", "parts");
           const other = db.row("transactions", book, old.transfer_id);
@@ -604,6 +619,11 @@ export const routes: Route[] = [
         for (const { id, category_id } of body.items) {
           const t = getTransaction(db, book, id);
           if (t.kind === "transfer") throw new Refused("transfer-parts", "items");
+          if (t.rule_id)
+            edit.put("transactions", {
+              ...(db.row("transactions", book, id) as Row & { id: string }),
+              rule_id: null,
+            });
           putParts(db, edit, t, category_id ? [{ category_id, mode: "rest" }] : []);
         }
       });
@@ -747,7 +767,8 @@ export const routes: Route[] = [
         uses(db, "transactions WHERE account_id = ?", id) ||
         uses(db, "plans WHERE account_id = ? OR to_account_id = ?", id, id) ||
         uses(db, "pots WHERE account_id = ?", id) ||
-        uses(db, "accounts WHERE funded_by = ?", id)
+        uses(db, "accounts WHERE funded_by = ?", id) ||
+        uses(db, "rules WHERE account_id = ?", id)
       )
         throw new Refused("in-use", null, 409);
     },
@@ -887,6 +908,13 @@ export const routes: Route[] = [
             id,
           ))
             edit.put(table, { ...row, category_id: body.into });
+        for (const { id: rule, parts } of rulesWith(db, book, id))
+          edit.put("rules", {
+            ...(db.row("rules", book, rule) as Row & { id: string }),
+            parts: JSON.stringify(
+              parts.map((p) => (p.category_id === id ? { ...p, category_id: body.into } : p)),
+            ),
+          });
         for (const c of all.filter((one) => one.parent_id === id))
           edit.put("categories", { ...c, parent_id: into.id, group_id: into.group_id });
         edit.remove("categories", id);
@@ -895,6 +923,9 @@ export const routes: Route[] = [
       return { id: body.into };
     },
   }),
+
+  // Rules
+  ...ruleRoutes(),
 
   // Pots
   route({
@@ -1077,6 +1108,84 @@ export const routes: Route[] = [
     }),
   }),
 ];
+
+function ruleRoutes(): Route[] {
+  const limits = {
+    words: f.text(300, "Separated by commas; one of them has to be in the name or the note"),
+    account_id: f.or(f.orNull(f.ref("accounts", "Only bookings of this account")), null),
+    direction: f.or(f.one(DIRECTIONS, "`out` is money going out"), "any"),
+    least: f.or(f.orNull(f.whole(0, 100_000_000_000, "At least so many cents, no sign")), null),
+    most: f.or(f.orNull(f.whole(0, 100_000_000_000, "At most so many cents, no sign")), null),
+  };
+  const needWords = (words: unknown) => {
+    if (phrasesOf(String(words)).length === 0) throw new Refused("invalid", "words");
+  };
+  return [
+    ...resource({
+      table: "rules",
+      path: "rules",
+      one: "a rule that gives bookings their categories",
+      name: "words",
+      fields: {
+        ...limits,
+        parts: f.list(
+          { ...partFields, amount: f.maybe(f.whole(1, 100_000_000_000, "Cents, no sign")) },
+          50,
+          "One part with `rest`, or percentages that make up the whole",
+        ),
+        paused: f.or(f.yes(), false),
+        position: f.maybe(f.whole(0, 100_000, "The first rule that fits decides; default: last")),
+      },
+      check: (row, { db, book }) => {
+        needWords(row.words);
+        if (!partsFitAll(JSON.parse(row.parts as string) as RulePart[]))
+          throw new Refused("rule-parts", "parts");
+        if (row.least != null && row.most != null && row.least > row.most)
+          throw new Refused("invalid", "most");
+        row.position ??= Math.max(-1, ...rulesOf(db, book).map((r) => r.position)) + 1;
+      },
+    }),
+    route({
+      method: "POST",
+      path: "/books/:book/rules/preview",
+      about: "Which bookings a rule would fit. Saves nothing",
+      reads: true,
+      body: { ...limits, id: f.maybe(f.ref("rules", "The rule itself, when it is there already")) },
+      run: ({ db, book, body }) => {
+        needWords(body.words);
+        return previewRule(db, book, body);
+      },
+    }),
+    route({
+      method: "POST",
+      path: "/books/:book/rules/apply",
+      about: "Give bookings without a category what the rules say. Nothing else is touched",
+      body: { rule: f.maybe(f.ref("rules", "Only what this rule decides")) },
+      run: ({ db, book, body, change }) => {
+        let changed = 0;
+        change("rules.apply", "", (edit) => {
+          changed = applyRules(db, book, edit, body.rule);
+        });
+        return { changed };
+      },
+    }),
+    route({
+      method: "POST",
+      path: "/books/:book/rules/order",
+      about: "Put the rules in this order; the first one that fits decides",
+      body: { rules: f.list({ id: f.ref("rules") }, 1000) },
+      run: ({ db, book, body, change }) => {
+        change("rules.order", "", (edit) =>
+          body.rules.forEach(({ id }, position) => {
+            const row = db.row("rules", book, id) as Row & { id: string };
+            if (row.position !== position) edit.put("rules", { ...row, position });
+          }),
+        );
+        return { rules: rulesOf(db, book) };
+      },
+    }),
+  ];
+}
 
 function potRoutes(): Route[] {
   const fields = {
