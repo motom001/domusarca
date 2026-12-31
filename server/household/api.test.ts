@@ -1,5 +1,6 @@
 import { createLog } from "@basis-app/workbench/server";
 import type { Outlook, Overview, PotState, Transaction } from "../../shared/model.ts";
+import type { Loan } from "../../shared/loan.ts";
 import { createHouseholdApi, routes, type Caller } from "./api.ts";
 import { HouseholdDb } from "./db.ts";
 import { describeApi } from "./openapi.ts";
@@ -303,6 +304,73 @@ describe("the API of the household books", () => {
     // Beginning later shows the same balances.
     const later = await good<Outlook>("GET", `/books/${book}/outlook?from=2027-04&months=2`);
     expect(later.months.map((m) => m.end)).toEqual([april?.end, may?.end]);
+  });
+
+  it("counts with a new price from its day on", async () => {
+    const plan = await good("POST", `/books/${book}/plans`, {
+      ...{ account_id: giro, unit: "month", name: "Internet", amount: -4000, start: "2027-01-20" },
+      prices: [{ from: "2027-05-01", amount: -4500 }],
+    });
+    const outlook = await good<Outlook>("GET", `/books/${book}/outlook?from=2027-04&months=2`);
+    expect(outlook.months.map((m) => m.dues[0]?.amount)).toEqual([-4000, -4500]);
+    const { plans } = await good<{ plans: object[] }>("GET", `/books/${book}`);
+    expect(plans[0]).toMatchObject({
+      ...{ now: -4000, per_month: -4000, next_price: { from: "2027-05-01", amount: -4500 } },
+    });
+    const change = (body: object) => ask("PATCH", `/books/${book}/plans/${plan.id}`, body);
+    expect(await change({ prices: [{ from: "2027-01-20", amount: -1 }] })).toMatchObject({
+      ...{ status: 422, body: { error: "price-before-start" } },
+    });
+    expect((await change({ prices: [{ from: "2027-06-01", amount: 4500 }] })).status).toBe(422);
+    expect((await change({ last_amount: -100 })).status).toBe(422);
+  });
+
+  it("pays off a loan: a booked instalment lowers it, and interest is added in one step", async () => {
+    const b = `/books/${book}`;
+    const loan = (
+      await good("POST", `${b}/accounts`, { name: "Car loan", kind: "loan", interest: 6000 })
+    ).id;
+    const read = () => good<Loan | null>("GET", `${b}/accounts/${loan}/loan`);
+    expect(await read()).toBeNull();
+    await good("POST", `${b}/accounts/${loan}/balance`, { balance: -100_000, date: "2027-02-10" });
+    const plan = await good("POST", `${b}/plans`, {
+      ...{ account_id: giro, to_account_id: loan, name: "Car bank", amount: -30_000 },
+      ...{ unit: "month", start: "2027-03-10" },
+    });
+    // Not booked yet: due since five days.
+    expect((await read())?.rows.map((r) => r.date)).toEqual([
+      ...["2027-03-10", "2027-04-10", "2027-05-10", "2027-06-10"],
+    ]);
+    const paid = await add({ amount: -30_000, payee: "CAR BANK 0815" });
+    expect(paid).toMatchObject({ kind: "transfer", plan_id: plan.id });
+    expect(await read()).toMatchObject({
+      ...{ debt: 70_500, missing: { amount: 500, day: "2027-03-10", balance: -70_500 } },
+      ...{ paid_off: "2027-06-10", open: 0 },
+    });
+    await good("POST", `${b}/accounts/${loan}/balance`, { balance: -70_500, date: "2027-03-10" });
+    const after = await read();
+    expect(after).toMatchObject({ debt: 70_500, missing: null, paid_off: "2027-06-10" });
+    // The next months take what the loan still needs, and nothing afterwards.
+    const outlook = await good<Outlook>("GET", `${b}/outlook?from=2027-04&months=4`);
+    expect(outlook.months.map((m) => m.dues[0]?.amount)).toEqual([
+      ...[-30_000, -30_000, -(after?.rows[2]?.amount ?? 0), undefined],
+    ]);
+    const { plans } = await good<{ plans: object[] }>("GET", b);
+    expect(plans[0]).toMatchObject({ remaining: 3, last: "2027-06-10" });
+  });
+
+  it("says what stays open when the instalments of a loan end", async () => {
+    const b = `/books/${book}`;
+    const loan = (await good("POST", `${b}/accounts`, { name: "L", kind: "loan", interest: 0 })).id;
+    await good("POST", `${b}/accounts/${loan}/balance`, { balance: -100_000, date: "2027-03-01" });
+    const plan = await good("POST", `${b}/plans`, {
+      ...{ account_id: giro, to_account_id: loan, name: "L", amount: -10_000, unit: "month" },
+      ...{ start: "2027-04-01", end: "2027-06-01" },
+    });
+    const read = () => good<Loan>("GET", `${b}/accounts/${loan}/loan`);
+    expect(await read()).toMatchObject({ open: 70_000, paid_off: null });
+    await good("PATCH", `${b}/plans/${plan.id}`, { last_amount: -80_000 });
+    expect(await read()).toMatchObject({ open: 0, paid_off: "2027-06-01" });
   });
 
   it("lays a way over the outlook and names the best one", async () => {

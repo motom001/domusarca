@@ -16,10 +16,12 @@ import {
   type Role,
 } from "../../shared/model.ts";
 import { parseMoney } from "../../shared/money.ts";
+import type { Price } from "../../shared/plans.ts";
 import { compareWays, type WayOption } from "../../shared/ways.ts";
 import { readActualFile } from "../imports/actual-file.ts";
 import { takeOver } from "../imports/actual.ts";
 import { bankFileRoutes } from "../imports/bank.ts";
+import { loanOf } from "./loans.ts";
 import { newId, TABLES, type HouseholdDb, type Row, type Table } from "./db.ts";
 import { fillExample, startCategories, type Language } from "./example.ts";
 import { f, readFields, readSome, Refused, type Fields, type Read } from "./fields.ts";
@@ -39,6 +41,7 @@ import {
   habits,
   matchPlan,
   nameKey,
+  payLoan,
   putParts,
   removeTransaction,
   resplit,
@@ -220,7 +223,12 @@ const planFields = {
   account_id: f.ref("accounts"),
   to_account_id: f.or(f.orNull(f.ref("accounts", "Moves money to this account")), null),
   category_id: f.or(f.orNull(f.ref("categories")), null),
-  amount: f.cents(),
+  amount: f.cents("Cents from the start on; less than zero is money going out"),
+  prices: f.or(f.list({ from: f.day("First day of the new amount"), amount: f.cents() }, 60), []),
+  last_amount: f.or(
+    f.orNull(f.cents("What the last payment is when it differs; needs an `end`")),
+    null,
+  ),
   kind: f.or(
     f.one(PLAN_KINDS, "`installment` counts to its end; `estimate` may differ more"),
     "fixed",
@@ -493,10 +501,12 @@ export const routes: Route[] = [
           });
           return;
         }
-        edit.put("transactions", {
+        const planned = {
           ...row,
           ...(plan ? { plan_id: plan.plan_id, plan_date: plan.plan_date } : {}),
-        });
+        };
+        if (parts.length === 0 && payLoan(db, edit, planned, plan)) return;
+        edit.put("transactions", planned);
         const known: PartGiven[] =
           parts.length === 0 && plan?.category_id
             ? [{ category_id: plan.category_id, mode: "rest" }]
@@ -642,10 +652,17 @@ export const routes: Route[] = [
       everyday: f.maybe(f.yes("Counts as money for everyday life; default by kind")),
       overdraft: f.or(f.whole(0, 100_000_000, "How far below zero it may go, in cents"), 0),
       closed: f.or(f.yes(), false),
+      interest: f.or(
+        f.orNull(
+          f.whole(0, 100_000, "For a loan: thousandths of a percent per year, 3.875 % is 3875"),
+        ),
+        null,
+      ),
       position: f.or(f.whole(0, 10_000, "Order in lists"), 0),
     },
     check: (row) => {
       row.everyday ??= bit(EVERYDAY.includes(row.kind as AccountKind));
+      if (row.kind !== "loan") row.interest = null;
     },
     beforeRemove: ({ db, id }) => {
       if (
@@ -657,6 +674,16 @@ export const routes: Route[] = [
     },
   }),
   route({
+    method: "GET",
+    path: "/books/:book/accounts/:id/loan",
+    about:
+      "How a loan is paid off by the planned payments to it; null without an interest or a debt",
+    run: ({ db, book, id, today }) => {
+      if (!db.row("accounts", book, id)) throw new Refused("not-found", null, 404);
+      return loanOf(db, book, id, today);
+    },
+  }),
+  route({
     method: "POST",
     path: "/books/:book/accounts/:id/balance",
     about:
@@ -665,6 +692,7 @@ export const routes: Route[] = [
       balance: f.cents("What the account held at the end of the day"),
       date: f.day(),
       how: f.or(f.one(["adjust", "opening"]), "adjust"),
+      note: f.or(f.words(200, "What the correction is about, such as interest"), ""),
     },
     run: ({ db, book, id, body, caller, change }) => {
       const account = db.row("accounts", book, id);
@@ -708,6 +736,7 @@ export const routes: Route[] = [
             kind: "adjust",
             date: body.date,
             amount: difference,
+            note: body.note,
           });
       });
       return { difference };
@@ -786,6 +815,18 @@ export const routes: Route[] = [
       if (row.end && String(row.end) < String(row.start))
         throw new Refused("end-before-start", "end");
       if (row.amount === 0) throw new Refused("invalid", "amount");
+      const way = Math.sign(Number(row.amount));
+      const prices = (JSON.parse(String(row.prices)) as Price[]).sort((a, b) =>
+        a.from.localeCompare(b.from),
+      );
+      if (prices.some((p) => p.from <= String(row.start)))
+        throw new Refused("price-before-start", "prices");
+      if (prices.some((p, i) => Math.sign(p.amount) !== way || p.from === prices[i - 1]?.from))
+        throw new Refused("invalid", "prices");
+      row.prices = JSON.stringify(prices);
+      if (row.last_amount === null || row.last_amount === undefined) return;
+      if (!row.end || row.unit === "once" || Math.sign(Number(row.last_amount)) !== way)
+        throw new Refused("invalid", "last_amount");
     },
     beforeRemove: ({ db, id }, edit) => {
       for (const t of db.all<Row & { id: string }>(

@@ -633,6 +633,18 @@
   background: var(--ba-accent-soft);
 }
 
+/* A wide table scrolls inside its card instead of widening the page. */
+.book-page > .ba-card:has(.book-table--loan),
+.book-table--loan {
+  min-width: 0;
+}
+
+.book-table--loan th:first-child {
+  padding-left: 16px;
+  text-align: left;
+  white-space: nowrap;
+}
+
 .book-table__months a {
   color: var(--ba-accent);
 }

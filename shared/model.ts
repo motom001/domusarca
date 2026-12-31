@@ -1,6 +1,7 @@
 /** What a household book is made of. Server, page and the description of the API read the same words. */
 import type { PartMode } from "./money.ts";
 import type { Unit } from "./dates.ts";
+import type { Price } from "./plans.ts";
 import type { WayOption } from "./ways.ts";
 
 export const ACCOUNT_KINDS = [
@@ -44,6 +45,8 @@ export interface MoneyAccount {
   /** How far the bank lets it go below zero; 0 for not at all. */
   readonly overdraft: number;
   readonly closed: boolean;
+  /** For a loan: thousandths of a percent per year, 3.875 % is 3875. */
+  readonly interest: number | null;
   readonly position: number;
   /** Worked out: booked and entered up to today. */
   readonly balance: number;
@@ -139,7 +142,11 @@ export interface Plan {
   readonly account_id: string;
   readonly to_account_id: string | null;
   readonly category_id: string | null;
+  /** From the start on; `prices` may change it later. */
   readonly amount: number;
+  readonly prices: readonly Price[];
+  /** What the last payment is when it differs, such as the final instalment of a loan. */
+  readonly last_amount: number | null;
   readonly kind: (typeof PLAN_KINDS)[number];
   readonly unit: Unit;
   readonly every: number;
@@ -147,12 +154,15 @@ export interface Plan {
   readonly end: string | null;
   readonly paused: boolean;
   readonly note: string;
-  /** Worked out. */
+  /** Worked out: the usual amount today. */
+  readonly now: number;
+  readonly next_price: Price | null;
   readonly per_month: number;
   readonly next: string | null;
-  /** Worked out for installments with an end: how many are left, and their sum. */
+  /** Worked out for instalments with an end and for loans: how many are left, their sum, the last day. */
   readonly remaining: number | null;
   readonly remaining_amount: number | null;
+  readonly last: string | null;
 }
 
 export interface Way {

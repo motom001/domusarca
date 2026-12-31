@@ -17,6 +17,8 @@ import { ACCOUNT_KINDS, EVERYDAY, VOLATILE, type MoneyAccount } from "../../shar
 import { workHref } from "../../shared/work.ts";
 import { bookingsHref } from "./Bookings.tsx";
 import { Lines, type Series } from "./charts.tsx";
+import { parseRate } from "../../shared/money.ts";
+import { LoanCard } from "./Loan.tsx";
 import { cents, EditForm, Field, MoneyInput } from "./fields.tsx";
 import { useHousehold, useRead } from "./household.tsx";
 
@@ -200,6 +202,7 @@ function OpenAccount({ account: a }: { readonly account: MoneyAccount }) {
           },
         ]}
       />
+      {a.kind === "loan" && <LoanCard account={a} />}
       {writes && <Correct account={a} />}
       <AccountForm account={a} />
     </div>
@@ -212,13 +215,22 @@ function Correct({ account }: { readonly account: MoneyAccount }) {
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState(today);
   const [error, setError] = useState<string>();
-  const read = cents(amount);
+  // Nobody types a debt with a minus.
+  const loan = account.kind === "loan";
+  const typed = cents(amount);
+  const read = loan && typed !== null ? -Math.abs(typed) || 0 : typed;
   const off = read === null ? 0 : read - account.balance;
   return (
     <Card label={t("book.correct")}>
       <SectionTitle>{t("book.correct")}</SectionTitle>
       <p className="app-quiet">
-        {t(VOLATILE.includes(account.kind) ? "book.correct.volatile" : "book.correct.lead")}
+        {t(
+          loan
+            ? "book.correct.loan"
+            : VOLATILE.includes(account.kind)
+              ? "book.correct.volatile"
+              : "book.correct.lead",
+        )}
       </p>
       <form
         className="book-inline"
@@ -232,7 +244,7 @@ function Correct({ account }: { readonly account: MoneyAccount }) {
           );
         }}
       >
-        <Field label={t("book.correct.really")}>
+        <Field label={t(loan ? "book.loan.debt" : "book.correct.really")}>
           <MoneyInput value={amount} onChange={setAmount} />
         </Field>
         <Field label={t("book.correct.day")}>
@@ -263,6 +275,7 @@ interface AccountDraft {
   readonly kind: MoneyAccount["kind"];
   readonly everyday: boolean;
   readonly overdraft: string;
+  readonly interest: string;
   readonly closed: boolean;
 }
 
@@ -274,6 +287,7 @@ function AccountForm({ account }: { readonly account?: MoneyAccount }) {
       kind: account?.kind ?? "giro",
       everyday: account?.everyday ?? true,
       overdraft: account?.overdraft ? f.plain(account.overdraft) : "",
+      interest: typeof account?.interest === "number" ? f.rate(account.interest) : "",
       closed: account?.closed ?? false,
     }),
     [account, f],
@@ -287,8 +301,16 @@ function AccountForm({ account }: { readonly account?: MoneyAccount }) {
       close={() => router.go(workHref("wealth"))}
       opened={(id) => router.go(workHref("wealth", id))}
       removeLabel={t("book.account.remove")}
-      invalid={(d) => d.name.trim() === "" || (d.overdraft !== "" && cents(d.overdraft) === null)}
-      toRequest={(d) => ({ ...d, overdraft: Math.abs(cents(d.overdraft) ?? 0) })}
+      invalid={(d) =>
+        d.name.trim() === "" ||
+        (d.overdraft !== "" && cents(d.overdraft) === null) ||
+        (d.kind === "loan" && d.interest.trim() !== "" && parseRate(d.interest) === null)
+      }
+      toRequest={(d) => ({
+        ...d,
+        overdraft: Math.abs(cents(d.overdraft) ?? 0),
+        interest: d.kind === "loan" ? parseRate(d.interest) : null,
+      })}
     >
       {(d, set) => (
         <>
@@ -320,6 +342,20 @@ function AccountForm({ account }: { readonly account?: MoneyAccount }) {
             {(d.kind === "giro" || d.kind === "card") && (
               <Field label={t("book.account.overdraft")}>
                 <MoneyInput value={d.overdraft} onChange={(overdraft) => set({ overdraft })} />
+              </Field>
+            )}
+            {d.kind === "loan" && (
+              <Field label={t("book.loan.rate")} hint={t("book.loan.rate.hint")}>
+                <input
+                  className="book-input-money"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  value={d.interest}
+                  aria-invalid={
+                    (d.interest.trim() !== "" && parseRate(d.interest) === null) || undefined
+                  }
+                  onChange={(e) => set({ interest: e.target.value })}
+                />
               </Field>
             )}
           </div>

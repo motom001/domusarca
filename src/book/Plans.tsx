@@ -17,25 +17,38 @@ import {
 } from "@basis-app/ui";
 import type { Unit } from "../../shared/dates.ts";
 import type { Plan } from "../../shared/model.ts";
+import type { Price } from "../../shared/plans.ts";
 import { workHref } from "../../shared/work.ts";
 import { bookingsHref } from "./Bookings.tsx";
 import { AccountSelect, CategoryField, cents, EditForm, Field, MoneyInput } from "./fields.tsx";
-import { rhythmText } from "./format.ts";
+import { rhythmText, type Formats } from "./format.ts";
 import { useHousehold, useRead } from "./household.tsx";
 
 type Kind = "income" | "expense" | "installment" | "transfer";
 const KINDS: readonly Kind[] = ["income", "expense", "installment", "transfer"];
-const kindOf = (p: Plan): Kind =>
+/** Paying off a loan is an instalment, whatever account keeps the debt. */
+const kindOf = (p: Plan, loans: ReadonlySet<string>): Kind =>
   p.to_account_id
-    ? "transfer"
+    ? loans.has(p.to_account_id)
+      ? "installment"
+      : "transfer"
     : p.kind === "installment"
       ? "installment"
       : p.amount > 0
         ? "income"
         : "expense";
 
+const useLoans = () => {
+  const { accounts } = useHousehold();
+  return useMemo(
+    () => new Set(accounts.filter((a) => a.kind === "loan").map((a) => a.id)),
+    [accounts],
+  );
+};
+
 export function PlanList({ current }: { readonly current: string | undefined }) {
   const { t, f, texts, plans, writes, narrow } = useHousehold();
+  const loans = useLoans();
   const over = plans.filter((p) => !p.next && !p.paused);
   const row = (p: Plan) => (
     <ListEntry
@@ -47,12 +60,13 @@ export function PlanList({ current }: { readonly current: string | undefined }) 
         <>
           {p.paused && <Tag small>{t("book.plan.paused")}</Tag>}
           {p.kind === "estimate" && <Tag small>{t("book.estimated")}</Tag>}
-          <span className="book-money book-end">{f.signed(p.amount)}</span>
+          <span className="book-money book-end">{f.signed(p.now)}</span>
         </>
       }
       sub={[
         rhythmText(texts, p.unit, p.every),
         p.next && t("book.plan.next", { day: f.fullDay(p.next) }),
+        p.next_price && t("book.plan.next-price", nextPrice(p.next_price, f)),
         p.remaining !== null &&
           p.remaining > 0 &&
           t("book.plan.remaining", {
@@ -84,7 +98,7 @@ export function PlanList({ current }: { readonly current: string | undefined }) 
       )}
       {KINDS.map((kind) => {
         const own = plans
-          .filter((p) => kindOf(p) === kind && !over.includes(p))
+          .filter((p) => kindOf(p, loans) === kind && !over.includes(p))
           .sort((a, b) => (a.next ?? "9").localeCompare(b.next ?? "9"));
         return own.length === 0 ? null : (
           <section key={kind} className="book-day">
@@ -144,12 +158,15 @@ function PlansTogether() {
 function PlanSums() {
   const { t, f, texts, plans, send, writes } = useHousehold();
   const { data } = useRead<{ plans: readonly Proposal[] }>("/suggestions");
+  const loans = useLoans();
   const [error, setError] = useState<string>();
   const live = plans.filter((p) => p.next && !p.paused);
   const month = (kind: Kind) =>
-    live.filter((p) => kindOf(p) === kind).reduce((s, p) => s + p.per_month, 0);
-  const debts = live.filter((p) => p.kind === "installment" && p.remaining_amount !== null);
-  const last = debts.reduce((d, p) => (p.end && p.end > d ? p.end : d), "");
+    live.filter((p) => kindOf(p, loans) === kind).reduce((s, p) => s + p.per_month, 0);
+  const debts = live.filter(
+    (p) => kindOf(p, loans) === "installment" && p.remaining_amount !== null,
+  );
+  const last = debts.reduce((d, p) => (p.last && p.last > d ? p.last : d), "");
   const remains = KINDS.reduce((s, k) => s + month(k), 0);
   return (
     <>
@@ -217,6 +234,8 @@ interface PlanDraft {
   readonly rhythm: string;
   readonly start: string;
   readonly end: string;
+  readonly last_amount: string;
+  readonly prices: readonly { readonly from: string; readonly amount: string }[];
   readonly paused: boolean;
   readonly note: string;
 }
@@ -231,25 +250,83 @@ const RHYTHMS: readonly (readonly [Unit, number])[] = [
   ["once", 1],
 ];
 
+const once = (d: PlanDraft) => d.rhythm.startsWith("once");
+const nextPrice = (p: Price, f: Formats) => ({
+  day: f.fullDay(p.from),
+  amount: f.money(Math.abs(p.amount)),
+});
+
+/** New amounts, each from a day on. What was before stays as it was. */
+function Prices({
+  prices,
+  change,
+}: {
+  readonly prices: PlanDraft["prices"];
+  readonly change: (prices: PlanDraft["prices"]) => void;
+}) {
+  const { t } = useHousehold();
+  const set = (at: number, next: Partial<PlanDraft["prices"][number]>) =>
+    change(prices.map((p, i) => (i === at ? { ...p, ...next } : p)));
+  return (
+    <>
+      {prices.map((p, i) => (
+        <div key={i} className="book-inline">
+          <Field label={t("book.plan.price.from")}>
+            <input
+              type="date"
+              required
+              value={p.from}
+              onChange={(e) => set(i, { from: e.target.value })}
+            />
+          </Field>
+          <Field label={t("book.plan.price.amount")}>
+            <MoneyInput value={p.amount} onChange={(amount) => set(i, { amount })} />
+          </Field>
+          <Button
+            aria-label={t("book.plan.price.remove", { nr: i + 1 })}
+            onClick={() => change(prices.filter((_, j) => j !== i))}
+          >
+            ×
+          </Button>
+        </div>
+      ))}
+      <div>
+        <Button small kind="create" onClick={() => change([...prices, { from: "", amount: "" }])}>
+          + {t("book.plan.price.add")}
+        </Button>
+      </div>
+    </>
+  );
+}
+
 function PlanForm({ plan }: { readonly plan?: Plan }) {
   const { t, f, texts, router, accounts, today } = useHousehold();
+  // A loan leads here to plan its instalment.
+  const { search } = router.useLocation();
+  const asked = new URLSearchParams(search).get("to");
+  const to = plan ? plan.to_account_id : (accounts.find((a) => a.id === asked)?.id ?? null);
   const first = accounts.find((a) => a.everyday && !a.closed) ?? accounts[0];
   const saved = useMemo<PlanDraft>(
     () => ({
-      way: plan?.to_account_id ? "transfer" : (plan?.amount ?? -1) > 0 ? "in" : "out",
+      way: to ? "transfer" : (plan?.amount ?? -1) > 0 ? "in" : "out",
       name: plan?.name ?? "",
       amount: plan ? f.plain(Math.abs(plan.amount)) : "",
       account_id: plan?.account_id ?? first?.id ?? "",
-      to_account_id: plan?.to_account_id ?? "",
+      to_account_id: to ?? "",
       category_id: plan?.category_id ?? null,
       kind: plan?.kind ?? "fixed",
       rhythm: `${plan?.unit ?? "month"}:${plan?.every ?? 1}`,
       start: plan?.start ?? today,
       end: plan?.end ?? "",
+      last_amount: plan?.last_amount ? f.plain(Math.abs(plan.last_amount)) : "",
+      prices: (plan?.prices ?? []).map((p) => ({
+        from: p.from,
+        amount: f.plain(Math.abs(p.amount)),
+      })),
       paused: plan?.paused ?? false,
       note: plan?.note ?? "",
     }),
-    [plan, f, first?.id, today],
+    [plan, f, first?.id, to, today],
   );
   const known = RHYTHMS.some(([u, e]) => `${u}:${e}` === saved.rhythm);
   const rhythms = known
@@ -265,6 +342,10 @@ function PlanForm({ plan }: { readonly plan?: Plan }) {
       {plan && (
         <Facts
           rows={[
+            {
+              label: t("book.plan.next-price.label"),
+              value: plan.next_price && t("book.plan.next-price", nextPrice(plan.next_price, f)),
+            },
             { label: t("book.plan.per-month"), value: f.signed(plan.per_month) },
             {
               label: t("book.plan.still-to-pay"),
@@ -294,13 +375,22 @@ function PlanForm({ plan }: { readonly plan?: Plan }) {
           d.name.trim() === "" ||
           !cents(d.amount) ||
           !d.start ||
+          (d.end !== "" && d.last_amount.trim() !== "" && !cents(d.last_amount)) ||
+          d.prices.some((p) => !p.from || !cents(p.amount)) ||
           (d.way === "transfer" && !d.to_account_id)
         }
         toRequest={(d) => {
           const [unit, every] = d.rhythm.split(":");
+          const signed = (text: string) => (d.way === "in" ? 1 : -1) * Math.abs(cents(text) ?? 0);
+          const last = d.end && unit !== "once" && d.last_amount.trim();
           return {
             name: d.name,
-            amount: (d.way === "in" ? 1 : -1) * Math.abs(cents(d.amount) ?? 0),
+            amount: signed(d.amount),
+            last_amount: last ? signed(last) : null,
+            prices:
+              unit === "once"
+                ? []
+                : d.prices.map((p) => ({ from: p.from, amount: signed(p.amount) })),
             account_id: d.account_id,
             to_account_id: d.way === "transfer" ? d.to_account_id : null,
             category_id: d.way === "transfer" ? null : d.category_id,
@@ -337,7 +427,7 @@ function PlanForm({ plan }: { readonly plan?: Plan }) {
                 />
               </Field>
               <div className="book-pair">
-                <Field label={t("book.amount")}>
+                <Field label={t(d.prices.length > 0 ? "book.plan.first-amount" : "book.amount")}>
                   <MoneyInput value={d.amount} onChange={(amount) => set({ amount })} />
                 </Field>
                 <Field label={t("book.plan.rhythm")}>
@@ -360,6 +450,14 @@ function PlanForm({ plan }: { readonly plan?: Plan }) {
                 <Field label={t("book.plan.end")} hint={t("book.plan.end.hint")}>
                   <input type="date" value={d.end} onChange={(e) => set({ end: e.target.value })} />
                 </Field>
+                {d.end && !once(d) && (
+                  <Field label={t("book.plan.last-amount")} hint={t("book.plan.last-amount.hint")}>
+                    <MoneyInput
+                      value={d.last_amount}
+                      onChange={(last_amount) => set({ last_amount })}
+                    />
+                  </Field>
+                )}
                 <Field label={t(d.way === "transfer" ? "book.from" : "book.account")}>
                   <AccountSelect
                     value={d.account_id}
@@ -391,6 +489,7 @@ function PlanForm({ plan }: { readonly plan?: Plan }) {
                   </Field>
                 )}
               </div>
+              {!once(d) && <Prices prices={d.prices} change={(prices) => set({ prices })} />}
               {d.way !== "transfer" && (
                 <CategoryField
                   label={t("book.category")}

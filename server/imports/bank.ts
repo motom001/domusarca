@@ -14,7 +14,7 @@ import { addDays, daysBetween } from "../../shared/dates.ts";
 import { route, type Route } from "../household/api.ts";
 import { newId, type HouseholdDb, type Row } from "../household/db.ts";
 import { f, Refused } from "../household/fields.ts";
-import { activePlans, matchPlan, putParts, sameName } from "../household/transactions.ts";
+import { activePlans, matchPlan, payLoan, putParts, sameName } from "../household/transactions.ts";
 import { readFile, type BankFile, type BankLine } from "./files.ts";
 
 interface Booking extends Row {
@@ -328,10 +328,12 @@ export function bankFileRoutes(): Route[] {
               const id = newId();
               const { ref: _, ...line } = p.line;
               const due = matchPlan(db, plans, { ...line, account_id: account });
-              edit.put("transactions", {
+              const row = {
                 ...{ id, ...fresh, ...line, kind: "normal", source_id: p.source_id },
                 ...(due ? { plan_id: due.plan_id, plan_date: due.plan_date } : {}),
-              });
+              };
+              if (payLoan(db, edit, row, due)) continue;
+              edit.put("transactions", row);
               if (due?.category_id)
                 putParts(db, edit, { id, amount: line.amount }, [
                   { category_id: due.category_id, mode: "rest" },

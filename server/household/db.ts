@@ -80,6 +80,11 @@ const MIGRATIONS = [
     tbl TEXT NOT NULL, row_id TEXT NOT NULL, before TEXT, PRIMARY KEY (change_id, nr));
   CREATE INDEX change_rows_row ON change_rows (tbl, row_id);
   `,
+  `
+  ALTER TABLE accounts ADD COLUMN interest INTEGER;
+  ALTER TABLE plans ADD COLUMN prices TEXT NOT NULL DEFAULT '[]';
+  ALTER TABLE plans ADD COLUMN last_amount INTEGER;
+  `,
 ];
 
 /** Tables whose rows people change; each has `id` and `book_id`. */
