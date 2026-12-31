@@ -66,6 +66,12 @@ const WORDS = {
   ],
   "book.dues": ["Coming up", "Das kommt noch"],
   "book.dues.none": ["Nothing planned until then.", "Bis dahin ist nichts geplant."],
+  "book.dues.more_one": ["1 more payment", "1 weitere Zahlung"],
+  "book.dues.more_other": ["{count} more payments", "{count} weitere Zahlungen"],
+  "book.ways.signs": [
+    "Enter costs as they are. What a way brings in gets a minus; so does income that stays, compared with a way without it.",
+    "Trag Kosten so ein, wie sie sind. Was ein Weg einbringt, bekommt ein Minus, zum Beispiel ein Gehalt, das bei einem anderen Weg wegfällt.",
+  ],
   "book.overdue": ["not booked yet", "noch nicht gebucht"],
   "book.estimated": ["estimated", "geschätzt"],
   "book.accounts": ["Accounts", "Konten"],

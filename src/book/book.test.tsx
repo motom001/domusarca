@@ -37,6 +37,10 @@ describe("the household book", () => {
     vi.unstubAllGlobals();
   });
 
+  const onPhone = () =>
+    vi.stubGlobal("matchMedia", () => ({
+      ...{ matches: true, addEventListener: () => {}, removeEventListener: () => {} },
+    }));
   const go = vi.fn();
   const open = (pathname: string, search = "") => {
     const router: Router = {
@@ -64,6 +68,32 @@ describe("the household book", () => {
     open("/book");
     expect(await screen.findByText("Still available until March 24")).toBeTruthy();
     expect(screen.getByText("Set aside in pots until then")).toBeTruthy();
+  });
+
+  it("leads to a new booking and names only the next payments", async () => {
+    open("/book");
+    const add = await screen.findByRole("link", { name: "+ Booking" });
+    expect(add.getAttribute("href")).toBe("/book/bookings/new");
+    expect(await screen.findByRole("link", { name: /more payments?$/ })).toBeTruthy();
+    expect(await screen.findByRole("link", { name: "Food and household" })).toBeTruthy();
+  });
+
+  it.each([
+    ["pots", "Put in this month"],
+    ["plans", "Remains for everything else"],
+    ["wealth", "Without what goes up and down"],
+  ])("shows the sums above the list on a phone: %s", async (view, sum) => {
+    onPhone();
+    open(`/book/${view}`);
+    // Once in the list and once on the page beside it, which the styles hide on a phone.
+    expect(await screen.findAllByText(sum)).toHaveLength(2);
+  });
+
+  it("connects every tab of a new booking with its fields", async () => {
+    open("/book/bookings/new");
+    const tab = await screen.findByRole("tab", { name: "Expense" });
+    const panel = document.getElementById(tab.getAttribute("aria-controls") ?? "");
+    expect(panel && within(panel).getByLabelText("Amount")).toBeTruthy();
   });
 
   it("shows a split booking once and opens its parts", async () => {

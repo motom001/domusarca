@@ -10,6 +10,7 @@ import {
   ListHead,
   Notice,
   SectionTitle,
+  TabPanel,
   Tabs,
   buttonLook,
 } from "@basis-app/ui";
@@ -20,10 +21,10 @@ import { bookingsHref } from "./Bookings.tsx";
 import { AccountSelect, cents, EditForm, Field, MoneyInput } from "./fields.tsx";
 import { useHousehold, useRead } from "./household.tsx";
 
-const usePots = () => useRead<{ pots: readonly PotState[] }>("/pots");
+export const usePots = () => useRead<{ pots: readonly PotState[] }>("/pots");
 
 /** How full a pot is, or how near its goal. Says the same as the words beside it. */
-function Meter({ pot }: { readonly pot: PotState }) {
+export function Meter({ pot }: { readonly pot: PotState }) {
   const whole = pot.kind === "goal" ? (pot.goal ?? 0) : pot.brought + pot.planned;
   const share = whole > 0 ? Math.min(1, Math.max(0, pot.left / whole)) : 0;
   return (
@@ -33,8 +34,26 @@ function Meter({ pot }: { readonly pot: PotState }) {
   );
 }
 
+/** All monthly pots together. */
+function PotSums({ pots }: { readonly pots: readonly PotState[] }) {
+  const { t, f } = useHousehold();
+  const monthly = pots.filter((p) => p.kind === "month");
+  const total = (pick: (p: PotState) => number) => monthly.reduce((s, p) => s + pick(p), 0);
+  if (monthly.length === 0) return null;
+  return (
+    <Facts
+      rows={[
+        { label: t("book.pots.planned"), value: f.money(total((p) => p.planned)) },
+        { label: t("book.pots.brought"), value: f.money(total((p) => p.brought)) },
+        { label: t("book.pots.spent"), value: f.money(total((p) => p.spent)) },
+        { label: t("book.pots.left"), value: f.money(total((p) => p.left)) },
+      ]}
+    />
+  );
+}
+
 export function PotList({ current }: { readonly current: string | undefined }) {
-  const { t, f, writes } = useHousehold();
+  const { t, f, writes, narrow } = useHousehold();
   const { data, error } = usePots();
   const of = (kind: PotState["kind"]) => (data?.pots ?? []).filter((p) => p.kind === kind);
   return (
@@ -51,6 +70,11 @@ export function PotList({ current }: { readonly current: string | undefined }) {
       />
       {error && <Notice tone="bad">{error}</Notice>}
       {data?.pots.length === 0 && <p className="app-quiet">{t("book.pots.none")}</p>}
+      {narrow && data && (
+        <div className="book-page">
+          <PotSums pots={data.pots} />
+        </div>
+      )}
       {(["month", "goal"] as const).map(
         (kind) =>
           of(kind).length > 0 && (
@@ -97,24 +121,13 @@ export function PotPage({ entry }: { readonly entry: string | undefined }) {
   const pot = data.pots.find((p) => p.id === entry);
   if (pot) return <PotForm key={pot.id} pot={pot} />;
   if (entry) return <Notice tone="warn">{t("book.error.not-found")}</Notice>;
-  const monthly = data.pots.filter((p) => p.kind === "month");
-  const total = (pick: (p: PotState) => number) => monthly.reduce((s, p) => s + pick(p), 0);
   return (
     <div className="book-page book-page--form">
       <ColumnHead
         title={f.month(monthOf(today))}
         lead={t(data.pots.length > 0 ? "book.pots.lead" : "book.pots.empty")}
       />
-      {monthly.length > 0 && (
-        <Facts
-          rows={[
-            { label: t("book.pots.planned"), value: f.money(total((p) => p.planned)) },
-            { label: t("book.pots.brought"), value: f.money(total((p) => p.brought)) },
-            { label: t("book.pots.spent"), value: f.money(total((p) => p.spent)) },
-            { label: t("book.pots.left"), value: f.money(total((p) => p.left)) },
-          ]}
-        />
-      )}
+      <PotSums pots={data.pots} />
     </div>
   );
 }
@@ -187,96 +200,98 @@ function PotForm({ pot }: { readonly pot?: PotState }) {
                 { value: "goal", label: t("book.pot.kind.goal") },
               ]}
             />
-            <Field label={t("book.name")}>
-              <input
-                value={d.name}
-                maxLength={80}
-                required
-                autoFocus={!pot}
-                onChange={(e) => set({ name: e.target.value })}
-              />
-            </Field>
-            <div className="book-pair">
-              <Field label={t("book.pot.monthly")}>
-                <MoneyInput value={d.monthly} onChange={(monthly) => set({ monthly })} />
-              </Field>
-              {d.kind === "goal" && (
-                <>
-                  <Field label={t("book.pot.goal")}>
-                    <MoneyInput value={d.goal} onChange={(goal) => set({ goal })} />
-                  </Field>
-                  <Field label={t("book.pot.goal-date")}>
-                    <input
-                      type="date"
-                      value={d.goal_date}
-                      onChange={(e) => set({ goal_date: e.target.value })}
-                    />
-                  </Field>
-                </>
-              )}
-              <Field label={t("book.pot.opening")}>
-                <MoneyInput value={d.opening} onChange={(opening) => set({ opening })} />
-              </Field>
-            </div>
-            {d.kind === "goal" && <Pace draft={d} pot={pot} today={today} />}
-            {d.kind === "month" && (
-              <label className="book-check">
+            <TabPanel id="pot-kind" value={d.kind} className="book-fields">
+              <Field label={t("book.name")}>
                 <input
-                  type="checkbox"
-                  checked={d.carry}
-                  onChange={(e) => set({ carry: e.target.checked })}
-                />
-                <span>
-                  {t("book.pot.carry")}
-                  <small className="app-quiet">{t("book.pot.carry.hint")}</small>
-                </span>
-              </label>
-            )}
-            {d.kind === "goal" && (
-              <Field label={t("book.pot.account")}>
-                <AccountSelect
-                  value={d.account_id}
-                  none={t("book.pot.account.none")}
-                  onChange={(account_id) => set({ account_id })}
+                  value={d.name}
+                  maxLength={80}
+                  required
+                  autoFocus={!pot}
+                  onChange={(e) => set({ name: e.target.value })}
                 />
               </Field>
-            )}
-            <section>
-              <SectionTitle>{t("book.pot.categories")}</SectionTitle>
-              <div className="book-choices">
-                {groups
-                  .filter((g) => !g.income)
-                  .map((g) => (
-                    <fieldset key={g.id}>
-                      <legend>{g.name}</legend>
-                      {categories
-                        .filter((c) => c.group_id === g.id && !c.hidden)
-                        .map((c) => (
-                          <label key={c.id} className="book-check">
-                            <input
-                              type="checkbox"
-                              checked={d.categories.includes(c.id)}
-                              onChange={(e) =>
-                                set({
-                                  categories: (e.target.checked
-                                    ? [...d.categories, c.id]
-                                    : d.categories.filter((i) => i !== c.id)
-                                  ).sort(),
-                                })
-                              }
-                            />
-                            <span>
-                              {c.name}
-                              {c.pot_id && c.pot_id !== pot?.id && (
-                                <small className="app-quiet">{t("book.pot.other")}</small>
-                              )}
-                            </span>
-                          </label>
-                        ))}
-                    </fieldset>
-                  ))}
+              <div className="book-pair">
+                <Field label={t("book.pot.monthly")}>
+                  <MoneyInput value={d.monthly} onChange={(monthly) => set({ monthly })} />
+                </Field>
+                {d.kind === "goal" && (
+                  <>
+                    <Field label={t("book.pot.goal")}>
+                      <MoneyInput value={d.goal} onChange={(goal) => set({ goal })} />
+                    </Field>
+                    <Field label={t("book.pot.goal-date")}>
+                      <input
+                        type="date"
+                        value={d.goal_date}
+                        onChange={(e) => set({ goal_date: e.target.value })}
+                      />
+                    </Field>
+                  </>
+                )}
+                <Field label={t("book.pot.opening")}>
+                  <MoneyInput value={d.opening} onChange={(opening) => set({ opening })} />
+                </Field>
               </div>
-            </section>
+              {d.kind === "goal" && <Pace draft={d} pot={pot} today={today} />}
+              {d.kind === "month" && (
+                <label className="book-check">
+                  <input
+                    type="checkbox"
+                    checked={d.carry}
+                    onChange={(e) => set({ carry: e.target.checked })}
+                  />
+                  <span>
+                    {t("book.pot.carry")}
+                    <small className="app-quiet">{t("book.pot.carry.hint")}</small>
+                  </span>
+                </label>
+              )}
+              {d.kind === "goal" && (
+                <Field label={t("book.pot.account")}>
+                  <AccountSelect
+                    value={d.account_id}
+                    none={t("book.pot.account.none")}
+                    onChange={(account_id) => set({ account_id })}
+                  />
+                </Field>
+              )}
+              <section>
+                <SectionTitle>{t("book.pot.categories")}</SectionTitle>
+                <div className="book-choices">
+                  {groups
+                    .filter((g) => !g.income)
+                    .map((g) => (
+                      <fieldset key={g.id}>
+                        <legend>{g.name}</legend>
+                        {categories
+                          .filter((c) => c.group_id === g.id && !c.hidden)
+                          .map((c) => (
+                            <label key={c.id} className="book-check">
+                              <input
+                                type="checkbox"
+                                checked={d.categories.includes(c.id)}
+                                onChange={(e) =>
+                                  set({
+                                    categories: (e.target.checked
+                                      ? [...d.categories, c.id]
+                                      : d.categories.filter((i) => i !== c.id)
+                                    ).sort(),
+                                  })
+                                }
+                              />
+                              <span>
+                                {c.name}
+                                {c.pot_id && c.pot_id !== pot?.id && (
+                                  <small className="app-quiet">{t("book.pot.other")}</small>
+                                )}
+                              </span>
+                            </label>
+                          ))}
+                      </fieldset>
+                    ))}
+                </div>
+              </section>
+            </TabPanel>
           </>
         )}
       </EditForm>

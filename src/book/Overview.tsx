@@ -1,13 +1,18 @@
 /** The first page: what is free until money comes in, how that is worked out, and what comes next. */
-import { Card, Facts, Notice, SectionTitle, Tag } from "@basis-app/ui";
+import { Card, Facts, Notice, SectionTitle, Tag, buttonLook } from "@basis-app/ui";
 import { VOLATILE, type Overview } from "../../shared/model.ts";
 import { workHref } from "../../shared/work.ts";
 import { bookingsHref } from "./Bookings.tsx";
+import { Meter, usePots } from "./Pots.tsx";
 import { useHousehold, useRead } from "./household.tsx";
 
+/** So many payments to come are named; the others are a step away. */
+const NEXT = 6;
+
 export function OverviewPage() {
-  const { t, f, book, accounts, today, writes } = useHousehold();
+  const { t, f, book, accounts, today, writes, narrow } = useHousehold();
   const { data, error } = useRead<Overview>("/overview");
+  const pots = usePots().data?.pots ?? [];
   if (error) return <Notice tone="bad">{error}</Notice>;
   if (!data) return <p className="book-wait">{t("book.loading")}</p>;
   const { free, dues, low, overdraft } = data;
@@ -30,7 +35,14 @@ export function OverviewPage() {
       <h1 className="ba-sr">{t("book.view.overview")}</h1>
       <Card label={t("book.free", { day: f.day(free.until) })}>
         <SectionTitle>{t("book.free", { day: f.day(free.until) })}</SectionTitle>
-        <p className="book-figure">{f.money(free.amount)}</p>
+        <div className="book-first">
+          <p className="book-figure">{f.money(free.amount)}</p>
+          {writes && (
+            <a href={workHref("bookings", "new")} {...buttonLook({ kind: "create" })}>
+              + {t("book.booking")}
+            </a>
+          )}
+        </div>
         <Facts
           framed={false}
           rows={[
@@ -79,7 +91,7 @@ export function OverviewPage() {
             <p className="app-quiet">{t("book.dues.none")}</p>
           ) : (
             <ul className="book-rows">
-              {dues.map((d) => (
+              {dues.slice(0, NEXT).map((d) => (
                 <li key={`${d.plan_id}${d.date}`}>
                   <span className="book-rows__day">{f.shortDay(d.date)}</span>
                   <span className="book-rows__name">
@@ -96,36 +108,61 @@ export function OverviewPage() {
               ))}
             </ul>
           )}
+          {dues.length > NEXT && (
+            <p className="book-found">
+              <a href={workHref("plans")}>{t("book.dues.more", { count: dues.length - NEXT })}</a>
+            </p>
+          )}
         </Card>
-        <Card label={t("book.accounts")}>
-          <SectionTitle>{t("book.accounts")}</SectionTitle>
-          <ul className="book-rows">
-            {[...everyday, ...others].map((a) => (
-              <li key={a.id}>
-                <span className="book-rows__name">
-                  <a href={workHref("wealth", a.id)}>{a.name}</a>
-                  {VOLATILE.includes(a.kind) && <Tag small>{t("book.volatile")}</Tag>}
-                </span>
-                <span className="book-money">{f.money(a.balance)}</span>
-              </li>
-            ))}
-          </ul>
-        </Card>
-        {todo.some(({ what }) => data.todo[what] > 0) && (
-          <Card label={t("book.todo")}>
-            <SectionTitle>{t("book.todo")}</SectionTitle>
+        {pots.length > 0 && (
+          <Card label={t("book.view.pots")}>
+            <SectionTitle>{t("book.view.pots")}</SectionTitle>
             <ul className="book-rows">
-              {todo.map(
-                ({ what, href }) =>
-                  data.todo[what] > 0 && (
-                    <li key={what}>
-                      <a href={href}>{t(`book.todo.${what}`, { count: data.todo[what] })}</a>
-                    </li>
-                  ),
-              )}
+              {pots.map((p) => (
+                <li key={p.id}>
+                  <span className="book-rows__name">
+                    <a href={workHref("pots", p.id)}>{p.name}</a>
+                  </span>
+                  <span className="book-money">{f.money(p.left)}</span>
+                  <Meter pot={p} />
+                </li>
+              ))}
             </ul>
           </Card>
         )}
+        <div className="book-stack">
+          {!narrow && (
+            <Card label={t("book.accounts")}>
+              <SectionTitle>{t("book.accounts")}</SectionTitle>
+              <ul className="book-rows">
+                {[...everyday, ...others].map((a) => (
+                  <li key={a.id}>
+                    <span className="book-rows__name">
+                      <a href={workHref("wealth", a.id)}>{a.name}</a>
+                      {VOLATILE.includes(a.kind) && <Tag small>{t("book.volatile")}</Tag>}
+                    </span>
+                    <span className="book-money">{f.money(a.balance)}</span>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
+          {todo.some(({ what }) => data.todo[what] > 0) && (
+            <Card label={t("book.todo")}>
+              <SectionTitle>{t("book.todo")}</SectionTitle>
+              <ul className="book-rows">
+                {todo.map(
+                  ({ what, href }) =>
+                    data.todo[what] > 0 && (
+                      <li key={what}>
+                        <a href={href}>{t(`book.todo.${what}`, { count: data.todo[what] })}</a>
+                      </li>
+                    ),
+                )}
+              </ul>
+            </Card>
+          )}
+        </div>
       </div>
       <p className="book-foot">
         {t("book.as-of", { day: f.fullDay(today) })}

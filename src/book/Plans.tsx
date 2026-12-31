@@ -10,6 +10,7 @@ import {
   ListHead,
   Notice,
   SectionTitle,
+  TabPanel,
   Tabs,
   Tag,
   buttonLook,
@@ -34,7 +35,7 @@ const kindOf = (p: Plan): Kind =>
         : "expense";
 
 export function PlanList({ current }: { readonly current: string | undefined }) {
-  const { t, f, texts, plans, writes } = useHousehold();
+  const { t, f, texts, plans, writes, narrow } = useHousehold();
   const over = plans.filter((p) => !p.next && !p.paused);
   const row = (p: Plan) => (
     <ListEntry
@@ -76,6 +77,11 @@ export function PlanList({ current }: { readonly current: string | undefined }) 
         }
       />
       {plans.length === 0 && <p className="app-quiet">{t("book.plans.none")}</p>}
+      {narrow && (
+        <div className="book-page">
+          <PlanSums />
+        </div>
+      )}
       {KINDS.map((kind) => {
         const own = plans
           .filter((p) => kindOf(p) === kind && !over.includes(p))
@@ -121,6 +127,21 @@ export function PlanPage({ entry }: { readonly entry: string | undefined }) {
 }
 
 function PlansTogether() {
+  const { t, plans } = useHousehold();
+  const live = plans.some((p) => p.next && !p.paused);
+  return (
+    <div className="book-page book-page--form">
+      <ColumnHead
+        title={t("book.plans.month")}
+        lead={t(live ? "book.plans.lead" : "book.plans.empty")}
+      />
+      <PlanSums />
+    </div>
+  );
+}
+
+/** What is fixed in every month, what the instalments cost together, and what could be planned too. */
+function PlanSums() {
   const { t, f, texts, plans, send, writes } = useHousehold();
   const { data } = useRead<{ plans: readonly Proposal[] }>("/suggestions");
   const [error, setError] = useState<string>();
@@ -131,11 +152,7 @@ function PlansTogether() {
   const last = debts.reduce((d, p) => (p.end && p.end > d ? p.end : d), "");
   const remains = KINDS.reduce((s, k) => s + month(k), 0);
   return (
-    <div className="book-page book-page--form">
-      <ColumnHead
-        title={t("book.plans.month")}
-        lead={t(live.length > 0 ? "book.plans.lead" : "book.plans.empty")}
-      />
+    <>
       {live.length > 0 && (
         <Facts
           rows={[
@@ -185,7 +202,7 @@ function PlansTogether() {
           </ul>
         </Card>
       )}
-    </div>
+    </>
   );
 }
 
@@ -309,93 +326,95 @@ function PlanForm({ plan }: { readonly plan?: Plan }) {
                 label: t(`book.way.${value}`),
               }))}
             />
-            <Field label={t("book.name")} hint={t("book.plan.name.hint")}>
-              <input
-                value={d.name}
-                maxLength={120}
-                required
-                autoFocus={!plan}
-                onChange={(e) => set({ name: e.target.value })}
-              />
-            </Field>
-            <div className="book-pair">
-              <Field label={t("book.amount")}>
-                <MoneyInput value={d.amount} onChange={(amount) => set({ amount })} />
-              </Field>
-              <Field label={t("book.plan.rhythm")}>
-                <select value={d.rhythm} onChange={(e) => set({ rhythm: e.target.value })}>
-                  {rhythms.map(([unit, every]) => (
-                    <option key={`${unit}:${every}`} value={`${unit}:${every}`}>
-                      {rhythmText(texts, unit, every)}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <Field label={t("book.plan.start")}>
+            <TabPanel id="plan-way" value={d.way} className="book-fields">
+              <Field label={t("book.name")} hint={t("book.plan.name.hint")}>
                 <input
-                  type="date"
+                  value={d.name}
+                  maxLength={120}
                   required
-                  value={d.start}
-                  onChange={(e) => set({ start: e.target.value })}
+                  autoFocus={!plan}
+                  onChange={(e) => set({ name: e.target.value })}
                 />
               </Field>
-              <Field label={t("book.plan.end")} hint={t("book.plan.end.hint")}>
-                <input type="date" value={d.end} onChange={(e) => set({ end: e.target.value })} />
-              </Field>
-              <Field label={t(d.way === "transfer" ? "book.from" : "book.account")}>
-                <AccountSelect
-                  value={d.account_id}
-                  onChange={(account_id) => set({ account_id })}
-                />
-              </Field>
-              {d.way === "transfer" && (
-                <Field label={t("book.to")}>
-                  <AccountSelect
-                    value={d.to_account_id}
-                    none={t("book.please-choose")}
-                    without={d.account_id}
-                    onChange={(to_account_id) => set({ to_account_id })}
-                  />
+              <div className="book-pair">
+                <Field label={t("book.amount")}>
+                  <MoneyInput value={d.amount} onChange={(amount) => set({ amount })} />
                 </Field>
-              )}
-              {d.way !== "transfer" && (
-                <Field label={t("book.plan.kind")}>
-                  <select
-                    value={d.kind}
-                    onChange={(e) => set({ kind: e.target.value as Plan["kind"] })}
-                  >
-                    {(["fixed", "installment", "estimate"] as const).map((k) => (
-                      <option key={k} value={k}>
-                        {t(`book.plan.kind.${k}`)}
+                <Field label={t("book.plan.rhythm")}>
+                  <select value={d.rhythm} onChange={(e) => set({ rhythm: e.target.value })}>
+                    {rhythms.map(([unit, every]) => (
+                      <option key={`${unit}:${every}`} value={`${unit}:${every}`}>
+                        {rhythmText(texts, unit, every)}
                       </option>
                     ))}
                   </select>
                 </Field>
+                <Field label={t("book.plan.start")}>
+                  <input
+                    type="date"
+                    required
+                    value={d.start}
+                    onChange={(e) => set({ start: e.target.value })}
+                  />
+                </Field>
+                <Field label={t("book.plan.end")} hint={t("book.plan.end.hint")}>
+                  <input type="date" value={d.end} onChange={(e) => set({ end: e.target.value })} />
+                </Field>
+                <Field label={t(d.way === "transfer" ? "book.from" : "book.account")}>
+                  <AccountSelect
+                    value={d.account_id}
+                    onChange={(account_id) => set({ account_id })}
+                  />
+                </Field>
+                {d.way === "transfer" && (
+                  <Field label={t("book.to")}>
+                    <AccountSelect
+                      value={d.to_account_id}
+                      none={t("book.please-choose")}
+                      without={d.account_id}
+                      onChange={(to_account_id) => set({ to_account_id })}
+                    />
+                  </Field>
+                )}
+                {d.way !== "transfer" && (
+                  <Field label={t("book.plan.kind")}>
+                    <select
+                      value={d.kind}
+                      onChange={(e) => set({ kind: e.target.value as Plan["kind"] })}
+                    >
+                      {(["fixed", "installment", "estimate"] as const).map((k) => (
+                        <option key={k} value={k}>
+                          {t(`book.plan.kind.${k}`)}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                )}
+              </div>
+              {d.way !== "transfer" && (
+                <CategoryField
+                  label={t("book.category")}
+                  value={d.category_id}
+                  income={d.way === "in"}
+                  onChange={(category_id) => set({ category_id })}
+                />
               )}
-            </div>
-            {d.way !== "transfer" && (
-              <CategoryField
-                label={t("book.category")}
-                value={d.category_id}
-                income={d.way === "in"}
-                onChange={(category_id) => set({ category_id })}
-              />
-            )}
-            <Field label={t("book.note")}>
-              <input
-                value={d.note}
-                maxLength={1000}
-                onChange={(e) => set({ note: e.target.value })}
-              />
-            </Field>
-            <label className="book-check">
-              <input
-                type="checkbox"
-                checked={d.paused}
-                onChange={(e) => set({ paused: e.target.checked })}
-              />
-              <span>{t("book.plan.pause")}</span>
-            </label>
+              <Field label={t("book.note")}>
+                <input
+                  value={d.note}
+                  maxLength={1000}
+                  onChange={(e) => set({ note: e.target.value })}
+                />
+              </Field>
+              <label className="book-check">
+                <input
+                  type="checkbox"
+                  checked={d.paused}
+                  onChange={(e) => set({ paused: e.target.checked })}
+                />
+                <span>{t("book.plan.pause")}</span>
+              </label>
+            </TabPanel>
           </>
         )}
       </EditForm>
