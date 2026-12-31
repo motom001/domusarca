@@ -16,6 +16,7 @@ import { newId, type HouseholdDb, type Row } from "../household/db.ts";
 import { f, Refused } from "../household/fields.ts";
 import { activePlans, matchPlan, putParts, sameName } from "../household/transactions.ts";
 import { joinPurchases, MADE } from "../household/purchases.ts";
+import { ruleFinder } from "../household/rules.ts";
 import { readFile, type BankFile, type BankLine } from "./files.ts";
 
 interface Booking extends Row {
@@ -311,6 +312,8 @@ export function bankFileRoutes(): Route[] {
         return db.atomic(() => {
           const name = String(db.row("accounts", book, account)?.name ?? "");
           const difference = balance ? balance.file - balance.book : null;
+          const findRule = ruleFinder(db, book);
+          let sorted = 0;
           let purchases = 0;
           change("files.add", name, (edit) => {
             const added = new Set<string>();
@@ -331,15 +334,21 @@ export function bankFileRoutes(): Route[] {
               const id = newId();
               added.add(id);
               const { ref: _, ...line } = p.line;
+              const hit = findRule({ ...line, account_id: account });
               const due = matchPlan(db, plans, { ...line, account_id: account });
               edit.put("transactions", {
                 ...{ id, ...fresh, ...line, kind: "normal", source_id: p.source_id },
+                ...(!due?.category_id && hit ? { rule_id: hit.rule } : {}),
                 ...(due ? { plan_id: due.plan_id, plan_date: due.plan_date } : {}),
               });
               if (due?.category_id)
                 putParts(db, edit, { id, amount: line.amount }, [
                   { category_id: due.category_id, mode: "rest" },
                 ]);
+              else if (hit) {
+                putParts(db, edit, { id, amount: line.amount }, hit.parts);
+                sorted++;
+              }
             }
             purchases = joinPurchases(db, book, edit, { fresh: added, by: caller.name, today });
             if (body.opening && balance && difference) {
@@ -363,6 +372,8 @@ export function bankFileRoutes(): Route[] {
           return {
             ...{ added: count("add"), joined: count("join"), left: count("leave") },
             purchases,
+            /** Got their categories from a rule. */
+            sorted,
             difference: body.opening ? 0 : difference,
           };
         });

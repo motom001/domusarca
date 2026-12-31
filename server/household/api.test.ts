@@ -338,6 +338,101 @@ describe("the API of the household books", () => {
     expect(plans).toMatchObject([{ amount: -1299, unit: "month", every: 1, seen: 4 }]);
   });
 
+  describe("rules", () => {
+    const b = () => `/books/${book}`;
+    const rule = (body: object) => good("POST", `${b()}/rules`, body);
+    const only = (category_id: string) => [{ category_id, mode: "rest" }];
+
+    it("sorts new bookings by the first rule that fits, also into parts", async () => {
+      const kiosk = await rule({
+        words: "Kiosk, Büdchen",
+        parts: [
+          { category_id: drinks, mode: "percent", share: 3000 },
+          { category_id: null, mode: "amount", amount: 100, note: "Deposit" },
+          { category_id: food, mode: "rest" },
+        ],
+      });
+      await rule({ words: "kiosk", parts: only(drinks) });
+      const one = await add({ payee: "KIOSK am Eck 0815", amount: -1000 });
+      expect(one.rule_id).toBe(kiosk.id);
+      expect(one.parts.map((p) => [p.category_id, p.amount])).toEqual([
+        [drinks, -300],
+        [null, -100],
+        [food, -600],
+      ]);
+      expect((await add({ payee: "budchen", amount: -1000 })).parts).toHaveLength(3);
+      // Less than the fixed part: the next rule decides.
+      expect((await add({ payee: "Kiosk", amount: -50 })).parts).toMatchObject([
+        { category_id: drinks, amount: -50 },
+      ]);
+      // A word begins where a word of the name begins.
+      expect((await add({ payee: "Superkiosk", amount: -500 })).parts).toEqual([]);
+      const chosen = await add({ payee: "Kiosk", amount: -500, parts: only(food) });
+      expect([chosen.rule_id, chosen.parts.length]).toEqual([null, 1]);
+    });
+
+    it("keeps to account, direction and amount, and forgets the rule when somebody chooses", async () => {
+      const r = await rule({
+        ...{ words: "Market", account_id: giro, direction: "out", least: 500, most: 2000 },
+        parts: only(food),
+      });
+      expect((await add({ payee: "Market", amount: 1000 })).parts).toEqual([]);
+      expect((await add({ payee: "Market", amount: -2001 })).parts).toEqual([]);
+      expect((await add({ payee: "Market", amount: -1000, account_id: savings })).parts).toEqual(
+        [],
+      );
+      const fits = await add({ payee: "Market", amount: -2000 });
+      expect(fits.rule_id).toBe(r.id);
+      const path = `${b()}/transactions/${fits.id}`;
+      expect((await good<Transaction>("PATCH", path, { note: "x" })).rule_id).toBe(r.id);
+      expect((await good<Transaction>("PATCH", path, { parts: only(drinks) })).rule_id).toBeNull();
+    });
+
+    it("shows what it fits, sorts what is open, and can be undone", async () => {
+      await add({ payee: "Bakery", amount: -300, parts: only(drinks) });
+      const open = await add({ payee: "Bakery", amount: -400, date: "2027-03-11" });
+      const r = await rule({ words: "bakery", parts: only(food) });
+      expect(
+        await good("POST", `${b()}/rules/preview`, { words: "bakery", id: r.id }),
+      ).toMatchObject({
+        fits: 2,
+        open: 1,
+        examples: [{ amount: -400 }, { amount: -300 }],
+      });
+      expect(await good("POST", `${b()}/rules/apply`, { rule: r.id })).toEqual({ changed: 1 });
+      const path = `${b()}/transactions/${open.id}`;
+      expect((await good<Transaction>("GET", path)).parts).toMatchObject([{ category_id: food }]);
+      const { changes } = await good<{ changes: { id: string }[] }>("GET", `${b()}/changes`);
+      await good("POST", `${b()}/changes/${changes[0]?.id}/undo`);
+      expect((await good<Transaction>("GET", path)).parts).toEqual([]);
+    });
+
+    it("refuses parts that cannot add up, keeps the order, and follows merged categories", async () => {
+      for (const parts of [
+        [],
+        [{ category_id: food, mode: "percent", share: 5000 }],
+        [{ category_id: food, mode: "amount", amount: 100 }],
+        [{ category_id: null, mode: "rest" }],
+      ])
+        expect((await ask("POST", `${b()}/rules`, { words: "x", parts })).status).toBe(422);
+      expect((await ask("POST", `${b()}/rules`, { words: " , ", parts: only(food) })).status).toBe(
+        422,
+      );
+      const one = await rule({ words: "one", parts: only(food) });
+      const two = await rule({ words: "two", parts: only(drinks) });
+      const words = async () =>
+        (await good<{ rules: { words: string }[] }>("GET", b())).rules.map((r) => r.words);
+      expect(await words()).toEqual(["one", "two"]);
+      await good("POST", `${b()}/rules/order`, { rules: [{ id: two.id }, { id: one.id }] });
+      expect(await words()).toEqual(["two", "one"]);
+      expect((await ask("DELETE", `${b()}/categories/${food}`)).status).toBe(409);
+      await good("POST", `${b()}/categories/${food}/merge`, { into: drinks });
+      expect((await add({ payee: "One", amount: -100 })).parts).toMatchObject([
+        { category_id: drinks },
+      ]);
+    });
+  });
+
   it("does not remove what is in use, and merges categories", async () => {
     const t = await add({ amount: -1000, parts: [{ category_id: food, mode: "rest" }] });
     expect((await ask("DELETE", `/books/${book}/categories/${food}`)).status).toBe(409);

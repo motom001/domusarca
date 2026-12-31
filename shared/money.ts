@@ -32,9 +32,9 @@ export type PartMode = "amount" | "percent" | "rest";
 export interface PartInput {
   readonly mode: PartMode;
   /** Cents, for `amount`. */
-  readonly amount?: number | null;
+  readonly amount?: number | null | undefined;
   /** Hundredths of a percent (30 % is 3000), for `percent`. */
-  readonly share?: number | null;
+  readonly share?: number | null | undefined;
 }
 
 /**

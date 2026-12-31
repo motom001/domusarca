@@ -9,7 +9,7 @@ type Bare = Omit<Transaction, "parts" | "purchase" | "debit">;
 
 const PART_COLUMNS = "id, category_id, amount, mode, share, note";
 const COLUMNS =
-  "id, account_id, date, amount, payee, note, kind, state, source, transfer_id, plan_id, plan_date, created_by, covers_id";
+  "id, account_id, date, amount, payee, note, kind, state, source, transfer_id, plan_id, plan_date, created_by, covers_id, rule_id";
 
 export interface PartGiven {
   readonly category_id: string | null;

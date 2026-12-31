@@ -167,6 +167,18 @@ describe("reading files of the bank into an account", () => {
     expect(late).toMatchObject({ status: 409, body: { error: "file-changed" } });
   });
 
+  it("gives new bookings their categories by the rules", async () => {
+    await good("POST", "/rules", {
+      words: "kiosk",
+      parts: [{ category_id: drinks, mode: "rest" }],
+    });
+    expect(await take(file(MARKET, KIOSK))).toMatchObject({ added: 2, sorted: 1 });
+    expect((await bookings()).map((b) => b.parts.map((p) => p.category_id))).toEqual([
+      [drinks],
+      [],
+    ]);
+  });
+
   describe("purchases through a payment service", () => {
     const PAY = "Datum;Uhrzeit;Beschreibung;Währung;Brutto;Entgelt;Netto;Guthaben;Name;Status";
     const SHOP =

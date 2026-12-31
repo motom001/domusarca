@@ -1,4 +1,5 @@
 /** Talks to `/api/v1`, the same API that scripts use. */
+import type { Rule } from "../../shared/rules.ts";
 import type { Book, Category, Group, MoneyAccount, Plan, Role } from "../../shared/model.ts";
 
 export interface BookDetail {
@@ -8,6 +9,7 @@ export interface BookDetail {
   readonly groups: readonly Group[];
   readonly categories: readonly Category[];
   readonly plans: readonly Plan[];
+  readonly rules: readonly Rule[];
   readonly members: readonly {
     readonly id: string;
     readonly person_id: string;
