@@ -140,6 +140,25 @@ describe("the household book", () => {
     expect(within(card).getByText(/Tickets/)).toBeTruthy();
   });
 
+  it("enters a booking on a phone with an amount and one tap", async () => {
+    onPhone();
+    open("/book/bookings/new");
+    fireEvent.change(await screen.findByLabelText("Amount"), { target: { value: "12,50" } });
+    const often = await screen.findByRole("group", { name: "Used often" });
+    fireEvent.click(within(often).getByRole("button", { name: "Market on the corner" }));
+    expect(screen.queryByLabelText("Note")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /, today\. More$/ }));
+    expect(screen.getByLabelText("Note")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Enter booking" }));
+    await screen.findByText("Booking added");
+    const { data } = await ask<{ transactions: Transaction[] }>(
+      "GET",
+      `/books/${book}/transactions?q=12.50`,
+    );
+    expect(data.transactions[0]).toMatchObject({ payee: "Market on the corner", amount: -1250 });
+    expect(data.transactions[0]?.parts[0]?.category_id).toBeTruthy();
+  });
+
   it("makes a rule from a booking and shows what it fits", async () => {
     const { data } = await ask<{ transactions: Transaction[] }>(
       "GET",
