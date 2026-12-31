@@ -1,6 +1,6 @@
 {
   "name": "domusarca",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "description": "A household budget app that runs at home",
   "license": "Apache-2.0",
