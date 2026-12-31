@@ -15,7 +15,13 @@ import { WORK, workHref, workPlace, type View } from "../../shared/work.ts";
 import { ask, type BookDetail, type Done } from "./client.ts";
 import { errorText, HouseholdProvider, useHousehold } from "./household.tsx";
 import { BookIcon } from "./icons.tsx";
+import { OutlookPage } from "./Outlook.tsx";
 import { OverviewPage } from "./Overview.tsx";
+import { PlanList, PlanPage } from "./Plans.tsx";
+import { PotList, PotPage } from "./Pots.tsx";
+import { SettingsList, SettingsPage } from "./Settings.tsx";
+import { WayList, WayPage } from "./Ways.tsx";
+import { AccountList, AccountPage } from "./Wealth.tsx";
 import { BookingList, BookingPage } from "./Bookings.tsx";
 import { ImportPage } from "./Import.tsx";
 import { keepBook, recallBook } from "./search.ts";
@@ -23,8 +29,9 @@ import { StartPage } from "./Start.tsx";
 
 /** The views that are there, in the order of the side bar. */
 const GROUPS: readonly { title?: string; views: readonly View[] }[] = [
-  { views: ["overview", "bookings"] },
-  { title: "book.views.more", views: ["import"] },
+  { views: ["overview", "bookings", "pots"] },
+  { title: "book.views.ahead", views: ["plans", "outlook", "ways"] },
+  { title: "book.views.more", views: ["wealth", "import", "settings"] },
 ];
 
 export function BookPage({
@@ -207,7 +214,9 @@ function Views({
       name={t(list === undefined ? "app.work" : `book.view.${view}`)}
       texts={texts}
       place={list === undefined ? "work" : view}
-      {...(list === undefined ? {} : { usualColumns: () => ({ middle: 460 }) })}
+      {...(list === undefined
+        ? {}
+        : { usualColumns: () => ({ middle: view === "settings" || view === "ways" ? 320 : 460 }) })}
       page={narrow && view === "overview" ? null : page}
       person={person}
       storagePrefix={STORAGE_PREFIX}
@@ -222,6 +231,18 @@ const contentOf = (
   switch (view) {
     case "bookings":
       return { list: <BookingList current={entry} />, page: <BookingPage entry={entry} /> };
+    case "pots":
+      return { list: <PotList current={entry} />, page: <PotPage entry={entry} /> };
+    case "plans":
+      return { list: <PlanList current={entry} />, page: <PlanPage entry={entry} /> };
+    case "outlook":
+      return { page: <OutlookPage entry={entry} /> };
+    case "ways":
+      return { list: <WayList current={entry} />, page: <WayPage entry={entry} /> };
+    case "wealth":
+      return { list: <AccountList current={entry} />, page: <AccountPage entry={entry} /> };
+    case "settings":
+      return { list: <SettingsList current={entry} />, page: <SettingsPage entry={entry} /> };
     case "import":
       return { page: <ImportPage /> };
     default:

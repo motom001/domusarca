@@ -3,7 +3,7 @@ import { createTexts, type Router } from "@basis-app/workbench";
 import { createLog } from "@basis-app/workbench/server";
 import { createHouseholdApi, routes } from "../../server/household/api.ts";
 import { HouseholdDb } from "../../server/household/db.ts";
-import type { Transaction } from "../../shared/model.ts";
+import type { MoneyAccount, Plan, Transaction } from "../../shared/model.ts";
 import { TEXTS } from "../../shared/texts.ts";
 import { ask } from "./client.ts";
 import { BookPage } from "./Page.tsx";
@@ -142,4 +142,71 @@ describe("the household book", () => {
       ...[["", 10_000, "opening", "booked"]],
     ]);
   });
+
+  it("plans a payment and counts it in every month", async () => {
+    open("/book/plans/new");
+    fireEvent.change(await screen.findByLabelText(/^Name/u), { target: { value: "Club" } });
+    fireEvent.change(screen.getByLabelText("Amount"), { target: { value: "30" } });
+    fireEvent.change(screen.getByLabelText("How often"), { target: { value: "month:3" } });
+    fireEvent.click(screen.getByRole("button", { name: /planned payment$/iu }));
+    expect(await screen.findByText("Payment planned")).toBeTruthy();
+    const { data } = await ask<{ plans: Plan[] }>("GET", `/books/${book}`);
+    expect(data.plans.find((p) => p.name === "Club")).toMatchObject({
+      ...{ amount: -3000, unit: "month", every: 3, per_month: -1000, kind: "fixed" },
+    });
+  });
+
+  it("shows the coming months and what is behind one of them", async () => {
+    open("/book/outlook/2027-05");
+    const month = await screen.findByRole("region", { name: "May 2027" });
+    expect(within(month).getByText("At the end of the month")).toBeTruthy();
+    expect(within(month).queryByText("Show the bookings of the month")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Everyday" }));
+    expect(screen.getByRole("rowheader", { name: "Groceries" })).toBeTruthy();
+  });
+
+  it("answers a comparison anew while typing", async () => {
+    open("/book/ways/new");
+    fireEvent.change(await screen.findByLabelText("Months to compare"), {
+      target: { value: "10" },
+    });
+    const [first, second] = screen.getAllByLabelText("Cost 1: Amount");
+    fireEvent.change(first as HTMLElement, { target: { value: "20" } });
+    fireEvent.change(second as HTMLElement, { target: { value: "50" } });
+    expect(screen.getByText("“Way 1” costs €300 less than “Way 2”.")).toBeTruthy();
+  });
+
+  it("puts the balance of an account right", async () => {
+    const { data } = await ask<{ accounts: MoneyAccount[] }>("GET", `/books/${book}`);
+    const cash = data.accounts.find((a) => a.kind === "cash") as MoneyAccount;
+    open(`/book/wealth/${cash.id}`);
+    fireEvent.change(await screen.findByLabelText("Really there"), { target: { value: "12.5" } });
+    fireEvent.click(screen.getByRole("button", { name: "Put right" }));
+    await vi.waitFor(async () => {
+      const after = await ask<{ accounts: MoneyAccount[] }>("GET", `/books/${book}`);
+      expect(after.data.accounts.find((a) => a.id === cash.id)?.balance).toBe(1250);
+    });
+  });
+
+  it("takes a change back from the history", async () => {
+    open("/book/settings/category-new");
+    fireEvent.change(await screen.findByLabelText("Name"), { target: { value: "Garden" } });
+    fireEvent.click(screen.getByRole("button", { name: /category$/iu }));
+    await vi.waitFor(() => expect(go).toHaveBeenCalledWith("/book/settings/categories"));
+    cleanup();
+    open("/book/settings/history");
+    const history = await screen.findByRole("region", { name: "What was changed" });
+    fireEvent.click(within(history).getByRole("button", { name: "Undo" }));
+    expect(await within(history).findByText("taken back")).toBeTruthy();
+  });
+
+  it.each(["pots", "plans", "ways", "wealth", "settings", "outlook"])(
+    "opens %s with every text in place",
+    async (view) => {
+      open(`/book/${view}`);
+      await screen.findAllByRole("heading", { level: 1 });
+      await vi.waitFor(() => expect(screen.queryByText("Loading …")).toBeNull());
+      expect(document.body.textContent).not.toMatch(/book\.[a-z]/u);
+    },
+  );
 });

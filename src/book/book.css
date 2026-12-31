@@ -371,3 +371,431 @@
     justify-self: end;
   }
 }
+
+.book-page--wide {
+  max-width: none;
+}
+
+.book-rows__name small {
+  display: block;
+}
+
+.book-inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+}
+
+.book-inline > .app-field {
+  flex: 0 1 14rem;
+}
+
+.book-inline > .ba-button {
+  min-height: 38px;
+}
+
+.book-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 16px;
+}
+
+.book-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 16px;
+  margin-top: 8px;
+}
+
+.book-form .book-choices fieldset {
+  gap: 6px;
+  align-content: start;
+  margin: 0;
+}
+
+.book-choices legend {
+  padding: 0 0 6px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.book-meter {
+  display: block;
+  height: 6px;
+  margin-top: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--ba-line);
+}
+
+.book-meter > span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--book-in);
+}
+
+/* Charts. */
+.book-chart {
+  margin: 0;
+}
+
+.book-chart__top {
+  min-height: 1.5rem;
+  margin-bottom: 8px;
+  color: var(--ba-muted);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.book-chart__top strong {
+  color: var(--ba-ink);
+}
+
+.book-chart__plot {
+  position: relative;
+  margin-left: 3.5rem;
+}
+
+.book-chart--bare .book-chart__plot {
+  margin-left: 0;
+}
+
+/* Within a table the scale stands on its lines, there is no room beside them. */
+.book-chart--bare .book-chart__axis {
+  top: -1.0625rem;
+  bottom: 0.0625rem;
+  left: 8px;
+  z-index: var(--ba-layer-inner);
+  text-align: left;
+  pointer-events: none;
+}
+
+.book-chart__plot svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  touch-action: pan-y;
+}
+
+.book-chart__plot path,
+.book-chart__plot line {
+  vector-effect: non-scaling-stroke;
+}
+
+.book-chart__axis {
+  position: absolute;
+  top: -0.5rem;
+  bottom: -0.5rem;
+  left: -3.5rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 3rem;
+  color: var(--ba-muted);
+  font-size: 0.75rem;
+  font-weight: 400;
+  line-height: 1rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.book-chart__grid {
+  stroke: var(--ba-line);
+}
+
+.book-chart__zero {
+  stroke: var(--ba-line-strong);
+}
+
+.book-chart__at {
+  stroke: var(--ba-muted);
+}
+
+.book-chart__line path {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.book-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ba-muted);
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.book-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.book-legend__key {
+  flex: none;
+  display: inline-block;
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  color: var(--ba-muted);
+}
+
+/* The coming months: pictures and figures share their columns. */
+.book-table {
+  overflow-x: auto;
+  border: 1px solid var(--ba-line);
+  border-radius: var(--ba-radius);
+  background: var(--ba-surface);
+}
+
+.book-table table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 0.875rem;
+}
+
+.book-table__names {
+  width: 14rem;
+}
+
+.book-table th,
+.book-table td {
+  padding: 7px 8px;
+  border-top: 1px solid var(--ba-line);
+  text-align: right;
+}
+
+.book-table th[scope="row"],
+.book-table__months th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: var(--ba-layer-inner);
+  padding-left: 16px;
+  background: var(--ba-surface);
+  font-weight: 400;
+  text-align: left;
+}
+
+.book-table__charts th,
+.book-table__charts td {
+  border-top: 0;
+  vertical-align: bottom;
+}
+
+.book-table__charts th[scope="row"] {
+  color: var(--ba-muted);
+  font-size: 0.8125rem;
+  vertical-align: top;
+}
+
+.book-table__charts td[colspan] {
+  padding: 12px 0;
+}
+
+.book-table__charts .book-chart__top {
+  padding-left: 8px;
+  text-align: left;
+}
+
+.book-table__total th[scope="row"],
+.book-table__total td {
+  font-weight: 700;
+}
+
+.book-table .ba-disclosure {
+  min-height: 0;
+  padding: 0;
+  font-size: inherit;
+}
+
+.book-table th.book-table__nested {
+  padding-left: 38px;
+  color: var(--ba-muted);
+}
+
+.book-table [data-current] {
+  background: var(--ba-accent-soft);
+}
+
+.book-table__months a {
+  color: var(--ba-accent);
+}
+
+.book-table__months [aria-current] a {
+  font-weight: 800;
+}
+
+.book-table td a {
+  color: var(--ba-ink);
+  text-decoration: none;
+}
+
+.book-table td a:hover {
+  text-decoration: underline;
+}
+
+.book-table td .book-planned {
+  color: var(--ba-muted);
+}
+
+.book-table td .book-below {
+  color: var(--ba-warn);
+}
+
+.book-bars {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2px;
+  height: 90px;
+}
+
+.book-bar {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 2px;
+  width: 16px;
+  height: 100%;
+}
+
+.book-bar--income {
+  color: var(--book-in);
+}
+
+.book-bar--expense {
+  color: var(--book-out);
+}
+
+.book-bar > span:first-child {
+  border-radius: 4px 4px 0 0;
+}
+
+.book-bar--booked {
+  background: currentcolor;
+}
+
+.book-bar--planned {
+  border: 1px solid currentcolor;
+  background: repeating-linear-gradient(135deg, currentcolor 0 2px, transparent 2px 4px);
+}
+
+.book-bar--living {
+  border: 1px solid currentcolor;
+  background: repeating-linear-gradient(135deg, currentcolor 0 1px, transparent 1px 6px);
+}
+
+/* Comparing ways. */
+.book-answer {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.book-page .ba-card p {
+  margin: 0;
+}
+
+.book-totals {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.book-totals li {
+  display: grid;
+  grid-template-columns: minmax(7rem, 14rem) minmax(0, 1fr) 6rem auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.book-totals__bar > span {
+  display: block;
+  height: 14px;
+  border-radius: 0 4px 4px 0;
+}
+
+.book-option {
+  display: flex;
+  align-items: end;
+  gap: 10px;
+}
+
+.book-option .book-legend__key {
+  margin-bottom: 13px;
+}
+
+.book-option .app-field {
+  flex: 1;
+}
+
+.book-option .ba-button {
+  min-height: 38px;
+}
+
+.book-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.book-line > input:first-child {
+  grid-column: 1 / -1;
+}
+
+.book-line :is(input, select) {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 38px;
+  padding: 7px 10px;
+  border: 1px solid var(--ba-input-border);
+  border-radius: var(--ba-radius);
+  background: var(--ba-surface);
+  color: var(--ba-ink);
+  font: inherit;
+}
+
+@media (max-width: 767px) {
+  .book-rows > li:has(.book-inline) {
+    flex-wrap: wrap;
+  }
+
+  .book-rows > li:has(.book-inline) > .book-rows__name {
+    flex-basis: 100%;
+  }
+
+  .book-table__names {
+    width: 9rem;
+  }
+
+  .book-table th[scope="row"] {
+    padding-left: 10px;
+    overflow-wrap: anywhere;
+  }
+
+  .book-totals li {
+    grid-template-columns: 1fr auto;
+  }
+
+  .book-totals__bar {
+    grid-column: 1 / -1;
+    order: 1;
+  }
+
+  .book-rows__after {
+    display: none;
+  }
+}
