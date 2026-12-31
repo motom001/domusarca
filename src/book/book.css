@@ -853,6 +853,47 @@
   min-height: 24px;
 }
 
+/* Selecting several bookings: what to do with them stays in sight. */
+.book-picked {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: grid;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 12px;
+  border: 1px solid var(--ba-line);
+  border-radius: var(--ba-radius);
+  background: var(--ba-surface);
+}
+
+.book-picked .book-found {
+  margin: 0;
+}
+
+.book-pick label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 4px 6px;
+}
+
+.book-pick label > span:first-of-type {
+  flex: 1;
+  min-width: 0;
+}
+
+.book-pick small {
+  display: block;
+}
+
+.book-pick input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+
 /* Room for a finger: every field, choice and row is at least 44 px high. */
 @media (pointer: coarse) {
   :is(.app-field, .book-filter, .book-split, .book-choice, .book-line) :is(input, select) {

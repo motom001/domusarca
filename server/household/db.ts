@@ -102,6 +102,13 @@ const MIGRATIONS = [
     position INTEGER NOT NULL DEFAULT 0);
   ALTER TABLE transactions ADD COLUMN rule_id TEXT;
   `,
+  // Money that comes back: how much is expected and from whom, and which payment a booking brings it for.
+  `
+  ALTER TABLE transactions ADD COLUMN owed INTEGER;
+  ALTER TABLE transactions ADD COLUMN owed_by TEXT NOT NULL DEFAULT '';
+  ALTER TABLE transactions ADD COLUMN refunds_id TEXT;
+  CREATE INDEX transactions_refunds ON transactions (refunds_id);
+  `,
 ];
 
 /** Tables whose rows people change; each has `id` and `book_id`. */

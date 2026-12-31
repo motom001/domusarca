@@ -41,6 +41,7 @@ interface Suggestions {
     readonly purchase: Transaction;
     readonly debit: Transaction | null;
   }[];
+  readonly refunds: readonly { readonly payment: Transaction; readonly booking: Transaction }[];
   readonly transfers: readonly { readonly out: Transaction; readonly in: Transaction }[];
 }
 
@@ -101,6 +102,7 @@ export function BookingList({ current }: { readonly current: string | undefined 
   const filter = useFilter();
   const [limit, setLimit] = useState(100);
   const [open, setOpen] = useState<readonly string[]>([]);
+  const [picked, setPicked] = useState<readonly string[] | null>(null);
   const set = (change: Filter) => {
     setLimit(100);
     router.go(bookingsHref({ ...filter, ...change }, current), true);
@@ -111,7 +113,8 @@ export function BookingList({ current }: { readonly current: string | undefined 
   const review = useReview();
   const filtered = Object.keys(filter).length > 0;
   const days = new Map<string, Transaction[]>();
-  for (const x of data?.transactions ?? []) days.set(x.date, [...(days.get(x.date) ?? []), x]);
+  const shown = data?.transactions ?? [];
+  for (const x of shown) days.set(x.date, [...(days.get(x.date) ?? []), x]);
   return (
     <>
       <ListHead
@@ -149,7 +152,7 @@ export function BookingList({ current }: { readonly current: string | undefined 
           }
         >
           <option value="">{t("book.all-categories")}</option>
-          {["uncategorised", "entered", "split"].map((o) => (
+          {["uncategorised", "entered", "split", "owed"].map((o) => (
             <option key={o} value={`only:${o}`}>
               {t(`book.only.${o}`)}
             </option>
@@ -168,6 +171,21 @@ export function BookingList({ current }: { readonly current: string | undefined 
         </select>
       </div>
       {error && <Notice tone="bad">{error}</Notice>}
+      {writes && shown.length > 1 && picked === null && (
+        <ButtonRow>
+          <Button small onClick={() => setPicked([])}>
+            {t("book.pick")}
+          </Button>
+        </ButtonRow>
+      )}
+      {picked !== null && (
+        <Picked
+          rows={shown.filter((x) => picked.includes(x.id))}
+          all={() => setPicked(shown.map((x) => x.id))}
+          count={shown.length}
+          end={() => setPicked(null)}
+        />
+      )}
       {data && filtered && (
         <div className="book-found">
           <span>
@@ -200,6 +218,29 @@ export function BookingList({ current }: { readonly current: string | undefined 
             {list.map((x) => {
               const split = x.parts.length > 1;
               const unfolded = open.includes(x.id);
+              if (picked !== null)
+                return (
+                  <li key={x.id} className="book-pick">
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={picked.includes(x.id)}
+                        onChange={(e) =>
+                          setPicked(
+                            e.target.checked
+                              ? [...picked, x.id]
+                              : picked.filter((id) => id !== x.id),
+                          )
+                        }
+                      />
+                      <span>
+                        {titleOf(household, x)}
+                        <small className="app-quiet">{subOf(household, x)}</small>
+                      </span>
+                      <span className="book-money">{f.signed(x.amount)}</span>
+                    </label>
+                  </li>
+                );
               return [
                 <ListEntry
                   key={x.id}
@@ -261,6 +302,84 @@ export function BookingList({ current }: { readonly current: string | undefined 
   );
 }
 
+/** What happens with the ticked bookings: one category for all, or away with them. */
+function Picked({
+  rows,
+  all,
+  count,
+  end,
+}: {
+  readonly rows: readonly Transaction[];
+  readonly all: () => void;
+  readonly count: number;
+  readonly end: () => void;
+}) {
+  const { t, f, send } = useHousehold();
+  const [category, setCategory] = useState<string | null>(null);
+  const [error, setError] = useState<string>();
+  const act = (path: string, items: unknown) => {
+    setError(undefined);
+    send("POST", path, { items }).then(end, (e: Error) => setError(e.message));
+  };
+  // Transfers and balances have no category.
+  const sortable = rows.filter((x) => x.kind === "normal");
+  const sum = rows.reduce((s, x) => s + x.amount, 0);
+  return (
+    <section className="book-picked" aria-label={t("book.pick.title")}>
+      <div className="book-found">
+        <span role="status">
+          {t("book.pick.count", { count: rows.length })}
+          {rows.length > 0 && ` · ${f.signed(sum)}`}
+        </span>
+        <span className="book-inline">
+          <Button small disabled={rows.length === count} onClick={all}>
+            {t("book.pick.all", { count })}
+          </Button>
+          <Button small onClick={end}>
+            {t("book.pick.end")}
+          </Button>
+        </span>
+      </div>
+      {rows.length > 0 && (
+        <>
+          <CategoryField
+            label={t("book.pick.category")}
+            value={category}
+            income={sum > 0}
+            onChange={setCategory}
+          />
+          {sortable.length < rows.length && <p className="app-quiet">{t("book.pick.transfers")}</p>}
+          <ButtonRow>
+            <Button
+              kind="primary"
+              disabled={category === null || sortable.length === 0}
+              onClick={() =>
+                act(
+                  "/transactions/categorise",
+                  sortable.map((x) => ({ id: x.id, category_id: category })),
+                )
+              }
+            >
+              {t("book.pick.go", { count: sortable.length })}
+            </Button>
+            <Button
+              onClick={() =>
+                act(
+                  "/transactions/remove",
+                  rows.map((x) => ({ id: x.id })),
+                )
+              }
+            >
+              {t("book.pick.remove", { count: rows.length })}
+            </Button>
+          </ButtonRow>
+        </>
+      )}
+      {error && <Notice tone="bad">{error}</Notice>}
+    </section>
+  );
+}
+
 /** The fields belong to the tab above them; a transfer that is there already has no tabs. */
 function UnderTabs({
   way,
@@ -284,7 +403,11 @@ function useReview() {
   return {
     suggestions: data,
     open,
-    count: (data?.transfers.length ?? 0) + (data?.purchases.length ?? 0) + (open?.count ?? 0),
+    count:
+      (data?.transfers.length ?? 0) +
+      (data?.purchases.length ?? 0) +
+      (data?.refunds.length ?? 0) +
+      (open?.count ?? 0),
   };
 }
 
@@ -349,6 +472,37 @@ function Review() {
                   <Button
                     small
                     onClick={act("/transactions/purchases", { purchases: [{ id: purchase.id }] })}
+                  >
+                    {t("book.review.join")}
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+      {suggestions.refunds.length > 0 && (
+        <Card label={t("book.review.refunds")}>
+          <SectionTitle>{t("book.review.refunds")}</SectionTitle>
+          <p className="app-quiet">{t("book.review.refunds.lead")}</p>
+          <ul className="book-rows">
+            {suggestions.refunds.map(({ payment, booking }) => (
+              <li key={booking.id}>
+                <span className="book-rows__day">{f.shortDay(booking.date)}</span>
+                <span className="book-rows__name">
+                  <a href={workHref("bookings", booking.id)}>{titleOf(household, booking)}</a>
+                  <span className="app-quiet">
+                    {" · "}
+                    {t("book.refund.for", {
+                      ...{ name: titleOf(household, payment), day: f.shortDay(payment.date) },
+                    })}
+                  </span>
+                </span>
+                <span className="book-money">{f.signed(booking.amount)}</span>
+                {writes && (
+                  <Button
+                    small
+                    onClick={act(`/transactions/${payment.id}/refunds`, { booking: booking.id })}
                   >
                     {t("book.review.join")}
                   </Button>
@@ -453,9 +607,15 @@ interface BookingDraft {
   readonly note: string;
   readonly booked: boolean;
   readonly category_id: string | null;
+  /** Something of it comes back: how much, and from whom. */
+  readonly back: boolean;
+  readonly owed: string;
+  readonly owed_by: string;
   /** Empty for a booking in one piece. */
   readonly parts: readonly PartDraft[];
 }
+
+const owedOf = (d: BookingDraft) => Math.abs(cents(d.owed) ?? 0);
 
 type Split = Pick<BookingDraft, "amount" | "way" | "parts">;
 
@@ -487,6 +647,7 @@ function BookingForm({ booking }: { readonly booking?: Transaction }) {
       return {
         ...{ way: "out", amount: "", payee: "", date: today, note: "", booked: false },
         ...{ account_id: first?.id ?? "", to_account_id: "", category_id: null, parts: [] },
+        ...{ back: false, owed: "", owed_by: "" },
       };
     const { parts } = booking;
     return {
@@ -498,6 +659,9 @@ function BookingForm({ booking }: { readonly booking?: Transaction }) {
       to_account_id: "",
       note: booking.note,
       booked: booking.state === "booked",
+      back: booking.owed !== null,
+      owed: booking.owed === null ? "" : f.plain(booking.owed),
+      owed_by: booking.owed_by,
       category_id: parts.length === 1 ? (parts[0]?.category_id ?? null) : null,
       parts:
         parts.length > 1
@@ -543,6 +707,11 @@ function BookingForm({ booking }: { readonly booking?: Transaction }) {
       // Cash needs no bank to confirm it.
       state: d.booked || account(d.account_id)?.kind === "cash" ? "booked" : "entered",
       ...(fixed || d.way === "transfer" ? {} : { parts }),
+      ...(fixed || d.way === "transfer"
+        ? {}
+        : d.back && d.way === "out"
+          ? { owed: owedOf(d), owed_by: d.owed_by }
+          : { owed: null, owed_by: "" }),
       ...(!booking && d.way === "transfer" ? { to_account_id: d.to_account_id } : {}),
     };
   };
@@ -555,7 +724,7 @@ function BookingForm({ booking }: { readonly booking?: Transaction }) {
       />
       {booking?.debit && <DebitNote id={booking.id} debit={booking.debit} />}
       {booking?.plan_id && <PlanLink booking={booking} />}
-      {booking && <RuleLink booking={booking} />}
+      {booking && <RefundNote booking={booking} />}
       <EditForm<BookingDraft>
         saved={saved}
         id={booking?.id}
@@ -567,6 +736,7 @@ function BookingForm({ booking }: { readonly booking?: Transaction }) {
         removeLabel={t("book.booking.remove")}
         invalid={(d) =>
           cents(d.amount) === null ||
+          (d.back && d.way === "out" && !(owedOf(d) > 0 && owedOf(d) <= (cents(d.amount) ?? 0))) ||
           !d.date ||
           (d.parts.length > 0 && typeof split(d) === "string") ||
           (!booking && d.way === "transfer" && !d.to_account_id)
@@ -688,6 +858,41 @@ function BookingForm({ booking }: { readonly booking?: Transaction }) {
                     onChange={(e) => set({ note: e.target.value })}
                   />
                 </Field>
+                {!fixed && d.way === "out" && (
+                  <>
+                    <label className="book-check">
+                      <input
+                        type="checkbox"
+                        checked={d.back}
+                        onChange={(e) =>
+                          set({
+                            back: e.target.checked,
+                            ...(e.target.checked && d.owed === "" ? { owed: d.amount } : {}),
+                          })
+                        }
+                      />
+                      <span>
+                        {t("book.owed")}
+                        <small className="app-quiet">{t("book.owed.hint")}</small>
+                      </span>
+                    </label>
+                    {d.back && (
+                      <div className="book-pair">
+                        <Field label={t("book.owed.amount")}>
+                          <MoneyInput value={d.owed} onChange={(owed) => set({ owed })} />
+                        </Field>
+                        <Field label={t("book.owed.by")}>
+                          <input
+                            value={d.owed_by}
+                            maxLength={80}
+                            autoComplete="off"
+                            onChange={(e) => set({ owed_by: e.target.value })}
+                          />
+                        </Field>
+                      </div>
+                    )}
+                  </>
+                )}
                 {account(d.account_id)?.kind !== "cash" && !fixed && (
                   <label className="book-check">
                     <input
@@ -706,6 +911,7 @@ function BookingForm({ booking }: { readonly booking?: Transaction }) {
           );
         }}
       </EditForm>
+      {booking && <RuleLink booking={booking} />}
       {booking && (
         <p className="book-foot">
           {t(`book.source.${booking.source}`)}
@@ -747,6 +953,93 @@ function DebitNote({
           </Button>
         </ButtonRow>
       )}
+    </>
+  );
+}
+
+/** What came back for a payment, or which payment a booking belongs to, with the way to join and part them. */
+function RefundNote({ booking: b }: { readonly booking: Transaction }) {
+  const household = useHousehold();
+  const { t, f, send, writes } = household;
+  const incoming = b.kind === "normal" && b.amount > 0;
+  const { data } = useRead<Found>(
+    incoming && !b.refunds_id ? "/transactions?only=owed&limit=200" : null,
+  );
+  const { data: paid } = useRead<Transaction>(
+    b.refunds_id ? `/transactions/${b.refunds_id}` : null,
+  );
+  const [chosen, setChosen] = useState("");
+  const [error, setError] = useState<string>();
+  const act = (method: "POST" | "PATCH" | "DELETE", path: string, body?: unknown) => () => {
+    setError(undefined);
+    send(method, `/transactions/${path}`, body).catch((e: Error) => setError(e.message));
+  };
+  const say = (x: Transaction) => ({ name: titleOf(household, x), day: f.shortDay(x.date) });
+  const bad = error && <Notice tone="bad">{error}</Notice>;
+  if (b.refunds_id && paid)
+    return (
+      <>
+        <Notice>
+          {t("book.refund.is")}{" "}
+          <a href={workHref("bookings", paid.id)}>{t("book.refund.for", say(paid))}</a>
+        </Notice>
+        {writes && (
+          <ButtonRow>
+            <Button small onClick={act("DELETE", `${b.id}/refund`)}>
+              {t("book.paid.part")}
+            </Button>
+          </ButtonRow>
+        )}
+        {bad}
+      </>
+    );
+  if (incoming && !b.refunds_id && writes && data && data.count > 0)
+    return (
+      <div className="book-inline">
+        <Field label={t("book.refund.belongs")}>
+          <select value={chosen} onChange={(e) => setChosen(e.target.value)}>
+            <option value="">{t("book.refund.none")}</option>
+            {data.transactions.map((x) => (
+              <option key={x.id} value={x.id}>
+                {`${titleOf(household, x)}, ${f.shortDay(x.date)}, ${f.money(x.owed ?? 0)}`}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Button disabled={!chosen} onClick={act("POST", `${chosen}/refunds`, { booking: b.id })}>
+          {t("book.review.join")}
+        </Button>
+        {bad}
+      </div>
+    );
+  if (b.owed === null) return null;
+  const received = b.refunds.reduce((s, r) => s + r.amount, 0);
+  const left = b.owed - received;
+  return (
+    <>
+      <Notice tone={left > 0 ? "info" : "good"}>
+        {left > 0
+          ? t(b.owed_by ? "book.refund.open.from" : "book.refund.open", {
+              ...{ amount: f.money(left), from: b.owed_by },
+            })
+          : t("book.refund.done", { amount: f.money(received) })}
+        {b.refunds.map((r) => (
+          <span key={r.id}>
+            {" "}
+            <a href={workHref("bookings", r.id)}>
+              {t("book.refund.got", { amount: f.money(r.amount), day: f.shortDay(r.date) })}
+            </a>
+          </span>
+        ))}
+      </Notice>
+      {left > 0 && writes && (
+        <ButtonRow>
+          <Button small onClick={act("PATCH", b.id, { owed: received || null })}>
+            {t("book.refund.off")}
+          </Button>
+        </ButtonRow>
+      )}
+      {bad}
     </>
   );
 }

@@ -114,6 +114,32 @@ describe("the household book", () => {
     expect(await screen.findByText("Purchase and debit joined")).toBeTruthy();
   });
 
+  it("sorts several bookings at once", async () => {
+    open("/book/bookings", "?q=Bistro");
+    fireEvent.click(await screen.findByRole("button", { name: "Select several" }));
+    const bar = within(screen.getByRole("region", { name: "Selected bookings" }));
+    fireEvent.click(screen.getAllByRole("checkbox")[0] as HTMLElement);
+    expect(bar.getByText(/^1 selected/)).toBeTruthy();
+    fireEvent.click(bar.getByRole("button", { name: /^All/ }));
+    fireEvent.click(bar.getByRole("button", { name: /^Remove \d+/ }));
+    expect(await screen.findByText("Bookings removed")).toBeTruthy();
+  });
+
+  it("notes what comes back from a payment", async () => {
+    open("/book/bookings/new");
+    fireEvent.change(await screen.findByLabelText("Amount"), { target: { value: "90" } });
+    fireEvent.change(screen.getByLabelText("Paid to"), { target: { value: "Tickets" } });
+    fireEvent.click(screen.getByLabelText(/I get some of it back/));
+    fireEvent.change(screen.getByLabelText("How much comes back"), { target: { value: "60" } });
+    fireEvent.change(screen.getByLabelText("From whom"), { target: { value: "Robin" } });
+    fireEvent.click(screen.getByRole("button", { name: "Enter booking" }));
+    await screen.findByText("Booking added");
+    cleanup();
+    open("/book");
+    const card = await screen.findByRole("region", { name: "Still to come back" });
+    expect(within(card).getByText(/Tickets/)).toBeTruthy();
+  });
+
   it("makes a rule from a booking and shows what it fits", async () => {
     const { data } = await ask<{ transactions: Transaction[] }>(
       "GET",

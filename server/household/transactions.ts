@@ -6,11 +6,11 @@ import { splitAmount, type PartMode } from "../../shared/money.ts";
 import { newId, type Edit, type HouseholdDb, type Row } from "./db.ts";
 import { Refused } from "./fields.ts";
 
-type Bare = Omit<Transaction, "parts" | "purchase" | "debit">;
+type Bare = Omit<Transaction, "parts" | "purchase" | "debit" | "refunds">;
 
 const PART_COLUMNS = "id, category_id, amount, mode, share, note";
 const COLUMNS =
-  "id, account_id, date, amount, payee, note, kind, state, source, transfer_id, plan_id, plan_date, created_by, covers_id, rule_id";
+  "id, account_id, date, amount, payee, note, kind, state, source, transfer_id, plan_id, plan_date, created_by, covers_id, rule_id, owed, owed_by, refunds_id";
 
 export interface PartGiven {
   readonly category_id: string | null;
@@ -30,7 +30,7 @@ export interface Filter {
   /** Words in payee, note or parts; an amount finds the amount. */
   readonly q?: string | undefined;
   readonly amount?: number | undefined;
-  readonly only?: "uncategorised" | "entered" | "split" | undefined;
+  readonly only?: "uncategorised" | "entered" | "split" | "owed" | undefined;
   readonly limit?: number | undefined;
   readonly offset?: number | undefined;
 }
@@ -68,8 +68,22 @@ export function withParts(db: HouseholdDb, rows: readonly Bare[]): Transaction[]
         )
     ).map((p) => [p.id, p]),
   );
+  const refunds = new Map<string, { id: string; date: string; amount: number }[]>();
+  if (rows.some((r) => r.owed !== null))
+    for (const { refunds_id, ...r } of db.all<{
+      id: string;
+      date: string;
+      amount: number;
+      refunds_id: string;
+    }>(
+      `SELECT id, date, amount, refunds_id FROM transactions
+       WHERE refunds_id IN (SELECT value FROM json_each(?)) ORDER BY date, id`,
+      ids,
+    ))
+      refunds.set(refunds_id, [...(refunds.get(refunds_id) ?? []), r]);
   return rows.map((r) => ({
     ...r,
+    refunds: refunds.get(r.id) ?? [],
     purchase: (r.covers_id && purchases.get(r.covers_id)) || null,
     debit: debits.get(r.id) ?? null,
     parts: parts.get(r.id) ?? [],
@@ -100,6 +114,8 @@ export function findTransactions(db: HouseholdDb, book: string, filter: Filter) 
     );
   if (filter.only === "uncategorised") and(UNCATEGORISED);
   if (filter.only === "entered") and("t.state = 'entered'");
+  if (filter.only === "owed")
+    and("t.owed > (SELECT COALESCE(SUM(amount), 0) FROM transactions r WHERE r.refunds_id = t.id)");
   if (filter.only === "split") and("(SELECT COUNT(*) FROM parts WHERE transaction_id = t.id) > 1");
   for (const word of (filter.q ?? "").split(/\s+/u).filter(Boolean).slice(0, 8)) {
     const like = `%${word.replace(/[\\%_]/gu, "\\$&")}%`;

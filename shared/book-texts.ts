@@ -154,6 +154,51 @@ const WORDS = {
     "Die Abbuchung dieses Einkaufs von {bank} kommt noch. Er ist schon eingerechnet und zählt nur einmal.",
   ],
   "book.paid.part": ["Part them", "Trennen"],
+  "book.pick": ["Select several", "Mehrere auswählen"],
+  "book.pick.title": ["Selected bookings", "Ausgewählte Buchungen"],
+  "book.pick.count_one": ["1 selected", "1 ausgewählt"],
+  "book.pick.count_other": ["{count} selected", "{count} ausgewählt"],
+  "book.pick.all": ["All {count}", "Alle {count}"],
+  "book.pick.end": ["Done", "Fertig"],
+  "book.pick.category": ["Category for all of them", "Kategorie für alle"],
+  "book.pick.transfers": [
+    "Transfers and opening balances have no category and stay as they are.",
+    "Umbuchungen und Anfangsbestände haben keine Kategorie und bleiben, wie sie sind.",
+  ],
+  "book.pick.go_one": ["Sort 1 booking", "1 Buchung zuordnen"],
+  "book.pick.go_other": ["Sort {count} bookings", "{count} Buchungen zuordnen"],
+  "book.pick.remove_one": ["Remove 1", "1 löschen"],
+  "book.pick.remove_other": ["Remove {count}", "{count} löschen"],
+  "book.only.owed": ["Money still to come back", "Geld kommt noch zurück"],
+  "book.owed": ["I get some of it back", "Davon bekomme ich etwas zurück"],
+  "book.owed.hint": [
+    "For somebody else, or sent back. In the end only your own share counts.",
+    "Ausgelegt oder zurückgeschickt. Am Ende zählt nur dein eigener Anteil.",
+  ],
+  "book.owed.amount": ["How much comes back", "So viel kommt zurück"],
+  "book.owed.by": ["From whom", "Von wem"],
+  "book.refund.card": ["Still to come back", "Das kommt noch zurück"],
+  "book.refund.sum": [
+    "{amount} in all. It is not counted as available.",
+    "Zusammen {amount}. Als verfügbar zählt es nicht.",
+  ],
+  "book.refund.open": ["{amount} still to come back.", "{amount} kommen noch zurück."],
+  "book.refund.open.from": [
+    "{amount} still to come back from {from}.",
+    "{amount} kommen noch zurück von {from}.",
+  ],
+  "book.refund.done": ["{amount} came back.", "{amount} sind zurückgekommen."],
+  "book.refund.got": ["{amount} on {day}", "{amount} am {day}"],
+  "book.refund.off": ["Nothing more comes back", "Mehr kommt nicht zurück"],
+  "book.refund.is": ["This money came back for:", "Dieses Geld kam zurück für:"],
+  "book.refund.for": ["{name}, {day}", "{name}, {day}"],
+  "book.refund.belongs": ["Money back for", "Geld zurück für"],
+  "book.refund.none": ["Nothing", "Nichts davon"],
+  "book.review.refunds": ["Money that came back", "Geld, das zurückkam"],
+  "book.review.refunds.lead": [
+    "Joined, it gets the category of the payment, so only your own share counts.",
+    "Verbunden bekommt es die Kategorie der Zahlung. So zählt nur dein eigener Anteil.",
+  ],
   "book.review.purchases": ["Purchase and debit", "Einkauf und Abbuchung"],
   "book.review.purchases.lead": [
     "Joined, each purchase shows and counts once.",
@@ -459,6 +504,14 @@ const WORDS = {
   "book.todo.purchases_other": [
     "{count} purchases to join with their debits",
     "{count} Einkäufe mit ihren Abbuchungen verbinden",
+  ],
+  "book.todo.refunds_one": [
+    "1 booking may be money that came back",
+    "1 Buchung könnte zurückgekommenes Geld sein",
+  ],
+  "book.todo.refunds_other": [
+    "{count} bookings may be money that came back",
+    "{count} Buchungen könnten zurückgekommenes Geld sein",
   ],
   "book.todo.transfers_one": [
     "1 likely transfer between your accounts",
@@ -936,6 +989,9 @@ const WORDS = {
   "book.done.transactions.add": ["Booking added", "Buchung eingetragen"],
   "book.done.transactions.change": ["Booking changed", "Buchung geändert"],
   "book.done.transactions.remove": ["Booking removed", "Buchung gelöscht"],
+  "book.done.transactions.remove-many": ["Bookings removed", "Buchungen gelöscht"],
+  "book.done.transactions.refund": ["Joined with the payment", "Mit der Zahlung verbunden"],
+  "book.done.transactions.part-refund": ["Parted from the payment", "Von der Zahlung getrennt"],
   "book.done.transactions.categorise": ["Categories set", "Kategorien zugeordnet"],
   "book.done.transactions.pair": ["Joined as a transfer", "Als Umbuchung verbunden"],
   "book.done.transactions.purchases": [
@@ -1034,6 +1090,14 @@ const WORDS = {
   "book.error.rule-parts": [
     "One part has to take the rest, or the percentages have to make 100.",
     "Ein Teil muss den Rest nehmen, oder die Prozente müssen 100 ergeben.",
+  ],
+  "book.error.owed": [
+    "Not more can come back than was paid.",
+    "Es kann nicht mehr zurückkommen, als bezahlt wurde.",
+  ],
+  "book.error.no-refund": [
+    "This booking brings no money back for that payment.",
+    "Diese Buchung bringt kein Geld für diese Zahlung zurück.",
   ],
   "book.error.no-pair": [
     "These two bookings do not fit together.",
