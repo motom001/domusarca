@@ -17,6 +17,7 @@ const WORDS = {
   "book.view.overview": ["Overview", "Überblick"],
   "book.view.bookings": ["Bookings", "Buchungen"],
   "book.view.pots": ["Pots", "Töpfe"],
+  "book.view.reports": ["Reports", "Auswertungen"],
   "book.view.outlook": ["Outlook", "Ausblick"],
   "book.view.plans": ["Planned payments", "Feste Zahlungen"],
   "book.view.ways": ["Compare ways", "Wege vergleichen"],
@@ -647,6 +648,36 @@ const WORDS = {
   "book.outlook.how.recent": [
     "Everyday costs are the average of the last three months, spread evenly over the days.",
     "Die Kosten im Alltag sind der Durchschnitt der letzten drei Monate, gleichmäßig auf die Tage verteilt.",
+  ],
+
+  "book.report.lead": [
+    "A year beside the year before. Choose a figure to see its bookings.",
+    "Ein Jahr neben dem Jahr davor. Wähle eine Zahl, um die Buchungen dazu zu sehen.",
+  ],
+  "book.report.year": ["Year", "Jahr"],
+  "book.report.running": [
+    "This year is still running, so the year before counts only up to {day}.",
+    "Dieses Jahr läuft noch, deshalb zählt das Vorjahr nur bis zum {day}.",
+  ],
+  "book.report.incomplete": [
+    "The book begins on {day}, so {year} is not complete.",
+    "Das Buch beginnt am {day}, deshalb ist {year} nicht vollständig.",
+  ],
+  "book.report.nothing": [
+    "The book begins on {day}, so there is nothing of {year} to compare with.",
+    "Das Buch beginnt am {day}, deshalb gibt es aus {year} nichts zum Vergleichen.",
+  ],
+  "book.report.table": ["{year} beside {before}", "{year} neben {before}"],
+  "book.report.change": ["Change", "Änderung"],
+  "book.report.percent": ["in percent", "in Prozent"],
+  "book.report.course": ["Added up through the year", "Im Lauf des Jahres zusammengekommen"],
+  "book.report.show": ["Show", "Zeigen"],
+  "book.report.all.expense": ["All expenses", "Alle Ausgaben"],
+  "book.report.all.income": ["All income", "Alle Einnahmen"],
+  "book.report.until": ["Up to the end of {month}", "Bis Ende {month}"],
+  "book.report.how": [
+    "All accounts count. Transfers, opening balances and corrections do not, because they are neither income nor expenses.",
+    "Alle Konten zählen mit. Umbuchungen, Anfangsbestände und Berichtigungen zählen nicht, denn sie sind weder Einnahme noch Ausgabe.",
   ],
 
   "book.compare": ["Comparison", "Vergleich"],

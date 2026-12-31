@@ -19,6 +19,7 @@ import { OutlookPage } from "./Outlook.tsx";
 import { OverviewPage } from "./Overview.tsx";
 import { PlanList, PlanPage } from "./Plans.tsx";
 import { PotList, PotPage } from "./Pots.tsx";
+import { ReportsPage } from "./Reports.tsx";
 import { SettingsList, SettingsPage } from "./Settings.tsx";
 import { WayList, WayPage } from "./Ways.tsx";
 import { AccountList, AccountPage } from "./Wealth.tsx";
@@ -29,7 +30,7 @@ import { StartPage } from "./Start.tsx";
 
 /** The views that are there, in the order of the side bar. */
 const GROUPS: readonly { title?: string; views: readonly View[] }[] = [
-  { views: ["overview", "bookings", "pots"] },
+  { views: ["overview", "bookings", "pots", "reports"] },
   { title: "book.views.ahead", views: ["plans", "outlook", "ways"] },
   { title: "book.views.more", views: ["wealth", "import", "settings"] },
 ];
@@ -243,6 +244,8 @@ const contentOf = (
       return { list: <AccountList current={entry} />, page: <AccountPage entry={entry} /> };
     case "settings":
       return { list: <SettingsList current={entry} />, page: <SettingsPage entry={entry} /> };
+    case "reports":
+      return { page: <ReportsPage /> };
     case "import":
       return { page: <ImportPage /> };
     default:

@@ -7,6 +7,7 @@ export const WORK = "/book";
 export const VIEWS = [
   "bookings",
   "pots",
+  "reports",
   "outlook",
   "plans",
   "ways",

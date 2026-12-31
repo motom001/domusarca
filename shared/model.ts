@@ -273,6 +273,34 @@ export interface Overview {
   readonly last: string | null;
 }
 
+export interface ReportFigure {
+  /** Up to the day both years are compared to. */
+  readonly sum: number;
+  /** January to December; of the running year up to today. */
+  readonly months: readonly number[];
+}
+
+export interface ReportYear {
+  readonly from: string;
+  readonly to: string;
+  readonly income: ReportFigure;
+  readonly expense: ReportFigure;
+  /** By category id, each without those below it. */
+  readonly categories: Readonly<Record<string, ReportFigure>>;
+  /** What has no category yet. */
+  readonly open: { readonly income: ReportFigure; readonly expense: ReportFigure };
+}
+
+/** A year beside the year before. */
+export interface Report {
+  readonly year: number;
+  readonly today: string;
+  /** Day of the oldest booking; null without any. */
+  readonly first: string | null;
+  readonly now: ReportYear;
+  readonly before: ReportYear;
+}
+
 export interface Change {
   readonly id: string;
   readonly at: string;

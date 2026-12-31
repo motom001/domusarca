@@ -9,6 +9,10 @@ export function formats(language: string) {
   const exact = make({});
   const signed = make({ signDisplay: "exceptZero" });
   const round = make({ maximumFractionDigits: 0, minimumFractionDigits: 0 });
+  const signedRound = make({ maximumFractionDigits: 0, signDisplay: "exceptZero" });
+  const change = new Intl.NumberFormat(language, {
+    ...{ style: "percent", maximumFractionDigits: 0, signDisplay: "exceptZero" },
+  });
   const plain = new Intl.NumberFormat(language, {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
@@ -30,6 +34,9 @@ export function formats(language: string) {
     signed: (cents: number) => minus(signed.format(cents / 100)),
     /** Whole euros, for tables and figures that are only planned. */
     round: (cents: number) => minus(round.format(Math.round(cents / 100) || 0)),
+    signedRound: (cents: number) => minus(signedRound.format(Math.round(cents / 100) || 0)),
+    /** A change as a share: 0.12 is "+12 %". */
+    change: (share: number) => minus(change.format(share)),
     /** For the axis of a chart. */
     short: (cents: number) => minus(short.format(cents / 100)),
     /** For a field: no currency, no groups. */
@@ -46,6 +53,7 @@ export function formats(language: string) {
     fullDay: date({ day: "numeric", month: "long", year: "numeric" }),
     shortDay: date({ day: "2-digit", month: "2-digit" }),
     month: date({ month: "long", year: "numeric" }),
+    monthName: date({ month: "long" }),
     shortMonth: date({ month: "short" }),
     monthYear: date({ month: "short", year: "2-digit" }),
   };
