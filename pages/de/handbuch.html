@@ -1,0 +1,961 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Handbuch · DomusArca</title>
+    <meta
+      name="description"
+      content="Handbuch zu DomusArca: Buchungen eintragen, Töpfe, feste Zahlungen, Ausblick, Bankdateien und mehr, Schritt für Schritt mit Bildern."
+    />
+    <meta name="theme-color" content="#0b4645" />
+    <link rel="canonical" href="https://motom001.github.io/domusarca/de/handbuch.html" />
+    <link rel="alternate" hreflang="en" href="https://motom001.github.io/domusarca/manual.html" />
+    <link
+      rel="alternate"
+      hreflang="de"
+      href="https://motom001.github.io/domusarca/de/handbuch.html"
+    />
+    <link rel="icon" type="image/svg+xml" href="../logo.svg" />
+    <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png" />
+    <link rel="preload" href="../fonts/figtree.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="../style.css" />
+  </head>
+  <body>
+    <a class="skip" href="#begin">Zum Inhalt</a>
+    <header class="bar">
+      <a class="brand" href="./"><img src="../logo.svg" alt="" width="36" height="36" />DomusArca</a
+      ><a href="../manual.html" lang="en" hreflang="en">English</a>
+    </header>
+    <main class="band manual">
+      <header class="head">
+        <h1>Handbuch</h1>
+        <p class="lead">
+          So benutzt du DomusArca, vom ersten Anmelden bis zum Vergleich ganzer Lebenspläne. Du
+          musst nicht alles lesen: Jedes Kapitel steht für sich.
+        </p>
+        <p class="small">
+          Die Bilder zeigen Version 0.6.0 mit dem erfundenen Beispielhaushalt. Ein Klick auf ein
+          Bild öffnet es groß.
+        </p>
+      </header>
+      <nav aria-labelledby="contents">
+        <h2 id="contents">Inhalt</h2>
+        <ol>
+          <li><a href="#begin">Loslegen</a></li>
+          <li><a href="#around">Zurechtfinden</a></li>
+          <li><a href="#overview">Der Überblick</a></li>
+          <li><a href="#bookings">Buchungen</a></li>
+          <li><a href="#import">Dateien einlesen</a></li>
+          <li><a href="#sorting">Kategorien und Regeln</a></li>
+          <li><a href="#pots">Töpfe</a></li>
+          <li><a href="#plans">Feste Zahlungen</a></li>
+          <li><a href="#outlook">Der Ausblick</a></li>
+          <li><a href="#ways">Wege vergleichen</a></li>
+          <li><a href="#reports">Auswertungen</a></li>
+          <li><a href="#wealth">Was wir haben</a></li>
+          <li><a href="#together">Gemeinsam führen</a></li>
+          <li><a href="#safe">Zurücknehmen, sichern, mitnehmen</a></li>
+          <li><a href="#phone">Auf dem Handy</a></li>
+          <li><a href="#account">Mein Konto und Werkbank</a></li>
+          <li><a href="#help">Wenn etwas nicht klappt</a></li>
+        </ol>
+      </nav>
+      <div class="chapters">
+        <section id="begin">
+          <h2>Loslegen</h2>
+          <p>
+            DomusArca läuft auf deinem eigenen Gerät, zum Beispiel auf einem Netzwerkspeicher mit
+            Docker. Wie du es dort startest, steht in der
+            <a href="https://github.com/motom001/domusarca/blob/main/README.de.md#auf-deinem-server"
+              >Anleitung für deinen Server</a
+            >.
+          </p>
+          <ol>
+            <li>Öffne die Adresse deines Servers im Browser, üblicherweise mit Port 8090.</li>
+            <li>
+              Melde dich mit dem ersten Konto an. E-Mail-Adresse und Passwort stehen nach dem ersten
+              Start im Protokoll des Containers.
+            </li>
+            <li>
+              Ändere das Passwort: Klick oben rechts auf deinen Namen, dann auf
+              <strong>Mein Konto → Sicherheit → Passwort</strong>.
+            </li>
+            <li>Wähle, womit du beginnen möchtest.</li>
+          </ol>
+          <figure style="--w: 1200px">
+            <a href="../screens/manual/start-de.webp"
+              ><img
+                src="../screens/manual/start-de.webp"
+                width="1800"
+                height="1155"
+                loading="lazy"
+                alt="Beim ersten Mal hast du die Wahl: umsehen, ein eigenes Buch anlegen oder ein gesichertes zurückholen."
+            /></a>
+            <figcaption>
+              Beim ersten Mal hast du die Wahl: umsehen, ein eigenes Buch anlegen oder ein
+              gesichertes zurückholen.
+            </figcaption>
+          </figure>
+          <dl>
+            <dt>Beispiel öffnen</dt>
+            <dd>
+              Ein erfundener Haushalt mit mehr als einem Jahr Buchungen. Hier kannst du alles
+              ausprobieren und nichts kaputt machen.
+            </dd>
+            <dt>Buch anlegen</dt>
+            <dd>
+              Dein eigenes Haushaltsbuch, mit üblichen Kategorien, einem Girokonto und Bargeld.
+              Alles davon lässt sich ändern.
+            </dd>
+            <dt>Buch zurückholen</dt>
+            <dd>
+              Aus einer Datei, die du früher unter <strong>Name und Daten</strong> heruntergeladen
+              hast.
+            </dd>
+          </dl>
+          <h3>Die ersten Schritte im eigenen Buch</h3>
+          <ol>
+            <li>
+              Trag unter <strong>Was wir haben</strong> ein, wie viel auf deinen Konten ist. Auch
+              deine Geldbörse ist ein Konto.
+            </li>
+            <li>
+              Lies unter <strong>Dateien einlesen</strong> Umsätze ein, die du bei deiner Bank
+              heruntergeladen hast.
+            </li>
+            <li>
+              Plane unter <strong>Feste Zahlungen</strong> dein Einkommen, die Miete und deine
+              Verträge ein.
+            </li>
+            <li>Lege <strong>Töpfe</strong> an, wenn du magst: für den Alltag und für Ziele.</li>
+          </ol>
+          <p class="tip">
+            Du kannst mehrere Bücher haben, etwa das Beispiel und euer eigenes. Zwischen ihnen
+            wechselst du mit der Auswahl links oben. Dort legst du auch weitere an.
+          </p>
+        </section>
+        <section id="around">
+          <h2>Zurechtfinden</h2>
+          <p>
+            Oben wechselst du zwischen zwei Bereichen. Im <strong>Haushaltsbuch</strong> arbeitest
+            du jeden Tag. In der <strong>Werkbank</strong> wird die App verwaltet, zum Beispiel die
+            Benutzer. Wer nichts verwaltet, sieht nur das Haushaltsbuch.
+          </p>
+          <p>
+            Links stehen die Seiten des Buchs, in der Mitte oft eine Liste und rechts das, was du
+            gerade ausgewählt hast. Mit den kleinen Pfeilen an den Rändern klappst du Spalten zu und
+            wieder auf.
+          </p>
+          <h3>Suchen</h3>
+          <p>
+            Die Suche oben findet Buchungen, Beträge und Seiten. Mit der Taste
+            <code>/</code> springst du direkt hinein.
+          </p>
+          <figure style="--w: 820px">
+            <a href="../screens/manual/search-de.webp"
+              ><img
+                src="../screens/manual/search-de.webp"
+                width="1640"
+                height="940"
+                loading="lazy"
+                alt="Schon beim Tippen erscheinen passende Buchungen mit Tag und Betrag."
+            /></a>
+            <figcaption>
+              Schon beim Tippen erscheinen passende Buchungen mit Tag und Betrag.
+            </figcaption>
+          </figure>
+        </section>
+        <section id="overview">
+          <h2>Der Überblick</h2>
+          <p>
+            Der Überblick beantwortet die wichtigste Frage zuerst: Wie viel ist noch verfügbar, bis
+            wieder Geld kommt?
+          </p>
+          <figure style="--w: 1200px">
+            <a href="../screens/manual/overview-de.webp"
+              ><img
+                src="../screens/manual/overview-de.webp"
+                width="1800"
+                height="1125"
+                loading="lazy"
+                alt="Oben der verfügbare Betrag mit seiner Rechnung, darunter kommende Zahlungen und Töpfe."
+            /></a>
+            <figcaption>
+              Oben der verfügbare Betrag mit seiner Rechnung, darunter kommende Zahlungen und Töpfe.
+            </figcaption>
+          </figure>
+          <p>Die Rechnung steht gleich darunter:</p>
+          <dl>
+            <dt>Auf den Alltagskonten</dt>
+            <dd>
+              Was heute auf den Konten liegt, die für den Alltag gedacht sind. Erspartes zählt nicht
+              mit.
+            </dd>
+            <dt>Bis dahin geplant</dt>
+            <dd>Feste Einnahmen und Zahlungen, die vorher noch kommen.</dd>
+            <dt>Bis dahin in Töpfen vorgesehen</dt>
+            <dd>Geld, das schon für etwas gedacht ist, zum Beispiel für den Einkauf.</dd>
+            <dt>Nächster Eingang</dt>
+            <dd>Das nächste größere Einkommen. Bis zum Tag davor muss das Geld reichen.</dd>
+          </dl>
+          <p>
+            Wird es zwischendurch eng, steht dort auch, an welchem Tag und wie tief das Konto
+            voraussichtlich fällt. Weiter unten findest du deine Konten, Geld, das du noch
+            zurückbekommst, und kleine Aufgaben für ruhige Momente.
+          </p>
+        </section>
+        <section id="bookings">
+          <h2>Buchungen</h2>
+          <h3>Eine Buchung eintragen</h3>
+          <ol>
+            <li>Klick auf <strong>+ Buchung</strong>.</li>
+            <li>
+              Gib den Betrag ein. Ein Minus brauchst du nicht, dafür gibt es
+              <strong>Ausgabe</strong>, <strong>Einnahme</strong> und <strong>Umbuchung</strong>.
+            </li>
+            <li>
+              Trag ein, an wen du bezahlt hast. Kennt das Buch den Namen schon, schlägt es die
+              Kategorie vor.
+            </li>
+            <li>Prüfe Konto und Tag und klick auf <strong>Buchung eintragen</strong>.</li>
+          </ol>
+          <figure style="--w: 1200px">
+            <a href="../screens/manual/booking-de.webp"
+              ><img
+                src="../screens/manual/booking-de.webp"
+                width="1800"
+                height="1125"
+                loading="lazy"
+                alt="Der Name war schon einmal da, also steht die passende Kategorie gleich oben."
+            /></a>
+            <figcaption>
+              Der Name war schon einmal da, also steht die passende Kategorie gleich oben.
+            </figcaption>
+          </figure>
+          <p>
+            Hast du gerade erst bezahlt, lass das Häkchen bei
+            <strong>Die Bank hat sie gebucht</strong> weg. Die Buchung trägt dann das Zeichen
+            „eingetragen“. Liest du später die Datei deiner Bank ein, werden beide verbunden, und
+            nichts zählt doppelt.
+          </p>
+          <p>
+            Eine <strong>Umbuchung</strong> verschiebt Geld zwischen deinen eigenen Konten, etwa vom
+            Girokonto aufs Tagesgeld. Sie ist weder Einnahme noch Ausgabe.
+          </p>
+          <h3>Einen Einkauf aufteilen</h3>
+          <p>
+            Ein Bon, aber drei Kategorien? Klick in der Buchung auf
+            <strong>In Teile aufteilen</strong>. Jeder Teil bekommt einen Betrag in Euro, einen
+            Anteil in Prozent oder den Rest.
+          </p>
+          <figure style="--w: 1200px">
+            <a href="../screens/manual/split-de.webp"
+              ><img
+                src="../screens/manual/split-de.webp"
+                width="1800"
+                height="1410"
+                loading="lazy"
+                alt="100 € aufgeteilt: 30 % Drogerie, 20 % Getränke, der Rest Lebensmittel. In der Liste bleibt es eine Buchung, die du aufklappen kannst."
+            /></a>
+            <figcaption>
+              100 € aufgeteilt: 30 % Drogerie, 20 % Getränke, der Rest Lebensmittel. In der Liste
+              bleibt es eine Buchung, die du aufklappen kannst.
+            </figcaption>
+          </figure>
+          <h3>Geld, das du zurückbekommst</h3>
+          <p>
+            Du hast für andere ausgelegt oder schickst etwas zurück? Setz das Häkchen bei
+            <strong>Davon bekomme ich etwas zurück</strong> und trag ein, wie viel und von wem. Der
+            offene Betrag steht im Überblick, gilt aber nicht als verfügbar. Kommt das Geld an,
+            verbindest du beide Buchungen. Am Ende zählt nur dein eigener Anteil.
+          </p>
+          <figure style="--w: 501px">
+            <a href="../screens/manual/owed-de.webp"
+              ><img
+                src="../screens/manual/owed-de.webp"
+                width="1002"
+                height="1912"
+                loading="lazy"
+                alt="Theaterkarten für alle bezahlt: 64 € kommen noch zurück."
+            /></a>
+            <figcaption>Theaterkarten für alle bezahlt: 64 € kommen noch zurück.</figcaption>
+          </figure>
+          <h3>Mehrere Buchungen auf einmal ändern</h3>
+          <p>
+            Klick über der Liste auf <strong>Mehrere auswählen</strong>, setz die Häkchen und wähle
+            eine Kategorie für alle. So lassen sich Buchungen auch gemeinsam löschen.
+          </p>
+          <figure style="--w: 1200px">
+            <a href="../screens/manual/several-de.webp"
+              ><img
+                src="../screens/manual/several-de.webp"
+                width="1800"
+                height="1230"
+                loading="lazy"
+                alt="Zwei Buchungen ausgewählt, eine Kategorie für beide."
+            /></a>
+            <figcaption>Zwei Buchungen ausgewählt, eine Kategorie für beide.</figcaption>
+          </figure>
+          <h3>Vorschläge zum Ansehen</h3>
+          <p>
+            Ist keine Buchung ausgewählt, steht rechts <strong>Zum Ansehen</strong>. Dort sammelt
+            das Buch, was noch einen Blick braucht: Buchungen ohne Kategorie, mögliche Umbuchungen
+            und zurückgekommenes Geld. Es ändert sich erst etwas, wenn du zustimmst.
+          </p>
+          <h3>Mit PayPal und ähnlichen Diensten bezahlen</h3>
+          <p>
+            Leg den Dienst als Konto der Art <strong>Bezahldienst</strong> an und wähle bei
+            <strong>Bucht ab von</strong> dein Girokonto. Dann wird jeder Einkauf mit der Abbuchung
+            der Bank verbunden und zählt nur einmal. Wichtig: Der Name des Dienstes muss im Namen
+            des Kontos stehen.
+          </p>
+        </section>
+        <section id="import">
+          <h2>Dateien einlesen</h2>
+          <p>
+            Umsätze holst du als Datei von deiner Bank. DomusArca liest CSV, CAMT.053 und MT940.
+            Eine direkte Verbindung zur Bank gibt es noch nicht.
+          </p>
+          <ol>
+            <li>
+              Lade im Onlinebanking die Umsätze eines Kontos herunter. Ist es eine ZIP-Datei,
+              entpacke sie zuerst.
+            </li>
+            <li>
+              Öffne <strong>Dateien einlesen</strong> und klick auf <strong>Datei wählen</strong>.
+            </li>
+            <li>Wähle, in welches Konto die Buchungen gehören.</li>
+            <li>Sieh dir die Vorschau an und bestätige.</li>
+          </ol>
+          <figure style="--w: 1200px">
+            <a href="../screens/manual/import-de.webp"
+              ><img
+                src="../screens/manual/import-de.webp"
+                width="1800"
+                height="1440"
+                loading="lazy"
+                alt="Vor dem Einlesen siehst du, was neu ist, was schon von Hand eingetragen wurde und was bereits im Buch steht."
+            /></a>
+            <figcaption>
+              Vor dem Einlesen siehst du, was neu ist, was schon von Hand eingetragen wurde und was
+              bereits im Buch steht.
+            </figcaption>
+          </figure>
+          <p>
+            Du kannst dieselbe Zeit ruhig zweimal herunterladen: Was schon im Buch steht, kommt
+            nicht noch einmal dazu. Nennt die Datei einen Kontostand, wird er mit dem Buch
+            verglichen. Weicht er beim ersten Einlesen ab, war meist schon vorher Geld auf dem
+            Konto. Dann hilft <strong>Unterschied als Anfangsbestand eintragen</strong>.
+          </p>
+          <h3>Wenn die Spalten nicht stimmen</h3>
+          <p>
+            Jede Bank baut ihre CSV-Dateien anders. Klapp <strong>Spalten der Datei</strong> auf und
+            sag, was in welcher Spalte steht. Für die nächste Datei merkt sich das Buch die
+            Zuordnung.
+          </p>
+          <figure style="--w: 1200px">
+            <a href="../screens/manual/columns-de.webp"
+              ><img
+                src="../screens/manual/columns-de.webp"
+                width="1800"
+                height="1350"
+                loading="lazy"
+                alt="Unter jeder Spalte steht ein Beispiel aus deiner Datei."
+            /></a>
+            <figcaption>Unter jeder Spalte steht ein Beispiel aus deiner Datei.</figcaption>
+          </figure>
+          <h3>Aus Actual umziehen</h3>
+          <p>
+            Wähle in Actual in den Einstellungen „Export data“ und gib DomusArca die ZIP-Datei.
+            Konten, Kategorien, Buchungen, Termine und Budgets kommen mit. Actual selbst bleibt, wie
+            es ist.
+          </p>
+          <figure style="--w: 961px">
+            <a href="../screens/manual/actual-de.webp"
+              ><img
+                src="../screens/manual/actual-de.webp"
+                width="1800"
+                height="1772"
+                loading="lazy"
+                alt="Zuerst siehst du, was mitkäme, und ob jeder Kontostand übereinstimmt."
+            /></a>
+            <figcaption>
+              Zuerst siehst du, was mitkäme, und ob jeder Kontostand übereinstimmt.
+            </figcaption>
+          </figure>
+        </section>
+        <section id="sorting">
+          <h2>Kategorien und Regeln</h2>
+          <p>
+            Kategorien sagen, wofür Geld ausgegeben wurde. Sie stehen in Gruppen, und eine Kategorie
+            kann weitere unter sich haben, etwa „Tanken“ unter „Auto“. Du findest sie unter
+            <strong>Buch einrichten → Kategorien</strong>.
+          </p>
+          <figure style="--w: 1200px">
+            <a href="../screens/manual/categories-de.webp"
+              ><img
+                src="../screens/manual/categories-de.webp"
+                width="1800"
+                height="1230"
+                loading="lazy"
+                alt="Klick auf eine Kategorie, um sie umzubenennen, zu verschieben, auszublenden oder mit einer anderen zusammenzulegen."
+            /></a>
+            <figcaption>
+              Klick auf eine Kategorie, um sie umzubenennen, zu verschieben, auszublenden oder mit
+              einer anderen zusammenzulegen.
+            </figcaption>
+          </figure>
+          <h3>Regeln sortieren für dich</h3>
+          <p>
+            Eine Regel gibt neuen Buchungen ihre Kategorie. Am schnellsten entsteht sie aus einer
+            Buchung: Öffne sie und klick auf <strong>Regel daraus machen</strong>. Eine Regel kann
+            eine Buchung auch gleich aufteilen.
+          </p>
+          <figure style="--w: 641px">
+            <a href="../screens/manual/rule-de.webp"
+              ><img
+                src="../screens/manual/rule-de.webp"
+                width="1282"
+                height="1492"
+                loading="lazy"
+                alt="Alles mit „Tankstelle“ im Namen kommt zu „Auto“. Darunter siehst du sofort, auf welche Buchungen die Regel passt."
+            /></a>
+            <figcaption>
+              Alles mit „Tankstelle“ im Namen kommt zu „Auto“. Darunter siehst du sofort, auf welche
+              Buchungen die Regel passt.
+            </figcaption>
+          </figure>
+          <p>
+            Passen mehrere Regeln, gilt die erste. Die Reihenfolge änderst du mit den Pfeilen in der
+            Liste. Was du selbst gewählt hast, überschreibt keine Regel.
+          </p>
+        </section>
+        <section id="pots">
+          <h2>Töpfe</h2>
+          <p>
+            Ein Topf hält Geld für etwas zurück. Das Geld bleibt dabei auf dem Konto, es wird nur
+            nicht mehr als verfügbar gezählt.
+          </p>
+          <figure style="--w: 1200px">
+            <a href="../screens/manual/pots-de.webp"
+              ><img
+                src="../screens/manual/pots-de.webp"
+                width="1800"
+                height="1125"
+                loading="lazy"
+                alt="Der Balken zeigt, was im Topf noch übrig ist, bei Zielen, wie weit du bist."
+            /></a>
+            <figcaption>
+              Der Balken zeigt, was im Topf noch übrig ist, bei Zielen, wie weit du bist.
+            </figcaption>
+          </figure>
+          <dl>
+            <dt>Für jeden Monat</dt>
+            <dd>
+              Zum Beispiel 680 € für den Einkauf. Du wählst die Kategorien, die daraus bezahlt
+              werden. Auf Wunsch geht der Rest in den nächsten Monat mit.
+            </dd>
+            <dt>Für ein Ziel</dt>
+            <dd>
+              Zum Beispiel 1.800 € für den Urlaub. Der Topf wächst jeden Monat, und du siehst, wann
+              das Ziel voraussichtlich erreicht ist.
+            </dd>
+          </dl>
+          <figure style="--w: 501px">
+            <a href="../screens/manual/goal-de.webp"
+              ><img
+                src="../screens/manual/goal-de.webp"
+                width="1002"
+                height="1692"
+                loading="lazy"
+                alt="Ist ein Tag angegeben, rechnet der Topf aus, wie viel du monatlich brauchst, um rechtzeitig da zu sein."
+            /></a>
+            <figcaption>
+              Ist ein Tag angegeben, rechnet der Topf aus, wie viel du monatlich brauchst, um
+              rechtzeitig da zu sein.
+            </figcaption>
+          </figure>
+          <p>
+            Sparst du einmal mehr oder weniger, änderst du nur den einen Monat: Betrag bei
+            <strong>In diesem Monat hineinlegen</strong> eintragen und auf
+            <strong>Für diesen Monat ändern</strong> klicken.
+          </p>
+        </section>
+        <section id="plans">
+          <h2>Feste Zahlungen</h2>
+          <p>
+            Hier steht alles, was regelmäßig wiederkommt: Einkommen, Miete, Verträge, Raten und das
+            Sparen aufs eigene Konto. Überblick und Ausblick rechnen damit. Je vollständiger diese
+            Liste ist, desto besser stimmen beide.
+          </p>
+          <figure style="--w: 1200px">
+            <a href="../screens/manual/plans-de.webp"
+              ><img
+                src="../screens/manual/plans-de.webp"
+                width="1800"
+                height="1125"
+                loading="lazy"
+                alt="Rechts die Summe: was in jedem Monat fest ist und was für alles andere bleibt."
+            /></a>
+            <figcaption>
+              Rechts die Summe: was in jedem Monat fest ist und was für alles andere bleibt.
+            </figcaption>
+          </figure>
+          <p>
+            Jährliche und vierteljährliche Zahlungen zählen in dieser Summe mit ihrem Anteil. Alle
+            Raten zusammen stehen darunter, mit dem Monat der letzten.
+          </p>
+          <h3>Eine Zahlung einplanen</h3>
+          <ol>
+            <li>Klick auf <strong>+ Feste Zahlung</strong>.</li>
+            <li>
+              Nenne sie am besten so, wie sie auf dem Kontoauszug steht. Dann wird die Buchung der
+              Bank erkannt.
+            </li>
+            <li>Trag Betrag, Rhythmus und den ersten Tag ein.</li>
+            <li>Wähle die Art: immer derselbe Betrag, eine Rate oder eine Schätzung.</li>
+          </ol>
+          <figure style="--w: 501px">
+            <a href="../screens/manual/plan-de.webp"
+              ><img
+                src="../screens/manual/plan-de.webp"
+                width="1002"
+                height="2052"
+                loading="lazy"
+                alt="Wird ein Vertrag teurer, trägst du den neuen Betrag schon vorher mit seinem Datum ein."
+            /></a>
+            <figcaption>
+              Wird ein Vertrag teurer, trägst du den neuen Betrag schon vorher mit seinem Datum ein.
+            </figcaption>
+          </figure>
+          <p class="tip">
+            Findet das Buch in deinen Buchungen etwas, das regelmäßig wiederkommt, schlägt es dir
+            das zum Einplanen vor.
+          </p>
+        </section>
+        <section id="outlook">
+          <h2>Der Ausblick</h2>
+          <p>
+            Der Ausblick setzt vergangene und kommende Monate in eine Tabelle. Darüber läuft der
+            Kontostand Tag für Tag, ab heute gestrichelt.
+          </p>
+          <figure style="--w: 1200px">
+            <a href="../screens/manual/outlook-de.webp"
+              ><img
+                src="../screens/manual/outlook-de.webp"
+                width="1800"
+                height="1470"
+                loading="lazy"
+                alt="Links die Monate, wie sie waren, rechts die kommenden, wie geplant."
+            /></a>
+            <figcaption>
+              Links die Monate, wie sie waren, rechts die kommenden, wie geplant.
+            </figcaption>
+          </figure>
+          <ul>
+            <li><strong>Graue Zahlen</strong> sind geplant.</li>
+            <li>
+              <strong>Zahlen mit ≈</strong> enthalten eine Schätzung, nämlich die Kosten im Alltag.
+              Du wählst, ob sie nach den Töpfen oder nach den letzten drei Monaten geschätzt werden.
+            </li>
+            <li>
+              <strong>Tiefster Stand</strong> zeigt, wie weit das Konto in diesem Monat
+              herunterkommt.
+            </li>
+          </ul>
+          <p>
+            Klick auf einen Monat, um jede einzelne Zahlung zu sehen. Klick auf eine Zahl, um zu
+            erfahren, was dahintersteckt.
+          </p>
+          <figure style="--w: 1200px">
+            <a href="../screens/manual/month-de.webp"
+              ><img
+                src="../screens/manual/month-de.webp"
+                width="1800"
+                height="1200"
+                loading="lazy"
+                alt="Der Februar im Einzelnen, mit dem Kontostand nach jeder Zahlung."
+            /></a>
+            <figcaption>
+              Der Februar im Einzelnen, mit dem Kontostand nach jeder Zahlung.
+            </figcaption>
+          </figure>
+        </section>
+        <section id="ways">
+          <h2>Wege vergleichen</h2>
+          <p>
+            Reparieren oder ersetzen? Dieser oder jener Vertrag? Stell zwei bis vier Wege
+            nebeneinander und lass ausrechnen, was jeder kostet.
+          </p>
+          <ol>
+            <li>Klick auf <strong>+ Vergleich</strong> und schreib deine Frage auf.</li>
+            <li>Gib an, ab wann und über wie viele Monate verglichen wird.</li>
+            <li>
+              Trag für jeden Weg die Kosten ein: einmal, im Monat oder im Jahr. Was am Ende noch
+              etwas wert ist, kommt als Restwert dazu.
+            </li>
+          </ol>
+          <figure style="--w: 1200px">
+            <a href="../screens/manual/ways-de.webp"
+              ><img
+                src="../screens/manual/ways-de.webp"
+                width="1800"
+                height="1620"
+                loading="lazy"
+                alt="Die Antwort steht oben. Darunter siehst du, ab wann ein Weg vorn liegt und wie knapp es ist."
+            /></a>
+            <figcaption>
+              Die Antwort steht oben. Darunter siehst du, ab wann ein Weg vorn liegt und wie knapp
+              es ist.
+            </figcaption>
+          </figure>
+          <h3>Was wäre, wenn?</h3>
+          <p>
+            Mit <strong>Im Ausblick zeigen</strong> rechnest du einen Weg in deine kommenden Monate
+            ein. So siehst du, ob das Konto ihn verkraftet. Am Buch selbst ändert sich nichts.
+          </p>
+          <figure style="--w: 1200px">
+            <a href="../screens/manual/whatif-de.webp"
+              ><img
+                src="../screens/manual/whatif-de.webp"
+                width="1800"
+                height="1200"
+                loading="lazy"
+                alt="Das E-Bike wäre auf Dauer günstiger, aber das Konto rutscht nach dem Kauf zeitweise ins Minus."
+            /></a>
+            <figcaption>
+              Das E-Bike wäre auf Dauer günstiger, aber das Konto rutscht nach dem Kauf zeitweise
+              ins Minus.
+            </figcaption>
+          </figure>
+        </section>
+        <section id="reports">
+          <h2>Auswertungen</h2>
+          <p>
+            Hier steht ein Jahr neben dem Jahr davor, nach Gruppen und Kategorien. Läuft das Jahr
+            noch, zählt das Vorjahr nur bis zum selben Tag. So vergleichst du Gleiches mit Gleichem.
+          </p>
+          <figure style="--w: 1200px">
+            <a href="../screens/manual/reports-de.webp"
+              ><img
+                src="../screens/manual/reports-de.webp"
+                width="1800"
+                height="1470"
+                loading="lazy"
+                alt="Gruppen lassen sich aufklappen. Klick auf eine Zahl, um ihre Buchungen zu sehen."
+            /></a>
+            <figcaption>
+              Gruppen lassen sich aufklappen. Klick auf eine Zahl, um ihre Buchungen zu sehen.
+            </figcaption>
+          </figure>
+          <p>
+            Umbuchungen, Anfangsbestände und Berichtigungen zählen nicht mit, denn sie sind weder
+            Einnahme noch Ausgabe.
+          </p>
+        </section>
+        <section id="wealth">
+          <h2>Was wir haben</h2>
+          <p>
+            Alle Konten nebeneinander: Girokonto, Bargeld, Erspartes, Depot und Kredite. Was
+            schwankt, wie ein Depot, steht getrennt und zählt nie als verfügbar.
+          </p>
+          <figure style="--w: 1200px">
+            <a href="../screens/manual/wealth-de.webp"
+              ><img
+                src="../screens/manual/wealth-de.webp"
+                width="1800"
+                height="1125"
+                loading="lazy"
+                alt="Die große Zahl ist alles zusammen, abzüglich Schulden und ohne das, was schwankt."
+            /></a>
+            <figcaption>
+              Die große Zahl ist alles zusammen, abzüglich Schulden und ohne das, was schwankt.
+            </figcaption>
+          </figure>
+          <p>
+            Mit <strong>+ Konto</strong> legst du ein weiteres an. Das Häkchen
+            <strong>Für den Alltag</strong> entscheidet, ob ein Konto beim verfügbaren Betrag und im
+            Ausblick mitzählt. Hat es einen Dispo, trag ihn ein, dann warnt der Überblick passend.
+          </p>
+          <h3>Einen Kontostand berichtigen</h3>
+          <p>
+            Zähl dein Bargeld oder schau bei der Bank nach und trag ein, was wirklich da ist. Der
+            Unterschied wird als Berichtigung gebucht, nicht als Ausgabe.
+          </p>
+          <figure style="--w: 501px">
+            <a href="../screens/manual/correct-de.webp"
+              ><img
+                src="../screens/manual/correct-de.webp"
+                width="1002"
+                height="1492"
+                loading="lazy"
+                alt="In der Geldbörse sind 14,30 € weniger als im Buch."
+            /></a>
+            <figcaption>In der Geldbörse sind 14,30 € weniger als im Buch.</figcaption>
+          </figure>
+          <h3>Kredite</h3>
+          <p>
+            Trägst du bei einem Kredit den Zins ein und planst die Rate, entsteht ein Tilgungsplan:
+            was noch offen ist, wann er abbezahlt ist, was die Zinsen noch kosten und wie hoch die
+            Schlussrate wird.
+          </p>
+          <figure style="--w: 741px">
+            <a href="../screens/manual/loan-de.webp"
+              ><img
+                src="../screens/manual/loan-de.webp"
+                width="1482"
+                height="1812"
+                loading="lazy"
+                alt="Der Tilgungsplan nach Jahren. Jedes Jahr lässt sich aufklappen."
+            /></a>
+            <figcaption>Der Tilgungsplan nach Jahren. Jedes Jahr lässt sich aufklappen.</figcaption>
+          </figure>
+        </section>
+        <section id="together">
+          <h2>Gemeinsam führen</h2>
+          <p>Mehrere Menschen können dasselbe Buch führen, jeder mit eigenem Konto.</p>
+          <ol>
+            <li>
+              Öffne <strong>Werkbank → Benutzer</strong> und klick auf <strong>+ Benutzer</strong>.
+            </li>
+            <li>
+              Trag Name und E-Mail-Adresse ein. DomusArca verschickt noch keine E-Mails, sondern
+              zeigt dir einen Link. Gib ihn persönlich weiter. Er gilt sieben Tage und funktioniert
+              einmal.
+            </li>
+            <li>
+              Öffne im Haushaltsbuch <strong>Buch einrichten → Personen</strong> und nimm die Person
+              dazu.
+            </li>
+          </ol>
+          <figure style="--w: 1200px">
+            <a href="../screens/manual/users-de.webp"
+              ><img
+                src="../screens/manual/users-de.webp"
+                width="1800"
+                height="1125"
+                loading="lazy"
+                alt="In der Werkbank stehen alle, die sich anmelden dürfen. Kim ist eingeladen."
+            /></a>
+            <figcaption>
+              In der Werkbank stehen alle, die sich anmelden dürfen. Kim ist eingeladen.
+            </figcaption>
+          </figure>
+          <figure style="--w: 641px">
+            <a href="../screens/manual/people-de.webp"
+              ><img
+                src="../screens/manual/people-de.webp"
+                width="1282"
+                height="892"
+                loading="lazy"
+                alt="Im Buch legst du fest, was jemand darf: alles, eintragen und ändern oder nur ansehen."
+            /></a>
+            <figcaption>
+              Im Buch legst du fest, was jemand darf: alles, eintragen und ändern oder nur ansehen.
+            </figcaption>
+          </figure>
+          <p>Wer nicht dabei ist, erfährt auch nicht, dass es das Buch gibt.</p>
+        </section>
+        <section id="safe">
+          <h2>Zurücknehmen, sichern, mitnehmen</h2>
+          <h3>Jede Änderung lässt sich zurücknehmen</h3>
+          <p>
+            Nach jeder Änderung erscheint unten kurz, was passiert ist, mit
+            <strong>Rückgängig</strong>. Ältere Änderungen findest du unter
+            <strong>Buch einrichten → Was geändert wurde</strong>. Dort stehen die letzten hundert.
+          </p>
+          <figure style="--w: 1200px">
+            <a href="../screens/manual/undo-de.webp"
+              ><img
+                src="../screens/manual/undo-de.webp"
+                width="1800"
+                height="1125"
+                loading="lazy"
+                alt="Verklickt? Ein Klick auf „Rückgängig“ genügt."
+            /></a>
+            <figcaption>Verklickt? Ein Klick auf „Rückgängig“ genügt.</figcaption>
+          </figure>
+          <figure style="--w: 641px">
+            <a href="../screens/manual/history-de.webp"
+              ><img
+                src="../screens/manual/history-de.webp"
+                width="1282"
+                height="932"
+                loading="lazy"
+                alt="Was geändert wurde, wann und von wem."
+            /></a>
+            <figcaption>Was geändert wurde, wann und von wem.</figcaption>
+          </figure>
+          <h3>Deine Daten mitnehmen</h3>
+          <p>
+            Unter <strong>Buch einrichten → Name und Daten</strong> lädst du das ganze Buch als
+            Datei (JSON) herunter. Daraus wird jederzeit wieder ein Buch, auch auf einem anderen
+            Server. Die Buchungen bekommst du außerdem als Tabelle für Excel.
+          </p>
+          <figure style="--w: 641px">
+            <a href="../screens/manual/data-de.webp"
+              ><img
+                src="../screens/manual/data-de.webp"
+                width="1282"
+                height="1692"
+                loading="lazy"
+                alt="Hier wird ein Buch auch umbenannt oder endgültig gelöscht."
+            /></a>
+            <figcaption>Hier wird ein Buch auch umbenannt oder endgültig gelöscht.</figcaption>
+          </figure>
+          <p class="tip">
+            Diese Datei ersetzt keine Sicherung, denn Benutzer und der Verlauf der Änderungen fehlen
+            darin. Sichere deshalb regelmäßig den Ordner <code>data</code>. Wie das geht und wie du
+            aktualisierst, steht in der
+            <a href="https://github.com/motom001/domusarca/blob/main/README.de.md#auf-deinem-server"
+              >Anleitung für deinen Server</a
+            >.
+          </p>
+        </section>
+        <section id="phone">
+          <h2>Auf dem Handy</h2>
+          <p>
+            DomusArca läuft auch im Browser deines Handys. Leg dir die Seite auf den
+            Startbildschirm, dann ist sie mit einem Tipp da.
+          </p>
+          <div class="pair">
+            <figure style="--w: 390px">
+              <a href="../screens/manual/phone-overview-de.webp"
+                ><img
+                  src="../screens/manual/phone-overview-de.webp"
+                  width="780"
+                  height="1560"
+                  loading="lazy"
+                  alt="Das Wichtigste zuerst, die Seiten des Buchs folgen darunter."
+              /></a>
+              <figcaption>Das Wichtigste zuerst, die Seiten des Buchs folgen darunter.</figcaption>
+            </figure>
+            <figure style="--w: 390px">
+              <a href="../screens/manual/phone-booking-de.webp"
+                ><img
+                  src="../screens/manual/phone-booking-de.webp"
+                  width="780"
+                  height="1560"
+                  loading="lazy"
+                  alt="Betrag eingeben, Namen antippen, fertig."
+              /></a>
+              <figcaption>Betrag eingeben, Namen antippen, fertig.</figcaption>
+            </figure>
+            <figure style="--w: 390px">
+              <a href="../screens/manual/phone-pots-de.webp"
+                ><img
+                  src="../screens/manual/phone-pots-de.webp"
+                  width="780"
+                  height="1560"
+                  loading="lazy"
+                  alt="Auch Töpfe sind schnell nachgesehen."
+              /></a>
+              <figcaption>Auch Töpfe sind schnell nachgesehen.</figcaption>
+            </figure>
+          </div>
+          <p>
+            Unterwegs trägst du mit wenigen Tipps ein: Oft benutzte Namen und Kategorien stehen als
+            Knöpfe bereit, und mit dem Namen kommen Kategorie und Konto gleich mit. Anderes Konto
+            oder anderer Tag? Tipp auf <strong>Mehr</strong>.
+          </p>
+        </section>
+        <section id="account">
+          <h2>Mein Konto und Werkbank</h2>
+          <p>
+            <strong>Mein Konto</strong> öffnest du oben rechts über deinen Namen. Es gilt nur für
+            dich.
+          </p>
+          <figure style="--w: 1200px">
+            <a href="../screens/manual/account-de.webp"
+              ><img
+                src="../screens/manual/account-de.webp"
+                width="1800"
+                height="1125"
+                loading="lazy"
+                alt="Mein Konto liegt als Fenster über der Seite, auf der du gerade bist."
+            /></a>
+            <figcaption>
+              Mein Konto liegt als Fenster über der Seite, auf der du gerade bist.
+            </figcaption>
+          </figure>
+          <dl>
+            <dt>Benutzerkonto</dt>
+            <dd>Name, Bild, Sprache und E-Mail-Adresse.</dd>
+            <dt>Sicherheit</dt>
+            <dd>
+              Passwort, Passkeys, ein zweiter Faktor und die Geräte, auf denen du angemeldet bist.
+            </dd>
+            <dt>Schnittstellen</dt>
+            <dd>Schlüssel für eigene Programme, die auf deine Daten zugreifen sollen.</dd>
+            <dt>Darstellung</dt>
+            <dd>Schriftgröße, Farben und Spaltenbreiten.</dd>
+          </dl>
+          <p>
+            In der <strong>Werkbank</strong> verwaltest du die Installation: Benutzer, Region,
+            Sprachen und Aussehen, dazu Protokoll, Fehler und Versionen.
+          </p>
+          <figure style="--w: 1200px">
+            <a href="../screens/manual/workbench-de.webp"
+              ><img
+                src="../screens/manual/workbench-de.webp"
+                width="1800"
+                height="1125"
+                loading="lazy"
+                alt="Die Übersicht der Werkbank sagt, ob gerade etwas zu tun ist."
+            /></a>
+            <figcaption>Die Übersicht der Werkbank sagt, ob gerade etwas zu tun ist.</figcaption>
+          </figure>
+        </section>
+        <section id="help">
+          <h2>Wenn etwas nicht klappt</h2>
+          <dl>
+            <dt>Jemand hat sein Passwort vergessen.</dt>
+            <dd>
+              Wer Benutzer verwaltet, öffnet die Person unter
+              <strong>Werkbank → Benutzer</strong> und erzeugt bei
+              <strong>Anmeldung und Sicherheit</strong> einen Passwort-Link. Er gilt eine Stunde.
+            </dd>
+            <dt>Der Einladungslink führt ins Leere.</dt>
+            <dd>
+              Dann kennt der Server seine eigene Adresse nicht. Trag sie als
+              <code>DOMUSARCA_PUBLIC_URL</code> in der <code>docker-compose.yml</code> ein und
+              starte neu.
+            </dd>
+            <dt>Passkeys lassen sich nicht einrichten.</dt>
+            <dd>
+              Sie brauchen eine Adresse mit https. Dafür stellst du einen Reverse Proxy vor
+              DomusArca.
+            </dd>
+            <dt>Die Datei meiner Bank wird nicht gelesen.</dt>
+            <dd>
+              Prüfe, ob es CSV, CAMT.053 oder MT940 ist und ob nur ein Konto darin steckt.
+              PDF-Auszüge lassen sich nicht einlesen.
+            </dd>
+            <dt>Ein Einkauf steht doppelt da.</dt>
+            <dd>
+              Sieh unter <strong>Buchungen</strong> bei <strong>Zum Ansehen</strong> nach. Einkäufe
+              und ihre Abbuchungen lassen sich dort verbinden.
+            </dd>
+            <dt>Der verfügbare Betrag wirkt falsch.</dt>
+            <dd>
+              Vergleiche zuerst die Kontostände mit der Bank und berichtige sie. Sieh dann nach, ob
+              Einkommen und Verträge eingeplant sind.
+            </dd>
+          </dl>
+          <p>
+            Nichts davon hilft, oder dir fehlt etwas?
+            <a href="https://github.com/motom001/domusarca/issues/new/choose"
+              >Schreib es uns auf GitHub</a
+            >. Bitte ohne echte Beträge, Namen oder Kontonummern, denn dort kann jeder mitlesen.
+          </p>
+        </section>
+      </div>
+    </main>
+    <footer>
+      <p>Diese Seite setzt keine Cookies und lädt nichts von anderen Anbietern.</p>
+      <a href="./">Startseite</a><a href="impressum.html">Impressum und Datenschutz</a
+      ><a href="../manual.html" lang="en" hreflang="en">English</a>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,936 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Manual · DomusArca</title>
+    <meta
+      name="description"
+      content="The DomusArca manual: enter bookings, pots, planned payments, outlook, bank files and more, step by step with pictures."
+    />
+    <meta name="theme-color" content="#0b4645" />
+    <link rel="canonical" href="https://motom001.github.io/domusarca/manual.html" />
+    <link rel="alternate" hreflang="en" href="https://motom001.github.io/domusarca/manual.html" />
+    <link
+      rel="alternate"
+      hreflang="de"
+      href="https://motom001.github.io/domusarca/de/handbuch.html"
+    />
+    <link rel="icon" type="image/svg+xml" href="logo.svg" />
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+    <link rel="preload" href="fonts/figtree.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <a class="skip" href="#begin">Skip to content</a>
+    <header class="bar">
+      <a class="brand" href="./?en"><img src="logo.svg" alt="" width="36" height="36" />DomusArca</a
+      ><a href="de/handbuch.html" lang="de" hreflang="de">Deutsch</a>
+    </header>
+    <main class="band manual">
+      <header class="head">
+        <h1>Manual</h1>
+        <p class="lead">
+          How to use DomusArca, from signing in for the first time to comparing whole plans for your
+          life. You need not read everything: each chapter stands on its own.
+        </p>
+        <p class="small">
+          The pictures show version 0.6.0 with the made-up example household. Click a picture to
+          open it in full size.
+        </p>
+      </header>
+      <nav aria-labelledby="contents">
+        <h2 id="contents">Contents</h2>
+        <ol>
+          <li><a href="#begin">Getting started</a></li>
+          <li><a href="#around">Finding your way</a></li>
+          <li><a href="#overview">The overview</a></li>
+          <li><a href="#bookings">Bookings</a></li>
+          <li><a href="#import">Reading in files</a></li>
+          <li><a href="#sorting">Categories and rules</a></li>
+          <li><a href="#pots">Pots</a></li>
+          <li><a href="#plans">Planned payments</a></li>
+          <li><a href="#outlook">The outlook</a></li>
+          <li><a href="#ways">Compare ways</a></li>
+          <li><a href="#reports">Reports</a></li>
+          <li><a href="#wealth">What we have</a></li>
+          <li><a href="#together">Sharing a book</a></li>
+          <li><a href="#safe">Undo, back up, take along</a></li>
+          <li><a href="#phone">On the phone</a></li>
+          <li><a href="#account">My account and the Workbench</a></li>
+          <li><a href="#help">When something does not work</a></li>
+        </ol>
+      </nav>
+      <div class="chapters">
+        <section id="begin">
+          <h2>Getting started</h2>
+          <p>
+            DomusArca runs on your own device, for example on network storage with Docker. How to
+            start it there is in the
+            <a href="https://github.com/motom001/domusarca/blob/main/README.md#on-your-server"
+              >guide for your server</a
+            >.
+          </p>
+          <ol>
+            <li>Open the address of your server in the browser, usually with port 8090.</li>
+            <li>
+              Sign in with the first account. Its e-mail address and password are in the log of the
+              container after the first start.
+            </li>
+            <li>
+              Change the password: click your name at the top right, then
+              <strong>My account → Security → Password</strong>.
+            </li>
+            <li>Choose how you would like to begin.</li>
+          </ol>
+          <figure style="--w: 1200px">
+            <a href="screens/manual/start-en.webp"
+              ><img
+                src="screens/manual/start-en.webp"
+                width="1800"
+                height="1155"
+                loading="lazy"
+                alt="The first time you have the choice: look around, start your own book, or bring back a saved one."
+            /></a>
+            <figcaption>
+              The first time you have the choice: look around, start your own book, or bring back a
+              saved one.
+            </figcaption>
+          </figure>
+          <dl>
+            <dt>Open the example</dt>
+            <dd>
+              A made-up household with more than a year of bookings. Try everything here, you cannot
+              break anything.
+            </dd>
+            <dt>Create the book</dt>
+            <dd>
+              Your own household book, with the usual categories, a current account and cash. You
+              can change all of it.
+            </dd>
+            <dt>Bring a book back</dt>
+            <dd>From a file you downloaded earlier under <strong>Name and data</strong>.</dd>
+          </dl>
+          <h3>First steps in your own book</h3>
+          <ol>
+            <li>
+              Under <strong>What we have</strong>, enter how much is on your accounts. Your purse is
+              an account too.
+            </li>
+            <li>
+              Under <strong>Read in files</strong>, read in the bookings you downloaded from your
+              bank.
+            </li>
+            <li>
+              Under <strong>Planned payments</strong>, plan your income, the rent and your
+              contracts.
+            </li>
+            <li>Set up <strong>Pots</strong> if you like: for everyday life and for goals.</li>
+          </ol>
+          <p class="tip">
+            You can have several books, such as the example and your own. Switch between them at the
+            top left. That is also where you start another one.
+          </p>
+        </section>
+        <section id="around">
+          <h2>Finding your way</h2>
+          <p>
+            At the top you switch between two places. The <strong>Household book</strong> is where
+            you work every day. The <strong>Workbench</strong> is where the app is run, for example
+            its users. Whoever manages nothing sees only the household book.
+          </p>
+          <p>
+            The pages of the book are on the left, often a list in the middle, and what you have
+            chosen on the right. The small arrows at the edges fold columns away and back.
+          </p>
+          <h3>Searching</h3>
+          <p>
+            The search at the top finds bookings, amounts and pages. The key <code>/</code> takes
+            you straight to it.
+          </p>
+          <figure style="--w: 820px">
+            <a href="screens/manual/search-en.webp"
+              ><img
+                src="screens/manual/search-en.webp"
+                width="1640"
+                height="940"
+                loading="lazy"
+                alt="Matching bookings appear as you type, with their day and amount."
+            /></a>
+            <figcaption>
+              Matching bookings appear as you type, with their day and amount.
+            </figcaption>
+          </figure>
+        </section>
+        <section id="overview">
+          <h2>The overview</h2>
+          <p>
+            The overview answers the most important question first: how much is still available
+            until money comes in again?
+          </p>
+          <figure style="--w: 1200px">
+            <a href="screens/manual/overview-en.webp"
+              ><img
+                src="screens/manual/overview-en.webp"
+                width="1800"
+                height="1125"
+                loading="lazy"
+                alt="At the top the available amount and how it is worked out, below it coming payments and pots."
+            /></a>
+            <figcaption>
+              At the top the available amount and how it is worked out, below it coming payments and
+              pots.
+            </figcaption>
+          </figure>
+          <p>The sum is right below it:</p>
+          <dl>
+            <dt>In your everyday accounts</dt>
+            <dd>What is on the accounts meant for everyday life today. Savings do not count.</dd>
+            <dt>Planned until then</dt>
+            <dd>Fixed income and payments still to come before that day.</dd>
+            <dt>Set aside in pots until then</dt>
+            <dd>Money that is already meant for something, such as groceries.</dd>
+            <dt>Next income</dt>
+            <dd>The next larger income. The money has to last until the day before.</dd>
+          </dl>
+          <p>
+            If money gets tight on the way, it also says on which day and how low the account is
+            likely to fall. Further down you find your accounts, money you are still to get back,
+            and small tasks for a quiet moment.
+          </p>
+        </section>
+        <section id="bookings">
+          <h2>Bookings</h2>
+          <h3>Enter a booking</h3>
+          <ol>
+            <li>Click <strong>+ Booking</strong>.</li>
+            <li>
+              Enter the amount. You need no minus, that is what <strong>Expense</strong>,
+              <strong>Income</strong> and <strong>Transfer</strong> are for.
+            </li>
+            <li>
+              Enter whom you paid. If the book knows the name already, it suggests the category.
+            </li>
+            <li>Check account and day and click <strong>Enter booking</strong>.</li>
+          </ol>
+          <figure style="--w: 1200px">
+            <a href="screens/manual/booking-en.webp"
+              ><img
+                src="screens/manual/booking-en.webp"
+                width="1800"
+                height="1125"
+                loading="lazy"
+                alt="The name was there before, so the fitting category is at the top right away."
+            /></a>
+            <figcaption>
+              The name was there before, so the fitting category is at the top right away.
+            </figcaption>
+          </figure>
+          <p>
+            If you have only just paid, leave <strong>The bank has booked it</strong> unticked. The
+            booking is then marked “entered”. When you read in the file of your bank later, the two
+            are joined and nothing counts twice.
+          </p>
+          <p>
+            A <strong>Transfer</strong> moves money between your own accounts, such as from the
+            current account to savings. It is neither income nor an expense.
+          </p>
+          <h3>Split a purchase</h3>
+          <p>
+            One receipt, but three categories? Click <strong>Split into parts</strong> in the
+            booking. Each part gets an amount in euros, a share in percent, or the rest.
+          </p>
+          <figure style="--w: 1200px">
+            <a href="screens/manual/split-en.webp"
+              ><img
+                src="screens/manual/split-en.webp"
+                width="1800"
+                height="1410"
+                loading="lazy"
+                alt="€100 split: 30% household goods, 20% drinks, the rest groceries. In the list it stays one booking that you can unfold."
+            /></a>
+            <figcaption>
+              €100 split: 30% household goods, 20% drinks, the rest groceries. In the list it stays
+              one booking that you can unfold.
+            </figcaption>
+          </figure>
+          <h3>Money you get back</h3>
+          <p>
+            Did you pay for others, or are you sending something back? Tick
+            <strong>I get some of it back</strong> and enter how much and from whom. The open amount
+            shows in the overview but does not count as available. When the money arrives, you join
+            the two bookings. In the end only your own share counts.
+          </p>
+          <figure style="--w: 501px">
+            <a href="screens/manual/owed-en.webp"
+              ><img
+                src="screens/manual/owed-en.webp"
+                width="1002"
+                height="1912"
+                loading="lazy"
+                alt="Theatre tickets paid for everybody: €64 is still to come back."
+            /></a>
+            <figcaption>Theatre tickets paid for everybody: €64 is still to come back.</figcaption>
+          </figure>
+          <h3>Change several bookings at once</h3>
+          <p>
+            Click <strong>Select several</strong> above the list, tick the bookings and choose one
+            category for all of them. You can remove several at once the same way.
+          </p>
+          <figure style="--w: 1200px">
+            <a href="screens/manual/several-en.webp"
+              ><img
+                src="screens/manual/several-en.webp"
+                width="1800"
+                height="1230"
+                loading="lazy"
+                alt="Two bookings selected, one category for both."
+            /></a>
+            <figcaption>Two bookings selected, one category for both.</figcaption>
+          </figure>
+          <h3>Proposals to look at</h3>
+          <p>
+            When no booking is chosen, <strong>To look at</strong> is on the right. There the book
+            gathers what still needs a glance: bookings without a category, likely transfers and
+            money that came back. Nothing changes until you agree.
+          </p>
+          <h3>Paying with PayPal and similar services</h3>
+          <p>
+            Add the service as an account of the kind <strong>Payment service</strong> and choose
+            your current account under <strong>Takes its money from</strong>. Each purchase is then
+            joined with the debit of the bank and counts once. Important: the name of the service
+            has to be in the name of the account.
+          </p>
+        </section>
+        <section id="import">
+          <h2>Reading in files</h2>
+          <p>
+            You get your bookings from your bank as a file. DomusArca reads CSV, CAMT.053 and MT940.
+            There is no direct connection to banks yet.
+          </p>
+          <ol>
+            <li>
+              Download the bookings of one account from your online banking. If it is a ZIP file,
+              unpack it first.
+            </li>
+            <li>Open <strong>Read in files</strong> and click <strong>Choose a file</strong>.</li>
+            <li>Choose which account the bookings belong to.</li>
+            <li>Look at the preview and confirm.</li>
+          </ol>
+          <figure style="--w: 1200px">
+            <a href="screens/manual/import-en.webp"
+              ><img
+                src="screens/manual/import-en.webp"
+                width="1800"
+                height="1440"
+                loading="lazy"
+                alt="Before anything is read in you see what is new, what was typed in by hand and what is in the book already."
+            /></a>
+            <figcaption>
+              Before anything is read in you see what is new, what was typed in by hand and what is
+              in the book already.
+            </figcaption>
+          </figure>
+          <p>
+            You may download the same days twice: what is in the book already is not added again. If
+            the file names a balance, it is compared with the book. If it differs the first time,
+            there was probably money on the account before. Then
+            <strong>Enter the difference as the opening balance</strong> helps.
+          </p>
+          <h3>When the columns do not fit</h3>
+          <p>
+            Every bank builds its CSV files differently. Unfold
+            <strong>Columns of the file</strong> and say what each column holds. The book remembers
+            it for the next file.
+          </p>
+          <figure style="--w: 1200px">
+            <a href="screens/manual/columns-en.webp"
+              ><img
+                src="screens/manual/columns-en.webp"
+                width="1800"
+                height="1350"
+                loading="lazy"
+                alt="Below each column is an example from your file."
+            /></a>
+            <figcaption>Below each column is an example from your file.</figcaption>
+          </figure>
+          <h3>Moving over from Actual</h3>
+          <p>
+            In Actual, open the settings, choose “Export data” and give the ZIP file to DomusArca.
+            Accounts, categories, bookings, schedules and budgets come along. Actual itself stays as
+            it is.
+          </p>
+          <figure style="--w: 961px">
+            <a href="screens/manual/actual-en.webp"
+              ><img
+                src="screens/manual/actual-en.webp"
+                width="1800"
+                height="1772"
+                loading="lazy"
+                alt="First you see what would come along, and whether every balance is the same."
+            /></a>
+            <figcaption>
+              First you see what would come along, and whether every balance is the same.
+            </figcaption>
+          </figure>
+        </section>
+        <section id="sorting">
+          <h2>Categories and rules</h2>
+          <p>
+            Categories say what money was spent on. They stand in groups, and a category can have
+            others below it, such as “Petrol” below “Car”. You find them under
+            <strong>Set up the book → Categories</strong>.
+          </p>
+          <figure style="--w: 1200px">
+            <a href="screens/manual/categories-en.webp"
+              ><img
+                src="screens/manual/categories-en.webp"
+                width="1800"
+                height="1230"
+                loading="lazy"
+                alt="Click a category to rename, move or hide it, or to merge it with another one."
+            /></a>
+            <figcaption>
+              Click a category to rename, move or hide it, or to merge it with another one.
+            </figcaption>
+          </figure>
+          <h3>Rules sort for you</h3>
+          <p>
+            A rule gives new bookings their category. The quickest way is to make one from a
+            booking: open it and click <strong>Make a rule from it</strong>. A rule can also split a
+            booking right away.
+          </p>
+          <figure style="--w: 641px">
+            <a href="screens/manual/rule-en.webp"
+              ><img
+                src="screens/manual/rule-en.webp"
+                width="1282"
+                height="1492"
+                loading="lazy"
+                alt="Everything with “Petrol station” in its name goes to “Car”. Below you see at once which bookings the rule fits."
+            /></a>
+            <figcaption>
+              Everything with “Petrol station” in its name goes to “Car”. Below you see at once
+              which bookings the rule fits.
+            </figcaption>
+          </figure>
+          <p>
+            If several rules fit, the first one counts. Change their order with the arrows in the
+            list. No rule overwrites what you chose yourself.
+          </p>
+        </section>
+        <section id="pots">
+          <h2>Pots</h2>
+          <p>
+            A pot sets money aside for something. The money stays on the account, it just no longer
+            counts as available.
+          </p>
+          <figure style="--w: 1200px">
+            <a href="screens/manual/pots-en.webp"
+              ><img
+                src="screens/manual/pots-en.webp"
+                width="1800"
+                height="1125"
+                loading="lazy"
+                alt="The bar shows what is left in the pot, and for goals how far you have come."
+            /></a>
+            <figcaption>
+              The bar shows what is left in the pot, and for goals how far you have come.
+            </figcaption>
+          </figure>
+          <dl>
+            <dt>For every month</dt>
+            <dd>
+              For example €680 for groceries. You choose the categories paid from it. If you like,
+              what is left goes into the next month.
+            </dd>
+            <dt>For a goal</dt>
+            <dd>
+              For example €1,800 for a holiday. The pot grows every month, and you see when the goal
+              is likely to be reached.
+            </dd>
+          </dl>
+          <figure style="--w: 501px">
+            <a href="screens/manual/goal-en.webp"
+              ><img
+                src="screens/manual/goal-en.webp"
+                width="1002"
+                height="1692"
+                loading="lazy"
+                alt="With a day given, the pot works out how much it takes each month to be there in time."
+            /></a>
+            <figcaption>
+              With a day given, the pot works out how much it takes each month to be there in time.
+            </figcaption>
+          </figure>
+          <p>
+            If you save more or less for once, change just that month: enter the amount under
+            <strong>Put in this month</strong> and click <strong>Change for this month</strong>.
+          </p>
+        </section>
+        <section id="plans">
+          <h2>Planned payments</h2>
+          <p>
+            Here is everything that comes back regularly: income, rent, contracts, instalments, and
+            what you move to savings. Overview and outlook count with it. The more complete this
+            list is, the better both of them fit.
+          </p>
+          <figure style="--w: 1200px">
+            <a href="screens/manual/plans-en.webp"
+              ><img
+                src="screens/manual/plans-en.webp"
+                width="1800"
+                height="1125"
+                loading="lazy"
+                alt="On the right the sum: what is fixed in every month and what remains for everything else."
+            /></a>
+            <figcaption>
+              On the right the sum: what is fixed in every month and what remains for everything
+              else.
+            </figcaption>
+          </figure>
+          <p>
+            Yearly and quarterly payments count in this sum with their share. All instalments
+            together are below it, with the month of the last one.
+          </p>
+          <h3>Plan a payment</h3>
+          <ol>
+            <li>Click <strong>+ Planned payment</strong>.</li>
+            <li>
+              Name it as it stands on the bank statement if you can. Then the booking of the bank is
+              recognised.
+            </li>
+            <li>Enter amount, rhythm and the first day.</li>
+            <li>Choose the kind: always the same amount, an instalment, or an estimate.</li>
+          </ol>
+          <figure style="--w: 501px">
+            <a href="screens/manual/plan-en.webp"
+              ><img
+                src="screens/manual/plan-en.webp"
+                width="1002"
+                height="2052"
+                loading="lazy"
+                alt="If a contract gets more expensive, enter the new amount with its date ahead of time."
+            /></a>
+            <figcaption>
+              If a contract gets more expensive, enter the new amount with its date ahead of time.
+            </figcaption>
+          </figure>
+          <p class="tip">
+            When the book finds something in your bookings that comes back regularly, it offers to
+            plan it.
+          </p>
+        </section>
+        <section id="outlook">
+          <h2>The outlook</h2>
+          <p>
+            The outlook puts past and coming months into one table. Above it runs the balance day by
+            day, dashed from today.
+          </p>
+          <figure style="--w: 1200px">
+            <a href="screens/manual/outlook-en.webp"
+              ><img
+                src="screens/manual/outlook-en.webp"
+                width="1800"
+                height="1470"
+                loading="lazy"
+                alt="On the left the months as they were, on the right the coming ones as planned."
+            /></a>
+            <figcaption>
+              On the left the months as they were, on the right the coming ones as planned.
+            </figcaption>
+          </figure>
+          <ul>
+            <li><strong>Grey figures</strong> are planned.</li>
+            <li>
+              <strong>Figures with ≈</strong> contain an estimate, namely everyday costs. You choose
+              whether they are estimated from the pots or from the last three months.
+            </li>
+            <li><strong>Lowest day</strong> shows how far down the account goes in that month.</li>
+          </ul>
+          <p>
+            Click a month to see every single payment. Click a figure to learn what is behind it.
+          </p>
+          <figure style="--w: 1200px">
+            <a href="screens/manual/month-en.webp"
+              ><img
+                src="screens/manual/month-en.webp"
+                width="1800"
+                height="1200"
+                loading="lazy"
+                alt="February in detail, with the balance after each payment."
+            /></a>
+            <figcaption>February in detail, with the balance after each payment.</figcaption>
+          </figure>
+        </section>
+        <section id="ways">
+          <h2>Compare ways</h2>
+          <p>
+            Repair or replace? One contract or the other? Put two to four ways side by side and let
+            the book work out what each one costs.
+          </p>
+          <ol>
+            <li>Click <strong>+ Comparison</strong> and write down your question.</li>
+            <li>Say from when and over how many months to compare.</li>
+            <li>
+              Enter the costs of each way: once, each month or each year. What something is still
+              worth at the end goes in as well.
+            </li>
+          </ol>
+          <figure style="--w: 1200px">
+            <a href="screens/manual/ways-en.webp"
+              ><img
+                src="screens/manual/ways-en.webp"
+                width="1800"
+                height="1620"
+                loading="lazy"
+                alt="The answer is at the top. Below it you see from when a way is ahead and how close it is."
+            /></a>
+            <figcaption>
+              The answer is at the top. Below it you see from when a way is ahead and how close it
+              is.
+            </figcaption>
+          </figure>
+          <h3>What if?</h3>
+          <p>
+            <strong>Show in the outlook</strong> counts one way into your coming months. You see
+            whether the account can take it. The book itself does not change.
+          </p>
+          <figure style="--w: 1200px">
+            <a href="screens/manual/whatif-en.webp"
+              ><img
+                src="screens/manual/whatif-en.webp"
+                width="1800"
+                height="1200"
+                loading="lazy"
+                alt="The electric bike would cost less in the long run, but after buying it the account dips below zero at times."
+            /></a>
+            <figcaption>
+              The electric bike would cost less in the long run, but after buying it the account
+              dips below zero at times.
+            </figcaption>
+          </figure>
+        </section>
+        <section id="reports">
+          <h2>Reports</h2>
+          <p>
+            Here a year stands beside the year before, by groups and categories. While the year is
+            still running, the year before counts only up to the same day. So you compare like with
+            like.
+          </p>
+          <figure style="--w: 1200px">
+            <a href="screens/manual/reports-en.webp"
+              ><img
+                src="screens/manual/reports-en.webp"
+                width="1800"
+                height="1470"
+                loading="lazy"
+                alt="Groups unfold. Click a figure to see its bookings."
+            /></a>
+            <figcaption>Groups unfold. Click a figure to see its bookings.</figcaption>
+          </figure>
+          <p>
+            Transfers, opening balances and corrections do not count, because they are neither
+            income nor expenses.
+          </p>
+        </section>
+        <section id="wealth">
+          <h2>What we have</h2>
+          <p>
+            All accounts side by side: current account, cash, savings, investments and loans. What
+            goes up and down, like investments, stands apart and never counts as available.
+          </p>
+          <figure style="--w: 1200px">
+            <a href="screens/manual/wealth-en.webp"
+              ><img
+                src="screens/manual/wealth-en.webp"
+                width="1800"
+                height="1125"
+                loading="lazy"
+                alt="The large figure is everything together, less debts and without what goes up and down."
+            /></a>
+            <figcaption>
+              The large figure is everything together, less debts and without what goes up and down.
+            </figcaption>
+          </figure>
+          <p>
+            <strong>+ Account</strong> adds another one. The tick
+            <strong>For everyday life</strong> decides whether an account counts for the available
+            amount and in the outlook. If it has an overdraft, enter it, so the overview can warn
+            you properly.
+          </p>
+          <h3>Put a balance right</h3>
+          <p>
+            Count your cash or look at the bank, and enter what is really there. The difference is
+            booked as a correction, not as an expense.
+          </p>
+          <figure style="--w: 501px">
+            <a href="screens/manual/correct-en.webp"
+              ><img
+                src="screens/manual/correct-en.webp"
+                width="1002"
+                height="1492"
+                loading="lazy"
+                alt="There is €14.30 less in the wallet than in the book."
+            /></a>
+            <figcaption>There is €14.30 less in the wallet than in the book.</figcaption>
+          </figure>
+          <h3>Loans</h3>
+          <p>
+            Enter the interest of a loan and plan its instalment, and you get a repayment plan: what
+            is still owed, when it is paid off, what the interest will still cost and how large the
+            final instalment is.
+          </p>
+          <figure style="--w: 741px">
+            <a href="screens/manual/loan-en.webp"
+              ><img
+                src="screens/manual/loan-en.webp"
+                width="1482"
+                height="1812"
+                loading="lazy"
+                alt="The repayment plan by year. Each year unfolds."
+            /></a>
+            <figcaption>The repayment plan by year. Each year unfolds.</figcaption>
+          </figure>
+        </section>
+        <section id="together">
+          <h2>Sharing a book</h2>
+          <p>Several people can keep the same book, each with an account of their own.</p>
+          <ol>
+            <li>Open <strong>Workbench → Users</strong> and click <strong>+ User</strong>.</li>
+            <li>
+              Enter name and e-mail address. DomusArca does not send e-mails yet, it shows you a
+              link instead. Pass it on in person. It is valid for seven days and works once.
+            </li>
+            <li>
+              In the household book, open <strong>Set up the book → People</strong> and let the
+              person in.
+            </li>
+          </ol>
+          <figure style="--w: 1200px">
+            <a href="screens/manual/users-en.webp"
+              ><img
+                src="screens/manual/users-en.webp"
+                width="1800"
+                height="1125"
+                loading="lazy"
+                alt="The Workbench lists everybody who may sign in. Kim is invited."
+            /></a>
+            <figcaption>The Workbench lists everybody who may sign in. Kim is invited.</figcaption>
+          </figure>
+          <figure style="--w: 641px">
+            <a href="screens/manual/people-en.webp"
+              ><img
+                src="screens/manual/people-en.webp"
+                width="1282"
+                height="892"
+                loading="lazy"
+                alt="In the book you decide what somebody may do: everything, enter and change, or only look."
+            /></a>
+            <figcaption>
+              In the book you decide what somebody may do: everything, enter and change, or only
+              look.
+            </figcaption>
+          </figure>
+          <p>Whoever is not let in does not learn that the book exists.</p>
+        </section>
+        <section id="safe">
+          <h2>Undo, back up, take along</h2>
+          <h3>Every change can be taken back</h3>
+          <p>
+            After each change a bar at the bottom says what happened and offers
+            <strong>Undo</strong>. Older changes are under
+            <strong>Set up the book → What was changed</strong>, which holds the last hundred.
+          </p>
+          <figure style="--w: 1200px">
+            <a href="screens/manual/undo-en.webp"
+              ><img
+                src="screens/manual/undo-en.webp"
+                width="1800"
+                height="1125"
+                loading="lazy"
+                alt="Clicked the wrong thing? One click on “Undo” is enough."
+            /></a>
+            <figcaption>Clicked the wrong thing? One click on “Undo” is enough.</figcaption>
+          </figure>
+          <figure style="--w: 641px">
+            <a href="screens/manual/history-en.webp"
+              ><img
+                src="screens/manual/history-en.webp"
+                width="1282"
+                height="932"
+                loading="lazy"
+                alt="What was changed, when and by whom."
+            /></a>
+            <figcaption>What was changed, when and by whom.</figcaption>
+          </figure>
+          <h3>Taking your data along</h3>
+          <p>
+            Under <strong>Set up the book → Name and data</strong> you download the whole book as a
+            file (JSON). It makes a book again at any time, on another server too. You also get the
+            bookings as a table for a spreadsheet.
+          </p>
+          <figure style="--w: 641px">
+            <a href="screens/manual/data-en.webp"
+              ><img
+                src="screens/manual/data-en.webp"
+                width="1282"
+                height="1692"
+                loading="lazy"
+                alt="This is also where a book is renamed or removed for good."
+            /></a>
+            <figcaption>This is also where a book is renamed or removed for good.</figcaption>
+          </figure>
+          <p class="tip">
+            This file does not replace a backup, because it holds no users and no history of
+            changes. So back up the folder <code>data</code> regularly. How to do that and how to
+            update is in the
+            <a href="https://github.com/motom001/domusarca/blob/main/README.md#on-your-server"
+              >guide for your server</a
+            >.
+          </p>
+        </section>
+        <section id="phone">
+          <h2>On the phone</h2>
+          <p>
+            DomusArca also runs in the browser of your phone. Put the page on your home screen and
+            it is one tap away.
+          </p>
+          <div class="pair">
+            <figure style="--w: 390px">
+              <a href="screens/manual/phone-overview-en.webp"
+                ><img
+                  src="screens/manual/phone-overview-en.webp"
+                  width="780"
+                  height="1560"
+                  loading="lazy"
+                  alt="The most important figure first, the pages of the book follow below."
+              /></a>
+              <figcaption>
+                The most important figure first, the pages of the book follow below.
+              </figcaption>
+            </figure>
+            <figure style="--w: 390px">
+              <a href="screens/manual/phone-booking-en.webp"
+                ><img
+                  src="screens/manual/phone-booking-en.webp"
+                  width="780"
+                  height="1560"
+                  loading="lazy"
+                  alt="Enter the amount, tap a name, done."
+              /></a>
+              <figcaption>Enter the amount, tap a name, done.</figcaption>
+            </figure>
+            <figure style="--w: 390px">
+              <a href="screens/manual/phone-pots-en.webp"
+                ><img
+                  src="screens/manual/phone-pots-en.webp"
+                  width="780"
+                  height="1560"
+                  loading="lazy"
+                  alt="Pots are quick to check, too."
+              /></a>
+              <figcaption>Pots are quick to check, too.</figcaption>
+            </figure>
+          </div>
+          <p>
+            On the go a few taps are enough: names and categories you use often are there as
+            buttons, and the name brings its category and account along. Another account or day? Tap
+            <strong>More</strong>.
+          </p>
+        </section>
+        <section id="account">
+          <h2>My account and the Workbench</h2>
+          <p>
+            Open <strong>My account</strong> through your name at the top right. It concerns only
+            you.
+          </p>
+          <figure style="--w: 1200px">
+            <a href="screens/manual/account-en.webp"
+              ><img
+                src="screens/manual/account-en.webp"
+                width="1800"
+                height="1125"
+                loading="lazy"
+                alt="My account is a window over the page you are on."
+            /></a>
+            <figcaption>My account is a window over the page you are on.</figcaption>
+          </figure>
+          <dl>
+            <dt>Account</dt>
+            <dd>Name, picture, language and e-mail address.</dd>
+            <dt>Security</dt>
+            <dd>Password, passkeys, a second factor and the devices you are signed in on.</dd>
+            <dt>Interfaces</dt>
+            <dd>Keys for your own programs that should reach your data.</dd>
+            <dt>Display</dt>
+            <dd>Font size, colours and column widths.</dd>
+          </dl>
+          <p>
+            The <strong>Workbench</strong> is where you run the installation: users, region,
+            languages and looks, and also log, errors and versions.
+          </p>
+          <figure style="--w: 1200px">
+            <a href="screens/manual/workbench-en.webp"
+              ><img
+                src="screens/manual/workbench-en.webp"
+                width="1800"
+                height="1125"
+                loading="lazy"
+                alt="The overview of the Workbench says whether anything needs doing."
+            /></a>
+            <figcaption>
+              The overview of the Workbench says whether anything needs doing.
+            </figcaption>
+          </figure>
+        </section>
+        <section id="help">
+          <h2>When something does not work</h2>
+          <dl>
+            <dt>Somebody forgot their password.</dt>
+            <dd>
+              Whoever manages users opens the person under <strong>Workbench → Users</strong> and
+              creates a password link in <strong>Sign-in and security</strong>. It is valid for one
+              hour.
+            </dd>
+            <dt>The invitation link leads nowhere.</dt>
+            <dd>
+              Then the server does not know its own address. Enter it as
+              <code>DOMUSARCA_PUBLIC_URL</code> in <code>docker-compose.yml</code> and start again.
+            </dd>
+            <dt>Passkeys cannot be set up.</dt>
+            <dd>
+              They need an address with https. Put a reverse proxy in front of DomusArca for that.
+            </dd>
+            <dt>The file of my bank is not read.</dt>
+            <dd>
+              Check that it is CSV, CAMT.053 or MT940 and holds only one account. PDF statements
+              cannot be read in.
+            </dd>
+            <dt>A purchase is there twice.</dt>
+            <dd>
+              Look under <strong>Bookings</strong> at <strong>To look at</strong>. Purchases and
+              their debits can be joined there.
+            </dd>
+            <dt>The available amount looks wrong.</dt>
+            <dd>
+              First compare the balances with your bank and put them right. Then check that income
+              and contracts are planned.
+            </dd>
+          </dl>
+          <p>
+            None of this helps, or something is missing?
+            <a href="https://github.com/motom001/domusarca/issues/new/choose">Tell us on GitHub</a>.
+            Please leave out real amounts, names and account numbers, because everybody can read
+            along there.
+          </p>
+        </section>
+      </div>
+    </main>
+    <footer>
+      <p>This page sets no cookies and loads nothing from other providers.</p>
+      <a href="./?en">Home page</a><a href="legal-notice.html">Legal notice and privacy</a
+      ><a href="de/handbuch.html" lang="de" hreflang="de">Deutsch</a>
+    </footer>
+  </body>
+</html>

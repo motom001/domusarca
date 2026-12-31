@@ -6,6 +6,8 @@
 
 A household budget app that runs at home.
 
+**Manual, with pictures:** <https://motom001.github.io/domusarca/manual.html>
+
 **Status:** the first version is ready to try. Get to know it with the made-up example or a copy of your figures before you rely on it. It is made with the packages of [basis-app](https://github.com/motom001/basis-app).
 
 ## On your server
