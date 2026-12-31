@@ -313,6 +313,35 @@ const WORDS = {
     "Das Buch wurde inzwischen geändert. Die Vorschau ist wieder aktuell, bitte sieh noch einmal darauf.",
   ],
 
+  "book.first": ["A good way to begin", "So fängst du gut an"],
+  "book.first.accounts": ["Enter what is on your accounts", "Kontostände eintragen"],
+  "book.first.accounts.why": [
+    "Choose an account and put its balance right. Your purse is an account too.",
+    "Wähle ein Konto und berichtige seinen Stand. Auch deine Geldbörse ist ein Konto.",
+  ],
+  "book.first.files": ["Read in files", "Dateien einlesen"],
+  "book.first.files.why": [
+    "Bookings downloaded from your bank save you the typing.",
+    "Buchungen, die du bei deiner Bank herunterlädst, sparen dir das Abtippen.",
+  ],
+  "book.first.plans": ["Plan income and contracts", "Einnahmen und Verträge einplanen"],
+  "book.first.plans.why": [
+    "Then you see here what is still available until money comes in again.",
+    "Dann siehst du hier, was bis zum nächsten Geldeingang noch verfügbar ist.",
+  ],
+  "book.first.pots": ["Set up pots", "Töpfe anlegen"],
+  "book.first.pots.why": [
+    "For everyday life and for goals, whenever you like.",
+    "Für den Alltag und für Ziele, wann immer du magst.",
+  ],
+  "book.plans.empty": [
+    "Enter what comes back regularly: income, rent, contracts, instalments. The overview and the outlook count with it.",
+    "Trag ein, was regelmäßig wiederkommt: Einnahmen, Miete, Verträge, Raten. Überblick und Ausblick rechnen damit.",
+  ],
+  "book.pots.empty": [
+    "A pot sets money aside for something: shopping for a month, or a holiday to save for. The money stays where it is.",
+    "Ein Topf hält Geld für etwas zurück: den Einkauf eines Monats oder einen Urlaub, auf den du sparst. Das Geld bleibt, wo es ist.",
+  ],
   "book.todo": ["When you have a moment", "Wenn du Zeit hast"],
   "book.todo.uncategorised_one": ["1 booking without a category", "1 Buchung ohne Kategorie"],
   "book.todo.uncategorised_other": [

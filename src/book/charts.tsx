@@ -16,6 +16,8 @@ export function ticks(low: number, high: number): number[] {
   const step = ([1, 2, 5, 10].find((n) => n * power >= raw) ?? 10) * power;
   const out: number[] = [];
   for (let v = Math.floor(from / step) * step; v < to + step; v += step) out.push(v);
+  // Nothing but zeros still needs a scale to stand on.
+  if (out.length < 2) out.push(step);
   return out;
 }
 
