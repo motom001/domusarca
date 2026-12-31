@@ -27,6 +27,13 @@ export function parseMoney(text: string): number | null {
   return Number.isSafeInteger(cents) ? sign * cents || 0 : null;
 }
 
+/** Reads an interest such as "3,875" or "4.9 %" as thousandths of a percent; null when it is none. */
+export function parseRate(text: string): number | null {
+  const m = /^(\d{1,3})(?:[.,](\d{1,3}))?\s*%?$/u.exec(text.trim());
+  const rate = m ? Number(m[1]) * 1000 + Number((m[2] ?? "").padEnd(3, "0")) : null;
+  return rate !== null && rate <= 100_000 ? rate : null;
+}
+
 export type PartMode = "amount" | "percent" | "rest";
 
 export interface PartInput {

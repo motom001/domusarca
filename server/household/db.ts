@@ -88,6 +88,12 @@ const MIGRATIONS = [
   ALTER TABLE transactions ADD COLUMN covers_id TEXT;
   CREATE INDEX transactions_covers ON transactions (covers_id);
   `,
+  // Loans and new prices.
+  `
+  ALTER TABLE accounts ADD COLUMN interest INTEGER;
+  ALTER TABLE plans ADD COLUMN prices TEXT NOT NULL DEFAULT '[]';
+  ALTER TABLE plans ADD COLUMN last_amount INTEGER;
+  `,
   `
   ALTER TABLE categories ADD COLUMN parent_id TEXT REFERENCES categories(id);
   CREATE INDEX categories_parent ON categories (parent_id);

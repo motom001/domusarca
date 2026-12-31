@@ -1,6 +1,7 @@
 /** Bookings: one row each, whatever they are split into, with their parts below. */
 import { addDays, daysBetween, occurrences, type Unit } from "../../shared/dates.ts";
 import type { Part, Transaction } from "../../shared/model.ts";
+import { amountOn, type Price } from "../../shared/plans.ts";
 import { splitAmount, type PartMode } from "../../shared/money.ts";
 import { newId, type Edit, type HouseholdDb, type Row } from "./db.ts";
 import { Refused } from "./fields.ts";
@@ -217,19 +218,37 @@ export function removeTransaction(db: HouseholdDb, edit: Edit, t: Transaction) {
   }
 }
 
-export interface PlanRow extends Row {
+/** How long a planned payment without a booking still counts as open. */
+export const OPEN_DAYS = 10;
+
+export interface PlanRow {
   id: string;
   name: string;
   account_id: string;
   to_account_id: string | null;
   category_id: string | null;
   amount: number;
+  prices: readonly Price[];
+  last_amount: number | null;
   kind: "fixed" | "installment" | "estimate";
   unit: Unit;
   every: number;
   start: string;
   end: string | null;
+  paused: number;
+  note: string;
+  source_id: string | null;
 }
+
+export const plansIn = (db: HouseholdDb, book: string): PlanRow[] =>
+  db
+    .all<Omit<PlanRow, "prices"> & { prices: string }>(
+      "SELECT * FROM plans WHERE book_id = ? ORDER BY paused, name",
+      book,
+    )
+    .map((p) => ({ ...p, prices: JSON.parse(p.prices) as Price[] }));
+export const activePlans = (db: HouseholdDb, book: string) =>
+  plansIn(db, book).filter((p) => p.paused === 0);
 
 /** Small letters and figures only, without accents and marks. */
 export const plain = (s: string) =>
@@ -254,6 +273,14 @@ export const nameKey = (s: string) =>
     .slice(0, 3)
     .join(" ");
 
+export interface PlanMatch {
+  readonly plan_id: string;
+  readonly plan_date: string;
+  readonly name: string;
+  readonly category_id: string | null;
+  readonly to_account_id: string | null;
+}
+
 /**
  * The planned payment a booking fulfils: same account and direction, nearly the same amount, within a week of
  * the day, and the same name. Without a matching name the amount must be exact and no round one: many things cost 100 euros.
@@ -262,15 +289,17 @@ export function matchPlan(
   db: HouseholdDb,
   plans: readonly PlanRow[],
   t: { account_id: string; date: string; amount: number; payee: string; note: string },
-): { plan_id: string; plan_date: string; name: string; category_id: string | null } | null {
+): PlanMatch | null {
   let best: { plan: PlanRow; date: string; far: number } | null = null;
   for (const plan of plans) {
     if (plan.account_id !== t.account_id || Math.sign(plan.amount) !== Math.sign(t.amount))
       continue;
-    const off = Math.abs(plan.amount - t.amount) / Math.max(1, Math.abs(plan.amount));
-    if (off > (plan.kind === "estimate" ? 0.4 : 0.15)) continue;
-    if (!sameName(`${t.payee} ${t.note}`, plan.name) && (off > 0 || t.amount % 500 === 0)) continue;
+    const named = sameName(`${t.payee} ${t.note}`, plan.name);
     for (const date of occurrences(plan, addDays(t.date, -7), addDays(t.date, 7))) {
+      const amount = amountOn(plan, date);
+      const off = Math.abs(amount - t.amount) / Math.max(1, Math.abs(amount));
+      if (off > (plan.kind === "estimate" ? 0.4 : 0.15)) continue;
+      if (!named && (off > 0 || t.amount % 500 === 0)) continue;
       const far = Math.abs(daysBetween(date, t.date)) + off * 100;
       if (best && best.far <= far) continue;
       if (db.one("SELECT 1 FROM transactions WHERE plan_id = ? AND plan_date = ?", plan.id, date))
@@ -284,12 +313,39 @@ export function matchPlan(
         plan_date: best.date,
         name: best.plan.name,
         category_id: best.plan.category_id,
+        to_account_id: best.plan.to_account_id,
       }
     : null;
 }
 
-export const activePlans = (db: HouseholdDb, book: string) =>
-  db.all<PlanRow>("SELECT * FROM plans WHERE book_id = ? AND paused = 0", book);
+/**
+ * An instalment that left the everyday account lowers the loan too. Loans rarely come as files of their own,
+ * so the booking becomes a transfer with its other half; if that half is already there, it is left to be paired.
+ */
+export function payLoan(
+  db: HouseholdDb,
+  edit: Edit,
+  row: Row & { id: string; date: string; amount: number },
+  plan: PlanMatch | null,
+): boolean {
+  const loan = plan?.to_account_id;
+  if (!loan || !db.one("SELECT 1 FROM accounts WHERE id = ? AND kind = 'loan'", loan)) return false;
+  const there = db.one(
+    `SELECT 1 FROM transactions WHERE account_id = ? AND amount = ? AND kind = 'normal'
+     AND date BETWEEN ? AND ?`,
+    ...[loan, -row.amount, addDays(row.date, -4), addDays(row.date, 4)],
+  );
+  if (there) return false;
+  const other = newId();
+  edit.put("transactions", { ...row, kind: "transfer", transfer_id: other });
+  edit.put("transactions", {
+    ...row,
+    ...{ id: other, account_id: loan, amount: -row.amount, kind: "transfer", transfer_id: row.id },
+    // Without an id of a file, so that a file of the loan can still be joined with it.
+    ...{ state: "booked", source: "manual", source_id: null, plan_id: null, plan_date: null },
+  });
+  return true;
+}
 
 /** The categories used last for each name, to suggest them for new bookings. Splits teach nothing. */
 export function habits(db: HouseholdDb, book: string): Map<string, string> {

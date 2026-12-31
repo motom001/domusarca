@@ -267,6 +267,42 @@ describe("the household book", () => {
     expect(screen.getByRole("rowheader", { name: "Directly in Car" })).toBeTruthy();
   });
 
+  it("shows how a loan is paid off and adds its interest", async () => {
+    const { data } = await ask<{ accounts: MoneyAccount[] }>("GET", `/books/${book}`);
+    const loan = data.accounts.find((a) => a.kind === "loan") as MoneyAccount;
+    open(`/book/wealth/${loan.id}`);
+    fireEvent.click(await screen.findByRole("button", { name: "2028" }));
+    expect(screen.getByRole("rowheader", { name: "June 16" })).toBeTruthy();
+    expect(screen.queryByText("Open after the last instalment")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Add the interest" }));
+    await vi.waitFor(() =>
+      expect(screen.queryByRole("button", { name: "Add the interest" })).toBeNull(),
+    );
+  });
+
+  it("plans the instalment of a loan with a new amount and a final one", async () => {
+    const { data } = await ask<{ id: string }>("POST", `/books/${book}/accounts`, {
+      ...{ name: "House", kind: "loan", interest: 3000 },
+    });
+    open("/book/plans/new", `?to=${data.id}`);
+    fireEvent.change(await screen.findByLabelText(/^Name/u), { target: { value: "House bank" } });
+    fireEvent.change(screen.getByLabelText("Amount"), { target: { value: "500" } });
+    fireEvent.change(screen.getByLabelText(/^Last on/u), { target: { value: "2030-03-15" } });
+    fireEvent.change(screen.getByLabelText(/^Last amount/u), { target: { value: "2000" } });
+    fireEvent.click(screen.getByRole("button", { name: "+ New amount from a day on" }));
+    fireEvent.change(screen.getByLabelText("From", { selector: "input" }), {
+      target: { value: "2028-01-01" },
+    });
+    fireEvent.change(screen.getByLabelText("New amount"), { target: { value: "600" } });
+    fireEvent.click(screen.getByRole("button", { name: /planned payment$/iu }));
+    expect(await screen.findByText("Payment planned")).toBeTruthy();
+    const after = await ask<{ plans: Plan[] }>("GET", `/books/${book}`);
+    expect(after.data.plans.find((p) => p.name === "House bank")).toMatchObject({
+      ...{ to_account_id: data.id, amount: -50_000, last_amount: -200_000 },
+      prices: [{ from: "2028-01-01", amount: -60_000 }],
+    });
+  });
+
   it("takes a change back from the history", async () => {
     open("/book/settings/category-new");
     fireEvent.change(await screen.findByLabelText("Name"), { target: { value: "Garden" } });

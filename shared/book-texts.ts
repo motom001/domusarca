@@ -542,6 +542,18 @@ const WORDS = {
   "book.plan.start": ["First on", "Zum ersten Mal am"],
   "book.plan.end": ["Last on", "Zum letzten Mal am"],
   "book.plan.end.hint": ["Empty when it goes on", "Leer, wenn sie weiterläuft"],
+  "book.plan.first-amount": ["Amount at first", "Betrag am Anfang"],
+  "book.plan.last-amount": ["Last amount", "Letzter Betrag"],
+  "book.plan.last-amount.hint": [
+    "Only when it differs, such as a final instalment",
+    "Nur wenn er abweicht, etwa bei einer Schlussrate",
+  ],
+  "book.plan.price.add": ["New amount from a day on", "Neuer Betrag ab einem Tag"],
+  "book.plan.price.from": ["From", "Ab"],
+  "book.plan.price.amount": ["New amount", "Neuer Betrag"],
+  "book.plan.price.remove": ["Remove new amount {nr}", "Neuen Betrag {nr} entfernen"],
+  "book.plan.next-price": ["{amount} from {day}", "ab {day}: {amount}"],
+  "book.plan.next-price.label": ["Changes", "Ändert sich"],
   "book.plan.kind": ["Kind", "Art"],
   "book.plan.kind.fixed": ["Always this amount", "Immer dieser Betrag"],
   "book.plan.kind.installment": ["Instalment", "Rate"],
@@ -707,6 +719,40 @@ const WORDS = {
   "book.kind-of.depot": ["Investments", "Depot"],
   "book.kind-of.crypto": ["Crypto", "Krypto"],
   "book.kind-of.other": ["Other", "Anderes"],
+  "book.loan": ["Repayment plan", "Tilgungsplan"],
+  "book.loan.no-interest": [
+    "Enter the interest below, then this shows how the loan is paid off.",
+    "Trag unten den Zins ein, dann steht hier, wie der Kredit abbezahlt wird.",
+  ],
+  "book.loan.no-debt": [
+    "Enter below how much is still owed, then this shows how the loan is paid off.",
+    "Trag unten ein, wie viel noch offen ist, dann steht hier, wie der Kredit abbezahlt wird.",
+  ],
+  "book.loan.plan": ["Plan the instalment", "Rate einplanen"],
+  "book.loan.missing": [
+    "{amount} of interest up to {day} is worked out but not on the account yet.",
+    "Bis {day} sind {amount} Zinsen berechnet, die noch nicht auf dem Konto stehen.",
+  ],
+  "book.loan.add-interest": ["Add the interest", "Zinsen eintragen"],
+  "book.loan.debt": ["Still owed", "Noch offen"],
+  "book.loan.rate": ["Interest per year", "Zins im Jahr"],
+  "book.loan.rate.hint": [
+    "The fixed borrowing rate from the contract",
+    "Der gebundene Sollzins aus dem Vertrag",
+  ],
+  "book.loan.paid-off": ["Paid off on", "Abbezahlt am"],
+  "book.loan.final": ["Final instalment", "Schlussrate"],
+  "book.loan.open": ["Open after the last instalment", "Nach der letzten Rate noch offen"],
+  "book.loan.interest-left": ["Interest still to come", "Zinsen, die noch kommen"],
+  "book.loan.too-small": [
+    "The instalments do not cover the interest, so the debt keeps growing.",
+    "Die Raten decken die Zinsen nicht, deshalb wächst die Schuld weiter.",
+  ],
+  "book.loan.year": ["Year", "Jahr"],
+  "book.loan.payment": ["Paid", "Gezahlt"],
+  "book.loan.interest": ["Interest", "Zinsen"],
+  "book.loan.principal": ["Repayment", "Tilgung"],
+  "book.loan.debt-after": ["Still owed", "Noch offen"],
   "book.wealth.lead": [
     "Everything together. Choose an account to see its course or put its balance right.",
     "Alles zusammen. Wähle ein Konto, um seinen Verlauf zu sehen oder den Stand zu berichtigen.",
@@ -730,6 +776,10 @@ const WORDS = {
   "book.correct.lead": [
     "Count your cash or look at the bank, and enter what is really there. The difference is booked as a correction.",
     "Zähl dein Bargeld oder schau bei der Bank nach und trag ein, was wirklich da ist. Der Unterschied wird als Berichtigung gebucht.",
+  ],
+  "book.correct.loan": [
+    "Enter what the statement of the bank says. The difference becomes a correction everybody can see.",
+    "Trag ein, was auf dem Auszug der Bank steht. Der Unterschied wird eine Berichtigung, die jeder sieht.",
   ],
   "book.correct.volatile": [
     "Enter what it is worth today. The difference is booked as a correction, not as income.",
@@ -896,6 +946,10 @@ const WORDS = {
   "book.error.same-account": [
     "Please choose two different accounts.",
     "Bitte wähle zwei verschiedene Konten.",
+  ],
+  "book.error.price-before-start": [
+    "A new amount has to begin after the first payment.",
+    "Ein neuer Betrag muss nach der ersten Zahlung beginnen.",
   ],
   "book.error.end-before-start": ["The end is before the start.", "Das Ende liegt vor dem Anfang."],
   "book.error.split-empty": [

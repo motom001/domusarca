@@ -8,6 +8,8 @@ import {
   occurrences,
   type Unit,
 } from "../../shared/dates.ts";
+import { payOff } from "../../shared/loan.ts";
+import type { Price } from "../../shared/plans.ts";
 import type { WayOption } from "../../shared/ways.ts";
 import { newId, type Edit, type HouseholdDb } from "./db.ts";
 
@@ -128,6 +130,7 @@ export function fillExample(db: HouseholdDb, book: string, today: string, langua
     const cash = account(say("Wallet", "Geldbörse"), "cash", true, 1);
     const savings = account(say("Savings", "Tagesgeld"), "savings", false, 2);
     const depot = account("Depot", "depot", false, 3);
+    const loan = account(say("Car loan", "Autokredit"), "loan", false, 4, { interest: 4_900 });
 
     let nr = 0;
     interface More {
@@ -204,6 +207,7 @@ export function fillExample(db: HouseholdDb, book: string, today: string, langua
     book1(cash, opening, 6_500, "", null, { kind: "opening" });
     book1(savings, opening, 420_000, "", null, { kind: "opening" });
     book1(depot, opening, 265_000, "", null, { kind: "opening" });
+    book1(loan, opening, -900_000, "", null, { kind: "opening" });
 
     const plan = (
       name: string,
@@ -217,6 +221,8 @@ export function fillExample(db: HouseholdDb, book: string, today: string, langua
         startMonth?: string;
         endMonth?: string;
         to?: string;
+        last?: number;
+        prices?: readonly Price[];
       } = {},
     ) => {
       const id = newId();
@@ -238,6 +244,8 @@ export function fillExample(db: HouseholdDb, book: string, today: string, langua
         },
         category_id: category ? (cat[category] as string) : null,
         kind: more.kind ?? "fixed",
+        last_amount: more.last ?? null,
+        prices: JSON.stringify(more.prices ?? []),
       });
       for (const date of occurrences({ start, end, unit, every }, start, today))
         book1(giro, date, amount, name, category, {
@@ -249,7 +257,9 @@ export function fillExample(db: HouseholdDb, book: string, today: string, langua
     plan(say("Salary, Muster workshop", "Gehalt Werkstatt Muster"), 1, 121_000, "salary");
     plan(say("Rent, Muster housing", "Miete Musterbau"), 3, -134_000, "rent");
     plan(say("Energy, Musterstadt", "Stadtwerke Musterstadt"), 5, -16_400, "energy");
-    plan(say("Internet, Netzfunk", "Internet Netzfunk"), 12, -3_995, "net");
+    plan(say("Internet, Netzfunk", "Internet Netzfunk"), 12, -3_995, "net", {
+      prices: [{ from: `${addMonths(month, 2)}-01`, amount: -4_495 }],
+    });
     plan(say("Mobile phones, Netzfunk", "Handys Netzfunk"), 12, -2_798, "net");
     plan(say("Films and series", "Filme und Serien"), 18, -1_299, "hobby");
     plan(say("Music school", "Musikschule"), 15, -4_800, "hobby");
@@ -269,7 +279,24 @@ export function fillExample(db: HouseholdDb, book: string, today: string, langua
     plan(say("Sofa, instalment", "Sofa, Rate"), 21, -7_250, "furniture", {
       ...{ kind: "installment", startMonth: addMonths(month, -8), endMonth: addMonths(month, 3) },
     });
-    plan(say("To savings", "Aufs Tagesgeld"), 28, -60_000, null, { to: savings });
+    plan(say("To savings", "Aufs Tagesgeld"), 28, -42_000, null, { to: savings });
+    // Three years of a car: the final instalment pays whatever is left.
+    const ends = addMonths(month, 22);
+    const instalments = payOff(
+      { debt: 900_000, since: opening },
+      4_900,
+      occurrences({ start: `${first}-16`, unit: "month", every: 1 }, opening, `${ends}-16`).map(
+        (date) => ({ date, plan_id: null, amount: date.startsWith(ends) ? 900_000 : 18_000 }),
+      ),
+    );
+    plan(say("Car loan, instalment", "Autokredit, Rate"), 16, -18_000, null, {
+      ...{ to: loan, endMonth: ends, last: -(instalments.at(-1)?.amount ?? 0) },
+    });
+    // The interest of the newest instalment is still to be added.
+    for (const row of instalments.filter((r) => r.date <= today).slice(0, -1))
+      book1(loan, row.date, -row.interest, "", null, {
+        ...{ kind: "adjust", note: say("Interest", "Zinsen") },
+      });
     plan(say("Fund savings plan", "Fonds-Sparplan"), 4, -10_000, null, { to: depot });
 
     const shops: Words = ["Market on the corner", "Markt am Eck"];
