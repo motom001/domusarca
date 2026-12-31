@@ -8,6 +8,25 @@ A household budget app that runs at home.
 
 **Status:** the first version is being built ([milestone](https://github.com/motom001/domusarca/milestone/1)). It is made with the packages of [basis-app](https://github.com/motom001/basis-app).
 
+## On your server
+
+You need Docker, for example on a NAS (amd64 or arm64). There is nothing to build.
+
+1. Make a folder for DomusArca with an empty folder `data` in it, and put [`docker-compose.yml`](docker-compose.yml) beside `data`. If port 8090 is taken, change it there.
+2. Start it with `docker compose up -d`, or make a project from this folder in the Docker app of your NAS.
+3. Read the first account and its password in the log (`docker compose logs domusarca`). The password is shown only after the first start; change it under _My account_.
+4. Open `http://<your server>:8090`. The address `localhost:3000` in the log counts only inside the container.
+
+If you did not note the password and have entered nothing yet, stop the container, empty `data` and start again.
+
+**Update:** `docker compose pull`, then `docker compose up -d`. Your data stays in `data`. To go back to an earlier version, bring back a copy of `data` from before the update too.
+
+**Back up:** `docker compose stop`, copy the whole folder `data` to another device, `docker compose start`. To restore, stop, put the copy in place of `data`, and start. DomusArca also keeps a daily copy of the books for 14 days in `data/backups`; those lie on the same disk and hold no accounts of people.
+
+The container gives up root right after the start and can write only to `data`. The tag `next` always holds the newest state; every build also has a tag of its own (`sha-…`).
+
+Passkeys and access from outside need https: put a reverse proxy in front and set `DOMUSARCA_PUBLIC_URL` to its address.
+
 ## Try it
 
 ```sh
@@ -17,7 +36,7 @@ npm run dev
 
 The terminal shows the address and the first account (`admin@example.org` with a password that is shown only once). Open the example to look around in a made-up household. To start over, delete the folder `.data`.
 
-## For people
+## Without Docker
 
 ```sh
 npm run build

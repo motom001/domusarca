@@ -1,0 +1,27 @@
+# DomusArca on your own server or NAS. Put this file into a folder of its own, then:
+#   docker compose up -d              start
+#   docker compose logs domusarca     shows the first account and its password, only after the first start
+# How to update and back up: https://github.com/motom001/domusarca#on-your-server
+
+services:
+  domusarca:
+    image: ghcr.io/motom001/domusarca:next
+    container_name: domusarca
+    restart: unless-stopped
+    ports:
+      # The address is http://<your server>:8090. If 8090 is taken, change only this first number.
+      - "8090:3000"
+    environment:
+      # Decides when a new day begins.
+      TZ: Europe/Berlin
+      # The address people use, for the links that invite others. Passkeys need one with https (reverse proxy).
+      # DOMUSARCA_PUBLIC_URL: http://nas.example.org:8090
+    volumes:
+      # Everything DomusArca keeps lies in the folder "data" beside this file. It outlives every update.
+      - ./data:/data
+    # The start hands the folder to an ordinary user and gives up root; nothing else is allowed or writable.
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    cap_add: [SETUID, SETGID, CHOWN]
+    security_opt: ["no-new-privileges:true"]
