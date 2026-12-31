@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.4.0](https://github.com/motom001/domusarca/compare/v0.3.0...v0.4.0) (2026-12-31)
+
+
+### Features
+
+* show the first version on the website ([#27](https://github.com/motom001/domusarca/issues/27)) ([ae60aa9](https://github.com/motom001/domusarca/commit/ae60aa9af07f8b4e2143eccb883471506c6886e6)), refs [#26](https://github.com/motom001/domusarca/issues/26)
+* show the sums of each view on a phone and lead to a new booking ([#31](https://github.com/motom001/domusarca/issues/31)) ([b100cad](https://github.com/motom001/domusarca/commit/b100cad40c04853f8f9aa87f2bc00ffba799de63)), refs [#30](https://github.com/motom001/domusarca/issues/30)
+
+
+### Bug Fixes
+
+* keep amounts in one piece on a phone ([#29](https://github.com/motom001/domusarca/issues/29)) ([213cedc](https://github.com/motom001/domusarca/commit/213cedce99a567b15f73fd48a51955f00e8e3b17))
+
 ## [0.3.0](https://github.com/motom001/domusarca/compare/v0.2.0...v0.3.0) (2026-12-31)
 
 
