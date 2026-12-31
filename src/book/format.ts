@@ -15,6 +15,7 @@ export function formats(language: string) {
     useGrouping: false,
   });
   const short = new Intl.NumberFormat(language, { notation: "compact", maximumFractionDigits: 1 });
+  const whole = new Intl.NumberFormat(language);
   const percent = new Intl.NumberFormat(language, { maximumFractionDigits: 2 });
   const date = (options: Intl.DateTimeFormatOptions) => {
     const f = new Intl.DateTimeFormat(language, { timeZone: "UTC", ...options });
@@ -32,6 +33,8 @@ export function formats(language: string) {
     short: (cents: number) => minus(short.format(cents / 100)),
     /** For a field: no currency, no groups. */
     plain: (cents: number) => plain.format(cents / 100),
+    /** How many of something. */
+    count: (n: number) => whole.format(n),
     /** A percentage for a field. */
     number: (hundredths: number) => percent.format(hundredths / 100),
     percent: (hundredths: number) => `${percent.format(hundredths / 100)} %`,
