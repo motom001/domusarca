@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import type { Router, Texts } from "@basis-app/workbench";
+import { inOrder, pathOf, type Placed } from "../../shared/categories.ts";
 import type { Category, MoneyAccount } from "../../shared/model.ts";
 import { ApiError, ask, type BookDetail, type Done } from "./client.ts";
 import { formats, type Formats } from "./format.ts";
@@ -23,6 +24,10 @@ export interface Household extends BookDetail {
   readonly writes: boolean;
   readonly owner: boolean;
   readonly category: (id: string | null) => Category | undefined;
+  /** The name with those of the categories it stands in: "Car › Petrol". */
+  readonly categoryPath: (id: string | null) => string | undefined;
+  /** The categories of a group, each followed by those below it. */
+  readonly placed: (group: string) => readonly Placed<Category>[];
   readonly account: (id: string | null) => MoneyAccount | undefined;
   /** Goes up with every change, so that what is shown is read again. */
   readonly version: number;
@@ -89,6 +94,10 @@ export function HouseholdProvider({
   );
   const value = useMemo<Household>(() => {
     const categories = new Map(detail.categories.map((c) => [c.id, c]));
+    const order = inOrder(detail.categories);
+    const placed = new Map(
+      detail.groups.map((g) => [g.id, order.filter((p) => p.category.group_id === g.id)]),
+    );
     const accounts = new Map(detail.accounts.map((a) => [a.id, a]));
     return {
       ...detail,
@@ -98,6 +107,9 @@ export function HouseholdProvider({
       writes: detail.book.role !== "viewer",
       owner: detail.book.role === "owner",
       category: (c) => (c === null ? undefined : categories.get(c)),
+      categoryPath: (c) =>
+        (c === null ? undefined : pathOf((id) => categories.get(id), c)) || undefined,
+      placed: (g) => placed.get(g) ?? [],
       account: (a) => (a === null ? undefined : accounts.get(a)),
     };
   }, [detail, texts, router, narrow, version, refresh, choose, send]);

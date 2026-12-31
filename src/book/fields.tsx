@@ -9,7 +9,10 @@ import {
   SaveBar,
   sameState,
   useDraft,
+  type PickerItem,
 } from "@basis-app/ui";
+import { withBelow, type Placed } from "../../shared/categories.ts";
+import type { Category } from "../../shared/model.ts";
 import { parseMoney } from "../../shared/money.ts";
 import { useHousehold } from "./household.tsx";
 import { BookIcon } from "./icons.tsx";
@@ -99,6 +102,47 @@ export function AccountSelect({
   );
 }
 
+/** Sets an entry in by how deep it lies. */
+export const depthStyle = (depth: number) =>
+  depth > 0 ? { paddingInlineStart: `${depth * 1.25}rem` } : undefined;
+
+/** What can be chosen; a hidden category stays while something below it is shown. */
+export const offered = (list: readonly Placed<Category>[], value: string | null = null) => {
+  const all = list.map((p) => p.category);
+  return list.filter(({ category: c }) => {
+    if (!c.hidden || c.id === value) return true;
+    const below = withBelow(all, c.id);
+    return all.some((o) => below.has(o.id) && (!o.hidden || o.id === value));
+  });
+};
+
+/** All categories for a select, set in by how deep they lie. */
+export function CategoryOptions({
+  without,
+  group,
+}: {
+  /** Leaves out this category and everything below it. */
+  readonly without?: string | undefined;
+  /** Offers each group too, in these words, as `group:<id>`. */
+  readonly group?: (name: string) => string;
+}) {
+  const { groups, categories, placed } = useHousehold();
+  const left = without === undefined ? undefined : withBelow(categories, without);
+  return groups.map((g) => (
+    <optgroup key={g.id} label={g.name}>
+      {group && <option value={`group:${g.id}`}>{group(g.name)}</option>}
+      {placed(g.id)
+        .filter((p) => !left?.has(p.category.id))
+        .map(({ category: c, depth }) => (
+          <option key={c.id} value={c.id}>
+            {"\u2003".repeat(depth)}
+            {c.name}
+          </option>
+        ))}
+    </optgroup>
+  ));
+}
+
 /** Choosing a category by typing a few letters; the usual ones stand on top. */
 export function CategoryPicker({
   value,
@@ -116,7 +160,7 @@ export function CategoryPicker({
   /** Shows the groups of income first. */
   readonly income?: boolean;
 }) {
-  const { t, texts, groups, categories, category } = useHousehold();
+  const { t, texts, groups, placed, category, categoryPath } = useHousehold();
   const sorted = [...groups].sort(
     (a, b) => Number(b.income === (income === true)) - Number(a.income === (income === true)),
   );
@@ -129,12 +173,21 @@ export function CategoryPicker({
         { items: [{ id: "", label: t("book.no-category") }] },
         ...sorted.map((g) => ({
           title: g.name,
-          items: categories
-            .filter((c) => c.group_id === g.id && (!c.hidden || c.id === value))
-            .map((c) => ({ id: c.id, label: c.name })),
+          items: offered(placed(g.id), value).map(({ category: c, depth }) => ({
+            ...{ id: c.id, label: c.name, depth, disabled: c.hidden && c.id !== value },
+          })),
         })),
       ].filter((g) => g.items.length > 0)}
-      suggestions={proposal ? [{ id: proposal.id, label: proposal.name }] : undefined}
+      suggestions={
+        proposal
+          ? [
+              {
+                ...{ id: proposal.id, label: proposal.name },
+                ...(proposal.parent_id ? { hint: categoryPath(proposal.parent_id) } : {}),
+              } as PickerItem,
+            ]
+          : undefined
+      }
       onPick={(item) => onChange(item.id || null)}
       locale={texts.language}
       {...(labelledBy ? { labelledBy } : {})}

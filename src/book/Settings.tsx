@@ -16,7 +16,7 @@ import {
 import { ROLES, type Category, type Change, type Group, type Role } from "../../shared/model.ts";
 import { workHref } from "../../shared/work.ts";
 import { bookingsHref } from "./Bookings.tsx";
-import { EditForm, Field } from "./fields.tsx";
+import { CategoryOptions, depthStyle, EditForm, Field } from "./fields.tsx";
 import { useHousehold, useRead } from "./household.tsx";
 import { RulePage, Rules } from "./Rules.tsx";
 
@@ -85,7 +85,7 @@ export function SettingsPage({ entry }: { readonly entry: string | undefined }) 
 }
 
 function Categories() {
-  const { t, groups, categories, writes } = useHousehold();
+  const { t, groups, placed, writes } = useHousehold();
   return (
     <div className="book-page">
       <ColumnHead title={t("book.settings.categories")} lead={t("book.categories.lead")} />
@@ -114,16 +114,14 @@ function Categories() {
               {g.name}
             </SectionTitle>
             <EntryList>
-              {categories
-                .filter((c) => c.group_id === g.id)
-                .map((c) => (
-                  <ListEntry
-                    key={c.id}
-                    title={c.name}
-                    href={workHref("settings", `category-${c.id}`)}
-                    tag={c.hidden && <Tag small>{t("book.category.hidden")}</Tag>}
-                  />
-                ))}
+              {placed(g.id).map(({ category: c, depth }) => (
+                <ListEntry
+                  key={c.id}
+                  title={<span style={depthStyle(depth)}>{c.name}</span>}
+                  href={workHref("settings", `category-${c.id}`)}
+                  tag={c.hidden && <Tag small>{t("book.category.hidden")}</Tag>}
+                />
+              ))}
             </EntryList>
           </Card>
         ))}
@@ -140,22 +138,26 @@ const byId = (list: readonly { readonly id: string; readonly name: string }[]) =
   ));
 
 function CategoryForm({ category }: { readonly category?: Category }) {
-  const { t, router, groups, categories, send, writes } = useHousehold();
+  const { t, router, groups, category: find, categoryPath, send, writes } = useHousehold();
+  const { search } = router.useLocation();
+  const above = category ? category.parent_id : new URLSearchParams(search).get("in");
   const [into, setInto] = useState("");
   const [error, setError] = useState<string>();
   const saved = useMemo(
     () => ({
       name: category?.name ?? "",
-      group_id: category?.group_id ?? groups.find((g) => !g.income)?.id ?? groups[0]?.id ?? "",
+      place:
+        find(above)?.id ??
+        `group:${category?.group_id ?? groups.find((g) => !g.income)?.id ?? groups[0]?.id ?? ""}`,
       hidden: category?.hidden ?? false,
     }),
-    [category, groups],
+    [category, groups, find, above],
   );
   const back = () => router.go(workHref("settings", "categories"));
   return (
     <div className="book-page book-page--form">
       <ColumnHead
-        {...(category ? { over: t("book.category") } : {})}
+        {...(category ? { over: categoryPath(category.parent_id) ?? t("book.category") } : {})}
         title={category?.name ?? t("book.category.new")}
         {...(category
           ? {
@@ -165,15 +167,30 @@ function CategoryForm({ category }: { readonly category?: Category }) {
             }
           : {})}
       />
-      <EditForm<{ name: string; group_id: string; hidden: boolean }>
+      {category && writes && (
+        <ButtonRow>
+          <a
+            href={`${workHref("settings", "category-new")}?in=${category.id}`}
+            {...buttonLook({ kind: "create" })}
+          >
+            + {t("book.category.below")}
+          </a>
+        </ButtonRow>
+      )}
+      <EditForm<{ name: string; place: string; hidden: boolean }>
         saved={saved}
         id={category?.id}
         item={t("book.category")}
         resource="categories"
         close={back}
         removeLabel={t("book.category.remove")}
-        invalid={(d) => d.name.trim() === "" || !d.group_id}
-        toRequest={(d) => d}
+        invalid={(d) => d.name.trim() === "" || d.place === "group:"}
+        toRequest={({ place, ...d }) => ({
+          ...d,
+          ...(place.startsWith("group:")
+            ? { group_id: place.slice(6), parent_id: null }
+            : { parent_id: place }),
+        })}
       >
         {(d, set) => (
           <>
@@ -186,9 +203,12 @@ function CategoryForm({ category }: { readonly category?: Category }) {
                 onChange={(e) => set({ name: e.target.value })}
               />
             </Field>
-            <Field label={t("book.group")}>
-              <select value={d.group_id} onChange={(e) => set({ group_id: e.target.value })}>
-                {byId(groups)}
+            <Field label={t("book.category.in")}>
+              <select value={d.place} onChange={(e) => set({ place: e.target.value })}>
+                <CategoryOptions
+                  without={category?.id}
+                  group={(name) => t("book.category.direct", { name })}
+                />
               </select>
             </Field>
             {category && (
@@ -223,7 +243,7 @@ function CategoryForm({ category }: { readonly category?: Category }) {
             <Field label={t("book.category.into")}>
               <select value={into} onChange={(e) => setInto(e.target.value)}>
                 <option value="">{t("book.please-choose")}</option>
-                {byId(categories.filter((c) => c.id !== category.id))}
+                <CategoryOptions without={category.id} />
               </select>
             </Field>
             <Button type="submit" disabled={!into}>

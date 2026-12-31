@@ -22,6 +22,7 @@ import { workHref } from "../../shared/work.ts";
 import {
   AccountSelect,
   CategoryField,
+  CategoryOptions,
   CategoryPicker,
   cents,
   EditForm,
@@ -33,6 +34,8 @@ import { useHousehold, useRead, type Household } from "./household.tsx";
 interface Found {
   readonly count: number;
   readonly sum: number;
+  /** Of split bookings, only the parts that fit the filter. */
+  readonly fitting: number;
   readonly transactions: readonly Transaction[];
 }
 interface Suggestions {
@@ -45,7 +48,18 @@ interface Suggestions {
 }
 
 /** What a filter in the address may hold; the API has the same names. */
-const FILTERS = ["q", "account", "category", "pot", "plan", "from", "to", "only"] as const;
+const FILTERS = [
+  "q",
+  "account",
+  "category",
+  "direct",
+  "group",
+  "pot",
+  "plan",
+  "from",
+  "to",
+  "only",
+] as const;
 type Filter = Partial<Record<(typeof FILTERS)[number], string>>;
 
 export const bookingsHref = (filter: Filter, entry?: string) => {
@@ -76,8 +90,8 @@ function titleOf(household: Household, x: Transaction) {
   return x.note || t("book.no-payee");
 }
 
-const partName = ({ t, category }: Household, p: Part) =>
-  category(p.category_id)?.name ?? t("book.no-category");
+const partName = ({ t, categoryPath }: Household, p: Part) =>
+  categoryPath(p.category_id) ?? t("book.no-category");
 
 function subOf(household: Household, x: Transaction) {
   const { t, account } = household;
@@ -97,7 +111,7 @@ function subOf(household: Household, x: Transaction) {
 
 export function BookingList({ current }: { readonly current: string | undefined }) {
   const household = useHousehold();
-  const { t, f, router, writes, groups, categories, narrow } = household;
+  const { t, f, router, writes, narrow } = household;
   const filter = useFilter();
   const [limit, setLimit] = useState(100);
   const [open, setOpen] = useState<readonly string[]>([]);
@@ -139,14 +153,20 @@ export function BookingList({ current }: { readonly current: string | undefined 
         </select>
         <select
           aria-label={t("book.category")}
-          value={filter.only ? `only:${filter.only}` : (filter.category ?? "")}
-          onChange={({ target: { value } }) =>
-            set(
-              value.startsWith("only:")
-                ? { only: value.slice(5), category: "" }
-                : { category: value, only: "" },
-            )
+          value={
+            filter.only
+              ? `only:${filter.only}`
+              : filter.group
+                ? `group:${filter.group}`
+                : (filter.category ?? "")
           }
+          onChange={({ target: { value } }) => {
+            const [, kind, rest] = /^(only|group):(.*)$/u.exec(value) ?? [];
+            set({
+              ...{ category: "", direct: "", group: "", only: "" },
+              ...{ [kind ?? "category"]: rest ?? value },
+            });
+          }}
         >
           <option value="">{t("book.all-categories")}</option>
           {["uncategorised", "entered", "split"].map((o) => (
@@ -154,17 +174,7 @@ export function BookingList({ current }: { readonly current: string | undefined 
               {t(`book.only.${o}`)}
             </option>
           ))}
-          {groups.map((g) => (
-            <optgroup key={g.id} label={g.name}>
-              {categories
-                .filter((c) => c.group_id === g.id)
-                .map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-            </optgroup>
-          ))}
+          <CategoryOptions group={(name) => t("book.group.all", { name })} />
         </select>
       </div>
       {error && <Notice tone="bad">{error}</Notice>}
@@ -173,6 +183,9 @@ export function BookingList({ current }: { readonly current: string | undefined 
           <span>
             {filter.q && `„${filter.q}“ · `}
             {t("book.found", { count: data.count })} · {f.signed(data.sum)}
+            {data.fitting !== data.sum &&
+              ` · ${t("book.found.fitting", { amount: f.signed(data.fitting) })}`}
+            {filter.direct && ` · ${t("book.found.direct")}`}
             {(filter.from ?? filter.to) &&
               ` · ${filter.from ? f.fullDay(filter.from) : ""} – ${filter.to ? f.fullDay(filter.to) : ""}`}
             {filter.pot && ` · ${t("book.found.pot")}`}

@@ -27,8 +27,8 @@ import { AccountSelect, CategoryField, cents, EditForm, Field, MoneyInput } from
 import { useHousehold, useRead, type Household } from "./household.tsx";
 
 /** What a rule does, in one line: "Groceries" or "30 % Drinks, rest Groceries". */
-function gives({ t, f, category }: Household, rule: Rule) {
-  const name = (p: RulePart) => category(p.category_id)?.name ?? t("book.no-category");
+function gives({ t, f, categoryPath }: Household, rule: Rule) {
+  const name = (p: RulePart) => categoryPath(p.category_id) ?? t("book.no-category");
   if (rule.parts.length === 1) return name(rule.parts[0] as RulePart);
   return rule.parts
     .map((p) =>

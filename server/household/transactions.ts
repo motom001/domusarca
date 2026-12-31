@@ -22,7 +22,10 @@ export interface PartGiven {
 
 export interface Filter {
   readonly account?: string | undefined;
+  /** With everything below it, unless `direct`. */
   readonly category?: string | undefined;
+  readonly direct?: boolean | undefined;
+  readonly group?: string | undefined;
   readonly pot?: string | undefined;
   readonly plan?: string | undefined;
   readonly from?: string | undefined;
@@ -76,6 +79,10 @@ export function withParts(db: HouseholdDb, rows: readonly Bare[]): Transaction[]
   }));
 }
 
+/** The ids of a category and of all below it. */
+const BELOW = `WITH RECURSIVE tree (id) AS (
+  VALUES (?) UNION SELECT c.id FROM categories c JOIN tree ON c.parent_id = tree.id) SELECT id FROM tree`;
+
 export function findTransactions(db: HouseholdDb, book: string, filter: Filter) {
   const where = ["t.book_id = ?"];
   const values: (string | number)[] = [book];
@@ -90,13 +97,18 @@ export function findTransactions(db: HouseholdDb, book: string, filter: Filter) 
   if (filter.plan) and("t.plan_id = ?", filter.plan);
   if (filter.from) and("t.date >= ?", filter.from);
   if (filter.to) and("t.date <= ?", filter.to);
-  if (filter.category)
-    and("t.id IN (SELECT transaction_id FROM parts WHERE category_id = ?)", filter.category);
-  if (filter.pot)
+  const which = filter.category
+    ? { where: `c.id IN (${filter.direct ? "?" : BELOW})`, value: filter.category }
+    : filter.group
+      ? { where: "c.group_id = ?", value: filter.group }
+      : filter.pot
+        ? { where: "c.pot_id = ?", value: filter.pot }
+        : null;
+  if (which)
     and(
       `t.id IN (SELECT p.transaction_id FROM parts p JOIN categories c ON c.id = p.category_id
-        WHERE c.pot_id = ?)`,
-      filter.pot,
+        WHERE ${which.where})`,
+      which.value,
     );
   if (filter.only === "uncategorised") and(UNCATEGORISED);
   if (filter.only === "entered") and("t.state = 'entered'");
@@ -119,7 +131,16 @@ export function findTransactions(db: HouseholdDb, book: string, filter: Filter) 
     `SELECT ${COLUMNS.replace(/\w+/gu, "t.$&")} ${from} ORDER BY t.date DESC, t.created_at DESC, t.id LIMIT ? OFFSET ?`,
     ...[...values, filter.limit ?? 100, filter.offset ?? 0],
   );
-  return { count, sum: sum ?? 0, transactions: withParts(db, rows) };
+  // Of a split booking only a part may fit, and sums by category count only that.
+  const fitting =
+    which === null
+      ? (sum ?? 0)
+      : (db.one<{ sum: number | null }>(
+          `SELECT SUM(p.amount) AS sum FROM parts p JOIN categories c ON c.id = p.category_id
+           WHERE ${which.where} AND p.transaction_id IN (SELECT t.id ${from})`,
+          ...[which.value, ...values],
+        )?.sum ?? 0);
+  return { count, sum: sum ?? 0, fitting, transactions: withParts(db, rows) };
 }
 
 /** A normal booking with at least one part without a category, or without any part. */

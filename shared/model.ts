@@ -69,7 +69,10 @@ export interface Group {
 export interface Category {
   readonly id: string;
   readonly name: string;
+  /** The same for a category and everything below it. */
   readonly group_id: string;
+  /** The category it stands in; null when it stands in the group itself. */
+  readonly parent_id: string | null;
   readonly pot_id: string | null;
   readonly hidden: boolean;
   readonly position: number;
