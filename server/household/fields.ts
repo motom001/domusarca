@@ -88,6 +88,12 @@ export const f = {
     field<T>({ type: "string", enum: values, description: about }, (v, name) =>
       values.includes(v as T) ? (v as T) : bad(name),
     ),
+  /** A file, sent inside the JSON. */
+  base64: (about = "") =>
+    field<Uint8Array>(
+      { type: "string", contentEncoding: "base64", description: about },
+      (v, name) => (typeof v === "string" && v ? Buffer.from(v, "base64") : bad(name)),
+    ),
   /** The id of a row of the same book. */
   ref: (table: Table, about = "") =>
     field<string>(

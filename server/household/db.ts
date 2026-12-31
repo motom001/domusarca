@@ -112,7 +112,8 @@ export class HouseholdDb {
   constructor(path = ":memory:") {
     this.sql = new DatabaseSync(path);
     this.sql.exec(
-      "PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA synchronous = NORMAL;",
+      // The command line may write while the app runs, so one waits for the other.
+      "PRAGMA busy_timeout = 10000; PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA synchronous = NORMAL;",
     );
     const { user_version: at } = this.sql.prepare("PRAGMA user_version").get() as {
       user_version: number;

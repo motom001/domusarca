@@ -174,8 +174,68 @@ const WORDS = {
   ],
   "book.import.files": ["Files from the bank", "Dateien der Bank"],
   "book.import.actual": ["Move over from Actual", "Aus Actual umziehen"],
-  "book.import.soon": ["This is still being built.", "Das wird gerade noch gebaut."],
 
+  "book.actual.lead": [
+    "Accounts, categories, bookings, schedules and budgets come along. Actual itself stays as it is.",
+    "Konten, Kategorien, Buchungen, Termine und Budgets kommen mit. Actual selbst bleibt, wie es ist.",
+  ],
+  "book.actual.how": [
+    "In Actual, open Settings and choose “Export data”. The ZIP file it saves belongs here.",
+    "Öffne in Actual die Einstellungen und wähle „Export data“ (Daten exportieren). Die ZIP-Datei gehört hierher.",
+  ],
+  "book.actual.file": ["Export of Actual (ZIP)", "Export aus Actual (ZIP)"],
+  "book.actual.hints": ["Different from Actual", "Anders als in Actual"],
+  "book.actual.into": ["Where to", "Wohin"],
+  "book.actual.into.new": ["Into a new book", "In ein neues Buch"],
+  "book.actual.into.this": ["Into “{name}”", "In „{name}“"],
+  "book.actual.looking": ["Reading the file …", "Die Datei wird gelesen …"],
+  "book.actual.preview": ["This would come along", "Das käme mit"],
+  "book.actual.result": ["This came along", "Das ist mitgekommen"],
+  "book.actual.nothing": [
+    "Everything from this file is here already.",
+    "Alles aus dieser Datei ist schon da.",
+  ],
+  "book.actual.go": ["Move over", "Umziehen"],
+  "book.actual.open": ["Open the book", "Buch öffnen"],
+  "book.actual.added.transactions": ["Bookings", "Buchungen"],
+  "book.actual.added.accounts": ["Accounts", "Konten"],
+  "book.actual.added.categories": ["Categories", "Kategorien"],
+  "book.actual.added.plans": ["Planned payments", "Feste Zahlungen"],
+  "book.actual.added.pots": ["Pots, from the budgets", "Töpfe, aus den Budgets"],
+  "book.actual.known": ["Bookings that were here already", "Buchungen, die schon da waren"],
+  "book.actual.period": ["Period", "Zeitraum"],
+  "book.actual.balances": ["Balances compared with Actual", "Kontostände im Vergleich mit Actual"],
+  "book.actual.balances.same": [
+    "Every balance is the same as in Actual.",
+    "Jeder Kontostand stimmt mit Actual überein.",
+  ],
+  "book.actual.balances.differ": [
+    "Some balances differ. What is here already stays as it is, even when it was changed in Actual since.",
+    "Einige Kontostände weichen ab. Was schon hier ist, bleibt so, auch wenn es in Actual seitdem geändert wurde.",
+  ],
+  "book.actual.balance.differs": ["In Actual {amount}", "In Actual {amount}"],
+  "book.actual.kinds": [
+    "Actual knows no kinds of accounts, so they were read from the names. Please look through them.",
+    "Actual kennt keine Kontoarten, deshalb sind sie aus den Namen abgeleitet. Bitte sieh sie durch.",
+  ],
+  "book.actual.hint.split-transfer": [
+    "Transfers inside a split booking are bookings of their own here.",
+    "Umbuchungen in einer aufgeteilten Buchung sind hier eigene Buchungen.",
+  ],
+  "book.actual.hint.transfer-category": [
+    "Transfers have no category here. The category from Actual is in the note.",
+    "Umbuchungen haben hier keine Kategorie. Die Kategorie aus Actual steht in der Notiz.",
+  ],
+  "book.actual.hint.schedule-rough": [
+    "Schedules on a weekday of the month now fall on the same day of each month.",
+    "Termine an einem Wochentag im Monat liegen jetzt jeden Monat am selben Tag.",
+  ],
+  "book.actual.hint.schedule-left": [
+    "These schedules did not come along, because their account, amount or rhythm has no match here.",
+    "Diese Termine sind nicht mitgekommen, weil Konto, Betrag oder Rhythmus hier keine Entsprechung haben.",
+  ],
+
+  "book.done.imports.actual": ["Moved over from Actual", "Aus Actual umgezogen"],
   // Files from the bank.
   "book.file.lead": [
     "CSV, CAMT.053 or MT940, as you download it from your bank.",
@@ -786,6 +846,10 @@ const WORDS = {
   "book.error.no-pair": [
     "These two bookings do not fit together.",
     "Diese beiden Buchungen passen nicht zusammen.",
+  ],
+  "book.error.actual-file": [
+    "This is not an export of Actual. It is a ZIP file with “db.sqlite” inside.",
+    "Das ist kein Export aus Actual. Gesucht ist eine ZIP-Datei, in der „db.sqlite“ steckt.",
   ],
   "book.error.too-large": ["That is too large.", "Das ist zu groß."],
 } as const satisfies Record<string, readonly [en: string, de: string]>;

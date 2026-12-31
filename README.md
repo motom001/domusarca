@@ -60,6 +60,7 @@ Every setting is optional and comes from the environment, with `DOMUSARCA_` in f
 | `shared/`           | What a book is made of, money and days, the texts in English and German |
 | `server/`           | Accounts and Workbench, put together in `app.ts`                        |
 | `server/household/` | The books: database, API, everything that is worked out                 |
+| `server/imports/`   | The move from Actual                                                    |
 | `src/`              | The page in the browser, the book itself in `src/book/`                 |
 | `public/`           | The logo and the icons made from it                                     |
 | `pages/`            | The website on GitHub Pages: <https://motom001.github.io/domusarca/>    |
@@ -73,6 +74,19 @@ curl -H "Authorization: Bearer bas_key_…" http://localhost:3000/api/v1/books
 ```
 
 `/api/v1/openapi.json` describes every address and field. Amounts are whole cents, less than zero for money that goes out.
+
+## Moving over from Actual
+
+In Actual, open _Settings → Export data_ and choose the ZIP file under _Household book → Read in files_. The page first shows what would come. Accounts, categories, splits, transfers, schedules and budgets come along, and at the end the balance of each account is compared. Actual itself is not touched. A later export adds only what is new.
+
+On the command line, on the machine with the data folder (in the container, put the file into `data` and write `docker compose exec domusarca node server/migrate.ts /data/export.zip`):
+
+```sh
+node server/migrate.ts export.zip --look   # only says what would come
+node server/migrate.ts export.zip
+```
+
+Through the API, `POST /api/v1/imports/actual` makes a new book and `POST /api/v1/books/{book}/imports/actual` adds to one.
 
 ## Releases
 

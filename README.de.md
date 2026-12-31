@@ -60,6 +60,7 @@ Jede Einstellung ist freiwillig und kommt aus der Umgebung, mit `DOMUSARCA_` dav
 | `shared/`           | Woraus ein Buch besteht, Geld und Tage, die Texte auf Deutsch und Englisch |
 | `server/`           | Konten und Werkbank, zusammengesetzt in `app.ts`                           |
 | `server/household/` | Die Bücher: Datenbank, API und alles, was berechnet wird                   |
+| `server/imports/`   | Der Umzug aus Actual                                                       |
 | `src/`              | Die Seite im Browser, das Buch selbst in `src/book/`                       |
 | `public/`           | Das Logo und die Symbole daraus                                            |
 | `pages/`            | Die Webseite auf GitHub Pages: <https://motom001.github.io/domusarca/>     |
@@ -73,6 +74,19 @@ curl -H "Authorization: Bearer bas_key_…" http://localhost:3000/api/v1/books
 ```
 
 `/api/v1/openapi.json` beschreibt jede Adresse und jedes Feld. Beträge sind ganze Cent, unter null für Geld, das hinausgeht.
+
+## Umzug aus Actual
+
+Öffne in Actual _Settings → Export data_ (Daten exportieren) und wähle die ZIP-Datei unter _Haushaltsbuch → Dateien einlesen_. Die Seite zeigt zuerst, was mitkäme. Konten, Kategorien, Aufteilungen, Umbuchungen, Termine und Budgets kommen mit, und am Ende wird der Stand jedes Kontos verglichen. Actual selbst bleibt unberührt. Ein späterer Export ergänzt nur, was neu ist.
+
+Auf der Kommandozeile, auf dem Rechner mit dem Datenordner (im Container: die Datei in `data` legen und `docker compose exec domusarca node server/migrate.ts /data/export.zip` eingeben):
+
+```sh
+node server/migrate.ts export.zip --look   # sagt nur, was mitkäme
+node server/migrate.ts export.zip
+```
+
+Über die API legt `POST /api/v1/imports/actual` ein neues Buch an, und `POST /api/v1/books/{book}/imports/actual` ergänzt ein vorhandenes.
 
 ## Releases
 

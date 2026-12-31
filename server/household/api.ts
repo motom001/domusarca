@@ -17,6 +17,8 @@ import {
 } from "../../shared/model.ts";
 import { parseMoney } from "../../shared/money.ts";
 import { compareWays, type WayOption } from "../../shared/ways.ts";
+import { readActualFile } from "../imports/actual-file.ts";
+import { takeOver } from "../imports/actual.ts";
 import { bankFileRoutes } from "../imports/bank.ts";
 import { newId, TABLES, type HouseholdDb, type Row, type Table } from "./db.ts";
 import { fillExample, startCategories, type Language } from "./example.ts";
@@ -66,6 +68,8 @@ export interface Call<B = Record<string, unknown>> {
   readonly body: B;
   readonly today: string;
   readonly people: People;
+  /** Tells whoever asked which change they can take back, where `change` below does not fit. */
+  readonly changed: (id: string, what: string) => void;
   /** Saves everything `work` does as one step of the history. */
   readonly change: <T>(
     what: string,
@@ -227,6 +231,11 @@ const planFields = {
   end: f.or(f.orNull(f.day("Last day it may be due")), null),
   paused: f.or(f.yes(), false),
   note: f.or(f.words(1000), ""),
+};
+
+const actualFields = {
+  file: f.base64("The ZIP from Actual (Settings, Export data), as base64"),
+  look: f.or(f.yes("Only says what would come and changes nothing"), false),
 };
 
 const number = (query: URLSearchParams, key: string, usual: number, min: number, max: number) => {
@@ -806,6 +815,34 @@ export const routes: Route[] = [
   }),
   ...resource({ table: "ways", path: "ways", one: "a comparison of ways", fields: wayFields }),
 
+  // Taking over from Actual
+  route({
+    method: "POST",
+    path: "/imports/actual",
+    about: "Move an export of Actual into a new book. You become its owner",
+    body: { ...actualFields, name: f.maybe(f.text(80, "Default: the name in Actual")) },
+    run: ({ db, caller, body, today }) => {
+      const actual = readActualFile(body.file);
+      const name = body.name ?? (actual.name.slice(0, 80) || "Actual");
+      const book = () => createBook(db, caller, { name }, "actual");
+      return takeOver(db, { actual, book, by: caller.name, today, look: body.look }).report;
+    },
+  }),
+  route({
+    method: "POST",
+    path: "/books/:book/imports/actual",
+    about: "Move an export of Actual into this book. A repeated run adds only what is new",
+    body: actualFields,
+    run: ({ db, book, caller, body, today, changed }) => {
+      const actual = readActualFile(body.file);
+      const { report, change } = takeOver(db, {
+        ...{ actual, book: () => book, by: caller.name, today, look: body.look },
+      });
+      if (change && !body.look) changed(change, "imports.actual");
+      return report;
+    },
+  }),
+
   // People, history, data
   route({
     method: "GET",
@@ -1106,6 +1143,9 @@ export function createHouseholdApi(options: {
         body: body as Record<string, unknown>,
         today: (options.today ?? serverToday)(),
         people: options.people,
+        changed: (id, what) => {
+          done = { id, what };
+        },
         change: (what, detail, work) => {
           const { result: worked, change } = db.change(book, caller.name, what, detail, work);
           if (change) done = { id: change, what };
