@@ -1,14 +1,29 @@
 /**
- * The work area: where people work every day, next to the Workbench where the app is run. Call it what
- * fits your app ("app.work" in `texts.ts`); the Workbench keeps its name in every app.
+ * The work area: the household book, next to the Workbench where the app is run. Its pages are
+ * `/book/<view>` and `/book/<view>/<what is open>`; `/book` alone is the overview.
  */
-export const WORK = "/notes";
+export const WORK = "/book";
 
-const PAGE = /^\/notes(?:\/[^/]+)?$/u;
+export const VIEWS = [
+  "bookings",
+  "pots",
+  "outlook",
+  "plans",
+  "ways",
+  "wealth",
+  "import",
+  "settings",
+] as const;
+export type View = "overview" | (typeof VIEWS)[number];
+
+const PAGE = new RegExp(`^${WORK}(?:/(${VIEWS.join("|")})(?:/([\\w-]+))?)?/?$`, "u");
 export const isWorkPage = (pathname: string) => PAGE.test(pathname);
 
-export const workHref = (id?: string) => (id === undefined ? WORK : `${WORK}/${id}`);
+export const workHref = (view: View = "overview", entry?: string) =>
+  view === "overview" ? WORK : `${WORK}/${view}${entry === undefined ? "" : `/${entry}`}`;
 
-/** What is open on the right, from the address. */
-export const workEntry = (pathname: string): string | undefined =>
-  isWorkPage(pathname) ? pathname.split("/")[2] : undefined;
+/** Which view an address shows, and what is open in it. */
+export function workPlace(pathname: string): { view: View; entry: string | undefined } {
+  const [, view, entry] = PAGE.exec(pathname) ?? [];
+  return { view: (view as View | undefined) ?? "overview", entry };
+}

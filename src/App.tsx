@@ -30,7 +30,6 @@ import {
   UserList,
   UsersLead,
   VersionsPage,
-  WorkArea,
   Workbench,
   brandTitle,
   createTexts,
@@ -67,9 +66,9 @@ import { isAccountPage } from "../shared/account.ts";
 import { APP, STORAGE_PREFIX } from "../shared/app.ts";
 import { areas } from "../shared/areas.ts";
 import { TEXTS } from "../shared/texts.ts";
-import { isWorkPage, WORK, workEntry, workHref } from "../shared/work.ts";
+import { isWorkPage, WORK } from "../shared/work.ts";
 import { AccountWindow } from "./Account.tsx";
-import { NoteList, NotePage } from "./Notes.tsx";
+import { BookPage } from "./book/Page.tsx";
 import { version } from "./version.ts";
 
 /** What `GET /api/account` says about the signed-in person. */
@@ -131,14 +130,9 @@ export function App({
 
   useEffect(() => {
     document.documentElement.lang = language;
-    // The Workbench names its own pages.
-    if (account || working)
-      document.title = brandTitle(
-        brand,
-        APP.name,
-        texts.t(account ? "workbench.account.title" : "app.work"),
-      );
-  }, [account, brand, language, texts, working]);
+    // The Workbench and the book name their own pages.
+    if (account) document.title = brandTitle(brand, APP.name, texts.t("workbench.account.title"));
+  }, [account, brand, language, texts]);
 
   return (
     <div className="app">
@@ -158,7 +152,6 @@ export function App({
             : []),
         ]}
         current={working ? "work" : "workbench"}
-        // Give the work area a search of its own as soon as there is enough to look for.
         {...(working ? {} : { search })}
         account={{
           name: me.account.name,
@@ -172,10 +165,10 @@ export function App({
       />
       <main className="app-main">
         {working ? (
-          <WorkPage
+          <BookPage
             router={router}
             texts={texts}
-            entry={workEntry(below.pathname)}
+            pathname={below.pathname}
             person={me.account.id}
           />
         ) : (
@@ -203,40 +196,6 @@ export function App({
         />
       )}
     </div>
-  );
-}
-
-/** The work area in two columns: the notes and the chosen one. `views` adds a third on the left. */
-function WorkPage({
-  router,
-  texts,
-  entry,
-  person,
-}: {
-  readonly router: Router;
-  readonly texts: Texts;
-  readonly entry: string | undefined;
-  readonly person: string;
-}) {
-  const narrow = useNarrow(PHONE_UP_TO);
-  return (
-    <WorkArea
-      name={texts.t("app.work")}
-      texts={texts}
-      open={entry}
-      home={WORK}
-      list={<NoteList texts={texts} {...current(entry)} hrefOf={workHref} />}
-      page={
-        <NotePage
-          texts={texts}
-          {...idOf(entry)}
-          narrow={narrow}
-          go={(id) => router.go(workHref(id ?? undefined))}
-        />
-      }
-      person={person}
-      storagePrefix={STORAGE_PREFIX}
-    />
   );
 }
 

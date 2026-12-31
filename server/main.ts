@@ -9,7 +9,7 @@ import {
 } from "@basis-app/server";
 import { fileURLToPath } from "node:url";
 import { APP } from "../shared/app.ts";
-import { demo, port, publicUrl, trustProxy } from "./settings.ts";
+import { port, publicUrl, trustProxy } from "./settings.ts";
 import { startApp } from "./start.ts";
 import { versionOfPage } from "./version.ts";
 
@@ -25,7 +25,7 @@ const startup = new Startup({
 const early = await listenEarly(startup, { port, trust });
 try {
   startup.step("database");
-  const { app, signIn } = await startApp({ demo, version: versionOfPage() });
+  const { app, signIn } = await startApp({ version: versionOfPage() });
   const page = siteFiles({ folder: fileURLToPath(new URL("../dist", import.meta.url)) });
   early.serve(nodeListener(chain(app.handler, page), { trust, onError: (e) => console.error(e) }));
   console.log(`${APP.name} is ready: ${publicUrl}\nSign in: ${signIn}`);

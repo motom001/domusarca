@@ -1,0 +1,369 @@
+import { createLog } from "@basis-app/workbench/server";
+import type { Outlook, Overview, PotState, Transaction } from "../../shared/model.ts";
+import { createHouseholdApi, routes, type Caller } from "./api.ts";
+import { HouseholdDb } from "./db.ts";
+import { describeApi } from "./openapi.ts";
+
+const TODAY = "2027-03-15";
+const lea: Caller = { person: "lea", name: "Lea", writes: true, language: "en" };
+const tom: Caller = { person: "tom", name: "Tom", writes: true, language: "en" };
+
+describe("the API of the household books", () => {
+  let db: HouseholdDb;
+  let handle: ReturnType<typeof createHouseholdApi>;
+  let book: string;
+  let giro: string;
+  let savings: string;
+  let food: string;
+  let drinks: string;
+  let salary: string;
+
+  const ask = async (method: string, path: string, body?: unknown, caller = lea) => {
+    const response = await handle(
+      new Request(`http://app.invalid/api/v1${path}`, {
+        method,
+        ...(body === undefined
+          ? {}
+          : { body: JSON.stringify(body), headers: { "content-type": "application/json" } }),
+      }),
+      caller,
+    );
+    if (!response) throw new Error("No answer");
+    const text = await response.text();
+    return { status: response.status, body: (text ? JSON.parse(text) : null) as never };
+  };
+  const good = async <T = { id: string }>(method: string, path: string, body?: unknown) => {
+    const { status, body: result } = await ask(method, path, body);
+    expect(status, JSON.stringify(result)).toBeLessThan(300);
+    return result as T;
+  };
+  const add = (body: object) =>
+    good<Transaction>("POST", `/books/${book}/transactions`, {
+      ...{ account_id: giro, date: "2027-03-10", state: "booked" },
+      ...body,
+    });
+
+  beforeEach(async () => {
+    db = new HouseholdDb();
+    handle = createHouseholdApi({
+      db,
+      routes,
+      logger: createLog({ modules: ["household"], out: () => {} }).module("household"),
+      describe: describeApi(routes, "0.0.0"),
+      people: async () => [
+        { id: "lea", name: "Lea" },
+        { id: "tom", name: "Tom" },
+      ],
+      today: () => TODAY,
+    });
+    book = (await good("POST", "/books", { name: "Home", start: "empty" })).id;
+    const b = `/books/${book}`;
+    giro = (await good("POST", `${b}/accounts`, { name: "Current", kind: "giro" })).id;
+    savings = (await good("POST", `${b}/accounts`, { name: "Savings", kind: "savings" })).id;
+    const group = (await good("POST", `${b}/groups`, { name: "Everyday" })).id;
+    const income = (await good("POST", `${b}/groups`, { name: "Income", income: true })).id;
+    const category = async (name: string, group_id: string) =>
+      (await good("POST", `${b}/categories`, { name, group_id })).id;
+    food = await category("Food", group);
+    drinks = await category("Drinks", group);
+    salary = await category("Salary", income);
+  });
+
+  it("keeps one booking with its parts, in cents and percent", async () => {
+    const t = await add({
+      amount: -10_001,
+      payee: "Market",
+      parts: [
+        { category_id: food, mode: "percent", share: 3000 },
+        { category_id: drinks, mode: "percent", share: 2000 },
+        { category_id: null, mode: "rest", note: "all else" },
+      ],
+    });
+    expect(t.parts.map((p) => p.amount)).toEqual([-3000, -2000, -5001]);
+    const list = await good<{ count: number; transactions: Transaction[] }>(
+      "GET",
+      `/books/${book}/transactions?q=drinks`,
+    );
+    expect(list.count).toBe(1);
+    expect(list.transactions[0]?.parts).toHaveLength(3);
+    // Another amount moves the percentages along.
+    const changed = await good<Transaction>("PATCH", `/books/${book}/transactions/${t.id}`, {
+      amount: -20_000,
+    });
+    expect(changed.parts.map((p) => p.amount)).toEqual([-6000, -4000, -10_000]);
+  });
+
+  it("refuses parts that do not add up, unknown fields and rows of other books", async () => {
+    const b = `/books/${book}/transactions`;
+    const base = { account_id: giro, date: "2027-03-10", amount: -1000 };
+    const parts = [{ category_id: food, mode: "amount", amount: -900 }];
+    expect(await ask("POST", b, { ...base, parts })).toMatchObject({
+      status: 422,
+      body: { error: "split-sum", field: "parts" },
+    });
+    expect(await ask("POST", b, { ...base, payer: "x" })).toMatchObject({
+      status: 422,
+      body: { error: "unknown-field" },
+    });
+    expect(await ask("POST", b, { ...base, date: "2027-02-30" })).toMatchObject({ status: 422 });
+    const other = (await good("POST", "/books", { name: "Other", start: "empty" })).id;
+    expect(await ask("POST", `/books/${other}/transactions`, base)).toMatchObject({
+      status: 422,
+      body: { field: "account_id" },
+    });
+  });
+
+  it("keeps books apart and follows the roles", async () => {
+    expect((await ask("GET", `/books/${book}`, undefined, tom)).status).toBe(404);
+    await good("POST", `/books/${book}/members`, { person_id: "tom", name: "Tom", role: "viewer" });
+    expect((await ask("GET", `/books/${book}`, undefined, tom)).status).toBe(200);
+    const t = { account_id: giro, date: "2027-03-10", amount: -100 };
+    expect((await ask("POST", `/books/${book}/transactions`, t, tom)).status).toBe(403);
+    expect((await ask("DELETE", `/books/${book}?confirm=Home`, undefined, tom)).status).toBe(403);
+    expect(
+      (await ask("POST", `/books/${book}/transactions`, t, { ...lea, writes: false })).status,
+    ).toBe(403);
+    // Nobody can take the last owner out.
+    const { members } = await good<{ members: { id: string; person_id: string }[] }>(
+      "GET",
+      `/books/${book}`,
+    );
+    const me = members.find((m) => m.person_id === "lea")?.id ?? "";
+    expect((await ask("DELETE", `/books/${book}/members/${me}`)).status).toBe(409);
+  });
+
+  it("moves money between accounts without calling it spending", async () => {
+    const t = await add({ amount: -5000, to_account_id: savings });
+    expect(t.kind).toBe("transfer");
+    const { accounts } = await good<{ accounts: { id: string; balance: number }[] }>(
+      "GET",
+      `/books/${book}`,
+    );
+    expect(accounts.find((a) => a.id === savings)?.balance).toBe(5000);
+    await good("PATCH", `/books/${book}/transactions/${t.id}`, { amount: -7000 });
+    const other = await good<Transaction>("GET", `/books/${book}/transactions/${t.transfer_id}`);
+    expect(other.amount).toBe(7000);
+    await good("DELETE", `/books/${book}/transactions/${t.id}`);
+    expect(await good("GET", `/books/${book}/transactions`)).toMatchObject({ count: 0 });
+  });
+
+  it("finds two bookings that are one transfer", async () => {
+    const out = await add({ amount: -5000, payee: "To savings" });
+    const into = await add({ amount: 5000, account_id: savings, date: "2027-03-11" });
+    const { transfers } = await good<{ transfers: { out: Transaction; in: Transaction }[] }>(
+      "GET",
+      `/books/${book}/suggestions`,
+    );
+    expect(transfers.map((p) => [p.out.id, p.in.id])).toEqual([[out.id, into.id]]);
+    await good("POST", `/books/${book}/transactions/${out.id}/pair`, { other: into.id });
+    expect(await good("GET", `/books/${book}/suggestions`)).toMatchObject({ transfers: [] });
+  });
+
+  it("takes changes back, unless something came after them", async () => {
+    const t = await add({ amount: -1000, payee: "Market" });
+    await good("PATCH", `/books/${book}/transactions/${t.id}`, { amount: -2000 });
+    const changes = async () =>
+      (
+        await good<{ changes: { id: string; what: string; undone: boolean }[] }>(
+          "GET",
+          `/books/${book}/changes`,
+        )
+      ).changes;
+    const [second, first] = await changes();
+    expect((await ask("POST", `/books/${book}/changes/${first?.id}/undo`)).status).toBe(409);
+    await good("POST", `/books/${book}/changes/${second?.id}/undo`);
+    expect(await good("GET", `/books/${book}/transactions/${t.id}`)).toMatchObject({
+      amount: -1000,
+    });
+    await good("POST", `/books/${book}/changes/${first?.id}/undo`);
+    expect((await ask("GET", `/books/${book}/transactions/${t.id}`)).status).toBe(404);
+  });
+
+  it("brings a removed booking back with its parts", async () => {
+    const t = await add({ amount: -1000, parts: [{ category_id: food, mode: "rest" }] });
+    await good("DELETE", `/books/${book}/transactions/${t.id}`);
+    const { changes } = await good<{ changes: { id: string }[] }>("GET", `/books/${book}/changes`);
+    await good("POST", `/books/${book}/changes/${changes[0]?.id}/undo`);
+    const back = await good<Transaction>("GET", `/books/${book}/transactions/${t.id}`);
+    expect(back.parts).toMatchObject([{ category_id: food, amount: -1000 }]);
+  });
+
+  it("works out pots month by month", async () => {
+    const pot = await good("POST", `/books/${book}/pots`, {
+      ...{ name: "Food", monthly: 30_000, carry: true, start: "2027-02" },
+      categories: [{ id: food }],
+    });
+    await add({
+      amount: -10_000,
+      date: "2027-02-10",
+      parts: [{ category_id: food, mode: "rest" }],
+    });
+    await add({ amount: -5000, parts: [{ category_id: food, mode: "rest" }] });
+    const now = async () =>
+      (await good<{ pots: PotState[] }>("GET", `/books/${book}/pots`)).pots[0];
+    expect(await now()).toMatchObject({
+      brought: 20_000,
+      planned: 30_000,
+      spent: 5000,
+      left: 45_000,
+    });
+    await good("POST", `/books/${book}/pots/${pot.id}/month`, { month: "2027-03", amount: 40_000 });
+    expect(await now()).toMatchObject({ planned: 40_000, left: 55_000 });
+    await good("PATCH", `/books/${book}/pots/${pot.id}`, { carry: false });
+    expect(await now()).toMatchObject({ brought: 0, left: 35_000 });
+  });
+
+  it("says when a goal is reached", async () => {
+    await good("POST", `/books/${book}/pots`, {
+      ...{ name: "Trip", kind: "goal", monthly: 10_000, goal: 50_000, opening: 10_000 },
+    });
+    const { pots } = await good<{ pots: PotState[] }>("GET", `/books/${book}/pots`);
+    expect(pots[0]).toMatchObject({ left: 20_000, reached: "2027-06" });
+  });
+
+  it("knows what is free, and counts a planned payment only until it is booked", async () => {
+    await good("POST", `/books/${book}/accounts/${giro}/balance`, {
+      balance: 100_000,
+      date: "2027-03-01",
+    });
+    const plan = (body: object) =>
+      good("POST", `/books/${book}/plans`, { account_id: giro, unit: "month", ...body });
+    await plan({ name: "Salary", amount: 200_000, start: "2027-01-28", category_id: salary });
+    const rent = await plan({ name: "Rent", amount: -60_000, start: "2027-01-20" });
+    const free = async () => (await good<Overview>("GET", `/books/${book}/overview`)).free;
+    expect(await free()).toMatchObject({
+      until: "2027-03-27",
+      balance: 100_000,
+      dues: -60_000,
+      amount: 40_000,
+    });
+    // Booked four days early, under a longer name and a slightly different amount.
+    const t = await add({ amount: -61_000, date: "2027-03-15", payee: "RENT Musterbau 03/27" });
+    expect(t.plan_id).toBe(rent.id);
+    expect(await free()).toMatchObject({ balance: 39_000, dues: 0, amount: 39_000 });
+  });
+
+  it("keeps the money of the pots until the next income, over the end of the month too", async () => {
+    const date = "2027-03-01";
+    await good("POST", `/books/${book}/accounts/${giro}/balance`, { balance: 100_000, date });
+    const income = { account_id: giro, category_id: salary, unit: "month" };
+    const next = { ...income, name: "Salary", amount: 200_000, start: "2027-04-11" };
+    await good("POST", `/books/${book}/plans`, next);
+    const pot = { name: "Food", monthly: 30_000, categories: [{ id: food }] };
+    await good("POST", `/books/${book}/pots`, pot);
+    await add({ amount: -10_000, parts: [{ category_id: food, mode: "rest" }] });
+    const { free } = await good<Overview>("GET", `/books/${book}/overview`);
+    // What is left for March, and ten of thirty days of April.
+    expect(free).toMatchObject({ until: "2027-04-10", balance: 90_000, pots: 20_000 + 10_000 });
+    expect(free.amount).toBe(60_000);
+  });
+
+  it("looks ahead day by day, with the money for living spread over the month", async () => {
+    await good("POST", `/books/${book}/accounts/${giro}/balance`, {
+      balance: 100_000,
+      date: "2027-03-01",
+    });
+    const plan = (body: object) =>
+      good("POST", `/books/${book}/plans`, { account_id: giro, unit: "month", ...body });
+    await plan({ name: "Salary", amount: 200_000, start: "2027-01-28", category_id: salary });
+    await plan({ name: "Rent", amount: -60_000, start: "2027-01-02" });
+    await plan({ name: "Saving", amount: -10_000, start: "2027-01-29", to_account_id: savings });
+    await good("POST", `/books/${book}/pots`, {
+      name: "Food",
+      monthly: 31_000,
+      categories: [{ id: food }],
+    });
+    const outlook = await good<Outlook>("GET", `/books/${book}/outlook?from=2027-02&months=4`);
+    expect(outlook.months.map((m) => m.when)).toEqual(["past", "now", "future", "future"]);
+    const [, march, april, may] = outlook.months;
+    // Rent of March is overdue by more than ten days and no longer expected.
+    expect(march?.end).toBe(100_000 + 200_000 - 10_000 - 31_000);
+    expect(april).toMatchObject({
+      income: { planned: 200_000 },
+      expense: { planned: -60_000, living: -31_000 },
+      moved: -10_000,
+    });
+    expect((april?.end ?? 0) - (march?.end ?? 0)).toBe(99_000);
+    expect(april?.low_day).toBe("2027-04-27");
+    for (const m of outlook.months) expect(m.days.at(-1)).toBe(m.end);
+    expect((may?.end ?? 0) - (april?.end ?? 0)).toBe(99_000);
+  });
+
+  it("lays a way over the outlook and names the best one", async () => {
+    const way = await good("POST", `/books/${book}/ways`, {
+      ...{ name: "Bike or train?", start: "2027-04", months: 12 },
+      options: [
+        { name: "Train", lines: [{ label: "Pass", amount: -5000, when: "month" }] },
+        {
+          name: "Bike",
+          lines: [
+            { label: "Buy", amount: -50_000, when: "once" },
+            { label: "Worth", amount: 20_000, when: "end" },
+          ],
+        },
+      ],
+    });
+    const { ways } = await good<{ ways: { result: object }[] }>("GET", `/books/${book}/ways`);
+    expect(ways[0]?.result).toMatchObject({ best: 1, next: 0, margin: 30_000, turn: 11 });
+    const end = async (more: string) =>
+      (await good<Outlook>("GET", `/books/${book}/outlook?from=2027-03&months=3${more}`)).months.at(
+        -1,
+      )?.end ?? 0;
+    expect((await end(`&way=${way.id}&option=0`)) - (await end(""))).toBe(-10_000);
+  });
+
+  it("finds payments that come back every month", async () => {
+    for (const month of ["12", "01", "02", "03"])
+      await add({
+        ...{ amount: -1299, payee: `Films ${month}/27` },
+        date: `${month === "12" ? 2026 : 2027}-${month}-05`,
+      });
+    const { plans } = await good<{ plans: object[] }>("GET", `/books/${book}/suggestions`);
+    expect(plans).toMatchObject([{ amount: -1299, unit: "month", every: 1, seen: 4 }]);
+  });
+
+  it("does not remove what is in use, and merges categories", async () => {
+    const t = await add({ amount: -1000, parts: [{ category_id: food, mode: "rest" }] });
+    expect((await ask("DELETE", `/books/${book}/categories/${food}`)).status).toBe(409);
+    expect((await ask("DELETE", `/books/${book}/accounts/${giro}`)).status).toBe(409);
+    await good("POST", `/books/${book}/categories/${food}/merge`, { into: drinks });
+    const now = await good<Transaction>("GET", `/books/${book}/transactions/${t.id}`);
+    expect(now.parts[0]?.category_id).toBe(drinks);
+  });
+
+  it("removes a book only by its name, and exports it before", async () => {
+    await add({ amount: -1000 });
+    const file = await good<{ transactions: object[] }>("GET", `/books/${book}/export`);
+    expect(file.transactions).toHaveLength(1);
+    expect((await ask("DELETE", `/books/${book}`)).status).toBe(422);
+    await good("DELETE", `/books/${book}?confirm=Home`);
+    expect((await ask("GET", `/books/${book}`)).status).toBe(404);
+  });
+
+  it("fills a made-up household whose figures fit together", async () => {
+    for (const language of ["en", "de"] as const) {
+      const made = await ask(
+        "POST",
+        "/books",
+        { name: "Example", start: "example" },
+        { ...lea, language },
+      );
+      const id = (made.body as { id: string }).id;
+      const { accounts } = await good<{ accounts: { everyday: boolean; balance: number }[] }>(
+        "GET",
+        `/books/${id}`,
+      );
+      const outlook = await good<Outlook>("GET", `/books/${id}/outlook?from=2026-09&months=12`);
+      expect(outlook.living).toBe("pots");
+      expect(outlook.balance).toBe(accounts.reduce((s, a) => s + (a.everyday ? a.balance : 0), 0));
+      expect(outlook.months).toHaveLength(12);
+      const { transactions } = await good<{ transactions: Transaction[] }>(
+        "GET",
+        `/books/${id}/transactions?limit=1000`,
+      );
+      for (const t of transactions)
+        if (t.parts.length) expect(t.parts.reduce((s, p) => s + p.amount, 0)).toBe(t.amount);
+      expect(transactions.some((t) => t.parts.length > 1)).toBe(true);
+    }
+  });
+});

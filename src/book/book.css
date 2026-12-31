@@ -1,0 +1,284 @@
+/* The household book. Colours only from `--ba-*` and the few chart colours below. */
+:root {
+  --book-in: #008f8a;
+  --book-2: #c27400;
+  --book-3: #3b6fd4;
+  --book-4: #b0508f;
+  --book-out: #8a94a3;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-ba-scheme="light"]) {
+    --book-in: #12a49d;
+    --book-2: #c9820f;
+    --book-3: #5b8def;
+    --book-4: #c2649f;
+    --book-out: #768193;
+  }
+}
+
+:root[data-ba-scheme="dark"] {
+  --book-in: #12a49d;
+  --book-2: #c9820f;
+  --book-3: #5b8def;
+  --book-4: #c2649f;
+  --book-out: #768193;
+}
+
+.book-icon {
+  flex: none;
+  vertical-align: -0.2em;
+}
+
+.book-wait {
+  padding: 24px;
+  color: var(--ba-muted);
+}
+
+.book-page {
+  display: grid;
+  gap: 20px;
+  max-width: 68rem;
+  margin: 0 auto;
+}
+
+.book-money {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.book-choice select {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1px solid var(--ba-line-strong);
+  border-radius: var(--ba-radius);
+  background: var(--ba-surface);
+  color: var(--ba-ink);
+  font: inherit;
+  font-weight: 600;
+}
+
+/* The one figure that comes first. */
+.book-hero {
+  padding: 28px 32px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #0f5e5c, #0b4746);
+  color: #fff;
+}
+
+.book-hero h2 {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 500;
+}
+
+.book-hero__figure {
+  margin: 4px 0 18px;
+  font-size: clamp(2.5rem, 6vw, 3.75rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.book-hero__next {
+  margin: 14px 0 0;
+  color: #d5e7e6;
+}
+
+.book-sum {
+  display: grid;
+  gap: 4px;
+  max-width: 26rem;
+  margin: 0;
+}
+
+.book-sum > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.book-sum dt {
+  color: #d5e7e6;
+}
+
+.book-sum dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.book-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 20px;
+  align-items: start;
+}
+
+.book-panel {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-width: 0;
+  padding: 20px 22px;
+  border: 1px solid var(--ba-line);
+  border-radius: 16px;
+  background: var(--ba-surface);
+}
+
+.book-panel h2 {
+  margin: 0;
+  font-size: 1.0625rem;
+}
+
+.book-panel p {
+  margin: 0;
+}
+
+.book-panel__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.book-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.book-rows > li {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 9px 0;
+  border-top: 1px solid var(--ba-line);
+}
+
+.book-rows > li:first-child {
+  border-top: 0;
+}
+
+.book-rows__day {
+  color: var(--ba-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.book-rows__name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.book-rows__name .ba-tag {
+  margin-left: 8px;
+}
+
+.book-foot {
+  margin: 0;
+  color: var(--ba-muted);
+  font-size: 0.875rem;
+}
+
+/* Where a book begins. */
+.book-start {
+  height: 100%;
+  overflow-y: auto;
+}
+
+.book-start__inner {
+  display: grid;
+  gap: 18px;
+  max-width: 56rem;
+  margin: 0 auto;
+  padding: clamp(24px, 7vh, 72px) 20px;
+}
+
+.book-start h1 {
+  margin: 0;
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  letter-spacing: -0.02em;
+}
+
+.book-start__lead {
+  max-width: 40rem;
+  margin: 0;
+  color: var(--ba-muted);
+  font-size: 1.125rem;
+}
+
+.book-start__ways {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 20px;
+}
+
+.book-start .book-panel {
+  justify-items: start;
+}
+
+.book-start .app-field {
+  width: 100%;
+}
+
+/* What was done, with the way back. */
+.book-done {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  z-index: var(--ba-layer-dropdown);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  box-sizing: border-box;
+  max-width: calc(100vw - 32px);
+  padding: 8px 10px 8px 18px;
+  border-radius: 999px;
+  background: var(--ba-ink);
+  color: var(--ba-ground);
+  box-shadow: 0 6px 24px var(--ba-shadow);
+  transform: translateX(-50%);
+}
+
+.book-done button {
+  min-height: 36px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.book-done button:hover {
+  background: rgb(128 128 128 / 0.3);
+}
+
+.book-done__close {
+  font-size: 1.25rem;
+}
+
+@media (max-width: 767px) {
+  .ba-work__views:has(.book-page) {
+    display: grid;
+    gap: 20px;
+    padding: 16px;
+  }
+
+  .book-hero {
+    padding: 22px;
+  }
+
+  .book-panel {
+    padding: 16px;
+  }
+}

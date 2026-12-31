@@ -1,0 +1,245 @@
+/** What a household book is made of. Server, page and the description of the API read the same words. */
+import type { PartMode } from "./money.ts";
+import type { Unit } from "./dates.ts";
+import type { WayOption } from "./ways.ts";
+
+export const ACCOUNT_KINDS = [
+  "giro",
+  "cash",
+  "savings",
+  "card",
+  "loan",
+  "depot",
+  "crypto",
+  "other",
+] as const;
+export type AccountKind = (typeof ACCOUNT_KINDS)[number];
+/** What goes up and down by itself: never counted as money that is free. */
+export const VOLATILE: readonly AccountKind[] = ["depot", "crypto"];
+/** Usually for everyday money; people may change it for each account. */
+export const EVERYDAY: readonly AccountKind[] = ["giro", "cash", "card"];
+
+export const BOOK_KINDS = ["private", "business"] as const;
+export const ROLES = ["owner", "editor", "viewer"] as const;
+export type Role = (typeof ROLES)[number];
+
+export interface Book {
+  readonly id: string;
+  readonly name: string;
+  readonly kind: (typeof BOOK_KINDS)[number];
+  readonly currency: string;
+  readonly example: boolean;
+  /** Where it was taken over from, such as "actual". */
+  readonly source: string | null;
+  /** The role of the person asking. */
+  readonly role: Role;
+}
+
+export interface MoneyAccount {
+  readonly id: string;
+  readonly name: string;
+  readonly kind: AccountKind;
+  /** Counts as money for everyday life. */
+  readonly everyday: boolean;
+  /** How far the bank lets it go below zero; 0 for not at all. */
+  readonly overdraft: number;
+  readonly closed: boolean;
+  readonly position: number;
+  /** Worked out: booked and entered up to today. */
+  readonly balance: number;
+  /** Worked out: day of the newest booking; null without any. */
+  readonly last: string | null;
+}
+
+export interface Group {
+  readonly id: string;
+  readonly name: string;
+  readonly income: boolean;
+  readonly position: number;
+}
+
+export interface Category {
+  readonly id: string;
+  readonly name: string;
+  readonly group_id: string;
+  readonly pot_id: string | null;
+  readonly hidden: boolean;
+  readonly position: number;
+}
+
+export const POT_KINDS = ["month", "goal"] as const;
+
+export interface Pot {
+  readonly id: string;
+  readonly name: string;
+  /** `month`: for living, every month anew. `goal`: grows until it is reached. */
+  readonly kind: (typeof POT_KINDS)[number];
+  readonly monthly: number;
+  /** What is left (or missing) goes into the next month. */
+  readonly carry: boolean;
+  readonly goal: number | null;
+  readonly goal_date: string | null;
+  readonly start: string;
+  readonly opening: number;
+  /** Where the money of a goal lies; null when it stays with the everyday money. */
+  readonly account_id: string | null;
+  readonly position: number;
+}
+
+export interface PotState extends Pot {
+  readonly month: string;
+  /** What this month puts in. */
+  readonly planned: number;
+  /** Brought over from the months before. */
+  readonly brought: number;
+  readonly spent: number;
+  readonly left: number;
+  readonly categories: readonly string[];
+  /** For a goal: the month it is reached at this pace; null when never or without a goal. */
+  readonly reached: string | null;
+}
+
+export const TRANSACTION_KINDS = ["normal", "transfer", "opening", "adjust"] as const;
+/** `booked`: the bank says so. `entered`: typed in on the way, waits for the booking of the bank. */
+export const STATES = ["booked", "entered"] as const;
+
+export interface Part {
+  readonly id: string;
+  readonly category_id: string | null;
+  readonly amount: number;
+  readonly mode: PartMode;
+  /** Hundredths of a percent. */
+  readonly share: number | null;
+  readonly note: string;
+}
+
+export interface Transaction {
+  readonly id: string;
+  readonly account_id: string;
+  readonly date: string;
+  readonly amount: number;
+  readonly payee: string;
+  readonly note: string;
+  readonly kind: (typeof TRANSACTION_KINDS)[number];
+  readonly state: (typeof STATES)[number];
+  readonly source: string;
+  /** The other half of a transfer. */
+  readonly transfer_id: string | null;
+  readonly plan_id: string | null;
+  readonly plan_date: string | null;
+  readonly created_by: string;
+  readonly parts: readonly Part[];
+}
+
+export const PLAN_KINDS = ["fixed", "installment", "estimate"] as const;
+
+export interface Plan {
+  readonly id: string;
+  readonly name: string;
+  readonly account_id: string;
+  readonly to_account_id: string | null;
+  readonly category_id: string | null;
+  readonly amount: number;
+  readonly kind: (typeof PLAN_KINDS)[number];
+  readonly unit: Unit;
+  readonly every: number;
+  readonly start: string;
+  readonly end: string | null;
+  readonly paused: boolean;
+  readonly note: string;
+  /** Worked out. */
+  readonly per_month: number;
+  readonly next: string | null;
+  /** Worked out for installments with an end: how many are left, and their sum. */
+  readonly remaining: number | null;
+  readonly remaining_amount: number | null;
+}
+
+export interface Way {
+  readonly id: string;
+  readonly name: string;
+  readonly start: string;
+  readonly months: number;
+  readonly options: readonly WayOption[];
+  readonly note: string;
+}
+
+/** Something expected: a planned payment on a day. */
+export interface Due {
+  readonly date: string;
+  readonly name: string;
+  /** Effect on the everyday money. */
+  readonly amount: number;
+  readonly plan_id: string | null;
+  readonly category_id: string | null;
+  readonly kind: "fixed" | "installment" | "estimate" | "way";
+  /** Was due already, but no booking was found. */
+  readonly overdue?: boolean;
+}
+
+export interface Cell {
+  readonly booked: number;
+  readonly planned: number;
+  readonly living: number;
+}
+
+export interface MonthView {
+  readonly month: string;
+  readonly when: "past" | "now" | "future";
+  readonly income: Cell;
+  readonly expense: Cell;
+  /** Between everyday money and other accounts, and corrections. */
+  readonly moved: number;
+  readonly end: number;
+  readonly low: number;
+  readonly low_day: string;
+  /** By category id; "" is without a category. */
+  readonly categories: Readonly<Record<string, Cell>>;
+  readonly dues: readonly Due[];
+  /** Balance at the end of each day. */
+  readonly days: readonly number[];
+}
+
+export interface Outlook {
+  readonly today: string;
+  readonly balance: number;
+  /** Where the money for living comes from: the pots, or the average of the last months. */
+  readonly living: "pots" | "recent";
+  readonly months: readonly MonthView[];
+}
+
+export interface Overview {
+  readonly today: string;
+  readonly free: {
+    readonly amount: number;
+    /** Until the day before the next income. */
+    readonly until: string;
+    readonly balance: number;
+    readonly dues: number;
+    readonly pots: number;
+    readonly income: {
+      readonly date: string;
+      readonly name: string;
+      readonly amount: number;
+    } | null;
+  };
+  readonly dues: readonly Due[];
+  readonly low: { readonly date: string; readonly amount: number };
+  /** All overdrafts of the everyday money together. */
+  readonly overdraft: number;
+  readonly todo: {
+    readonly uncategorised: number;
+    readonly entered: number;
+    readonly transfers: number;
+  };
+  readonly last: string | null;
+}
+
+export interface Change {
+  readonly id: string;
+  readonly at: string;
+  readonly by: string;
+  readonly what: string;
+  readonly detail: string;
+  readonly undone: boolean;
+}

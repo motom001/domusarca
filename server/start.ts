@@ -4,13 +4,24 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { loadServerKey, sqliteStore } from "@basis-app/server";
 import { createApp } from "./app.ts";
+import { HouseholdDb } from "./household/db.ts";
 import { adminEmail, dataDir, publicUrl } from "./settings.ts";
 
-export async function startApp(options: { readonly demo: boolean; readonly version?: string }) {
+export async function startApp(options: { readonly version?: string } = {}) {
   mkdirSync(dataDir, { recursive: true, mode: 0o700 });
   const store = sqliteStore({ path: join(dataDir, "app.db") });
   const key = loadServerKey(join(dataDir, "server.key"));
-  const app = createApp({ store, key, publicUrl, ...options });
+  const household = new HouseholdDb(join(dataDir, "household.db"));
+  const app = createApp({ store, household, key, publicUrl, ...options });
+  const backup = () => {
+    try {
+      household.backup(join(dataDir, "backups"));
+    } catch (error) {
+      app.log.module("household").error("The daily copy failed", { error: String(error) });
+    }
+  };
+  backup();
+  setInterval(backup, 3_600_000).unref();
   const password = randomBytes(12).toString("base64url");
   const signIn = (await app.firstAccount(adminEmail, password))
     ? `${adminEmail} / ${password} (shown only now)`
