@@ -601,6 +601,24 @@ export const routes: Route[] = [
     },
   }),
 
+  route({
+    method: "GET",
+    path: "/books/:book/payees",
+    about: "Names used before, newest first, each with the category it usually gets",
+    run: ({ db, book }) => {
+      const known = habits(db, book);
+      return {
+        payees: db
+          .all<{ payee: string }>(
+            `SELECT payee FROM transactions WHERE book_id = ? AND payee <> '' AND kind = 'normal'
+             GROUP BY payee ORDER BY MAX(date) DESC LIMIT 1000`,
+            book,
+          )
+          .map(({ payee }) => ({ name: payee, category_id: known.get(nameKey(payee)) ?? null })),
+      };
+    },
+  }),
+
   // Accounts
   ...resource({
     table: "accounts",

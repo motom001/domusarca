@@ -206,7 +206,7 @@ export const nameKey = (s: string) =>
 
 /**
  * The planned payment a booking fulfils: same account and direction, nearly the same amount, within a week of
- * the day, and the same name. A payment without a matching name counts only when the amount is exact.
+ * the day, and the same name. Without a matching name the amount must be exact and no round one: many things cost 100 euros.
  */
 export function matchPlan(
   db: HouseholdDb,
@@ -219,7 +219,7 @@ export function matchPlan(
       continue;
     const off = Math.abs(plan.amount - t.amount) / Math.max(1, Math.abs(plan.amount));
     if (off > (plan.kind === "estimate" ? 0.4 : 0.15)) continue;
-    if (off > 0 && !sameName(`${t.payee} ${t.note}`, plan.name)) continue;
+    if (!sameName(`${t.payee} ${t.note}`, plan.name) && (off > 0 || t.amount % 500 === 0)) continue;
     for (const date of occurrences(plan, addDays(t.date, -7), addDays(t.date, 7))) {
       const far = Math.abs(daysBetween(date, t.date)) + off * 100;
       if (best && best.far <= far) continue;

@@ -1,0 +1,765 @@
+/** Bookings: the list with one line for each, and a form beside it that can split one into parts. */
+import { useMemo, useState } from "react";
+import {
+  Button,
+  ButtonRow,
+  Card,
+  ColumnHead,
+  Disclosure,
+  EntryList,
+  ListEntry,
+  ListHead,
+  Notice,
+  SectionTitle,
+  Tabs,
+  Tag,
+  buttonLook,
+} from "@basis-app/ui";
+import type { Part, Transaction } from "../../shared/model.ts";
+import { splitAmount, type PartMode } from "../../shared/money.ts";
+import { workHref } from "../../shared/work.ts";
+import {
+  AccountSelect,
+  CategoryField,
+  CategoryPicker,
+  cents,
+  EditForm,
+  Field,
+  MoneyInput,
+} from "./fields.tsx";
+import { useHousehold, useRead, type Household } from "./household.tsx";
+
+interface Found {
+  readonly count: number;
+  readonly sum: number;
+  readonly transactions: readonly Transaction[];
+}
+interface Suggestions {
+  readonly categories: readonly { readonly id: string; readonly category_id: string }[];
+  readonly transfers: readonly { readonly out: Transaction; readonly in: Transaction }[];
+}
+
+/** What a filter in the address may hold; the API has the same names. */
+const FILTERS = ["q", "account", "category", "pot", "plan", "from", "to", "only"] as const;
+type Filter = Partial<Record<(typeof FILTERS)[number], string>>;
+
+export const bookingsHref = (filter: Filter, entry?: string) => {
+  const query = new URLSearchParams(
+    Object.entries(filter).filter((e): e is [string, string] => Boolean(e[1])),
+  ).toString();
+  return `${workHref("bookings", entry)}${query ? `?${query}` : ""}`;
+};
+
+const useFilter = (): Filter => {
+  const { search } = useHousehold().router.useLocation();
+  return useMemo(() => {
+    const query = new URLSearchParams(search);
+    return Object.fromEntries(FILTERS.flatMap((k) => (query.get(k) ? [[k, query.get(k)]] : [])));
+  }, [search]);
+};
+
+/** What a booking is called where nobody wrote a name. */
+function titleOf(household: Household, x: Transaction) {
+  const { t, account } = household;
+  if (x.payee) return x.payee;
+  if (x.kind === "transfer")
+    return t(x.amount < 0 ? "book.transfer.out" : "book.transfer.in", {
+      account: account(x.account_id)?.name ?? "",
+    });
+  if (x.kind !== "normal") return t(`book.kind.${x.kind}`);
+  return x.note || t("book.no-payee");
+}
+
+const partName = ({ t, category }: Household, p: Part) =>
+  category(p.category_id)?.name ?? t("book.no-category");
+
+function subOf(household: Household, x: Transaction) {
+  const { t, account } = household;
+  const of = account(x.account_id)?.name ?? "";
+  if (x.kind === "transfer") return `${t("book.transfer")} · ${of}`;
+  if (x.kind !== "normal") return of;
+  if (x.parts.length > 1) return `${t("book.parts", { count: x.parts.length })} · ${of}`;
+  return `${x.parts[0] ? partName(household, x.parts[0]) : t("book.no-category")} · ${of}`;
+}
+
+export function BookingList({ current }: { readonly current: string | undefined }) {
+  const household = useHousehold();
+  const { t, f, router, writes, groups, categories, narrow } = household;
+  const filter = useFilter();
+  const [limit, setLimit] = useState(100);
+  const [open, setOpen] = useState<readonly string[]>([]);
+  const set = (change: Filter) => {
+    setLimit(100);
+    router.go(bookingsHref({ ...filter, ...change }, current), true);
+  };
+  const query = new URLSearchParams(Object.entries(filter) as [string, string][]);
+  query.set("limit", String(limit));
+  const { data, error } = useRead<Found>(`/transactions?${query.toString()}`);
+  const review = useReview();
+  const filtered = Object.keys(filter).length > 0;
+  const days = new Map<string, Transaction[]>();
+  for (const x of data?.transactions ?? []) days.set(x.date, [...(days.get(x.date) ?? []), x]);
+  return (
+    <>
+      <ListHead
+        title={t("book.view.bookings")}
+        action={
+          writes && (
+            <a href={bookingsHref(filter, "new")} {...buttonLook({ kind: "create" })}>
+              + {t("book.booking")}
+            </a>
+          )
+        }
+      />
+      <div className="book-filter">
+        <select
+          aria-label={t("book.account")}
+          value={filter.account ?? ""}
+          onChange={(e) => set({ account: e.target.value })}
+        >
+          <option value="">{t("book.all-accounts")}</option>
+          {household.accounts.map((a) => (
+            <option key={a.id} value={a.id}>
+              {a.name}
+            </option>
+          ))}
+        </select>
+        <select
+          aria-label={t("book.category")}
+          value={filter.only ? `only:${filter.only}` : (filter.category ?? "")}
+          onChange={({ target: { value } }) =>
+            set(
+              value.startsWith("only:")
+                ? { only: value.slice(5), category: "" }
+                : { category: value, only: "" },
+            )
+          }
+        >
+          <option value="">{t("book.all-categories")}</option>
+          {["uncategorised", "entered", "split"].map((o) => (
+            <option key={o} value={`only:${o}`}>
+              {t(`book.only.${o}`)}
+            </option>
+          ))}
+          {groups.map((g) => (
+            <optgroup key={g.id} label={g.name}>
+              {categories
+                .filter((c) => c.group_id === g.id)
+                .map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+            </optgroup>
+          ))}
+        </select>
+      </div>
+      {error && <Notice tone="bad">{error}</Notice>}
+      {data && filtered && (
+        <div className="book-found">
+          <span>
+            {filter.q && `„${filter.q}“ · `}
+            {t("book.found", { count: data.count })} · {f.signed(data.sum)}
+            {(filter.from ?? filter.to) &&
+              ` · ${filter.from ? f.fullDay(filter.from) : ""} – ${filter.to ? f.fullDay(filter.to) : ""}`}
+            {filter.pot && ` · ${t("book.found.pot")}`}
+            {filter.plan && ` · ${t("book.found.plan")}`}
+          </span>
+          <Button small onClick={() => router.go(workHref("bookings", current), true)}>
+            {t("book.filter.clear")}
+          </Button>
+        </div>
+      )}
+      {narrow && !filtered && review.count > 0 && (
+        <p className="book-found">
+          <a href={workHref("bookings", "review")}>
+            {t("book.review.link", { count: review.count })}
+          </a>
+        </p>
+      )}
+      {data?.count === 0 && (
+        <p className="app-quiet">{t(filtered ? "book.bookings.nothing" : "book.bookings.none")}</p>
+      )}
+      {[...days].map(([day, list]) => (
+        <section key={day} className="book-day">
+          <SectionTitle>{f.weekday(day)}</SectionTitle>
+          <EntryList>
+            {list.map((x) => {
+              const split = x.parts.length > 1;
+              const unfolded = open.includes(x.id);
+              return [
+                <ListEntry
+                  key={x.id}
+                  title={titleOf(household, x)}
+                  current={current === x.id}
+                  href={bookingsHref(filter, x.id)}
+                  sub={
+                    <>
+                      {subOf(household, x)}
+                      {x.note && x.payee && ` · ${x.note}`}
+                    </>
+                  }
+                  tag={
+                    <>
+                      {x.state === "entered" && <Tag small>{t("book.entered")}</Tag>}
+                      <span className="book-money book-end">{f.signed(x.amount)}</span>
+                    </>
+                  }
+                />,
+                split && (
+                  <li key={`${x.id}+`} className="book-parts">
+                    <Disclosure
+                      shape="row"
+                      open={unfolded}
+                      controls={`parts-${x.id}`}
+                      onToggle={() =>
+                        setOpen((o) => (unfolded ? o.filter((i) => i !== x.id) : [...o, x.id]))
+                      }
+                    >
+                      {t(unfolded ? "book.parts.hide" : "book.parts.show")}
+                    </Disclosure>
+                    <ul id={`parts-${x.id}`} className="book-rows" hidden={!unfolded}>
+                      {x.parts.map((p) => (
+                        <li key={p.id}>
+                          <span className="book-rows__name">
+                            {partName(household, p)}
+                            {p.note && <span className="app-quiet"> · {p.note}</span>}
+                          </span>
+                          {p.mode === "percent" && p.share !== null && (
+                            <span className="app-quiet">{f.percent(p.share)}</span>
+                          )}
+                          <span className="book-money">{f.signed(p.amount)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </li>
+                ),
+              ];
+            })}
+          </EntryList>
+        </section>
+      ))}
+      {data && data.count > data.transactions.length && (
+        <ButtonRow>
+          <Button onClick={() => setLimit((l) => Math.min(1000, l + 200))}>{t("book.more")}</Button>
+        </ButtonRow>
+      )}
+    </>
+  );
+}
+
+function useReview() {
+  const { data } = useRead<Suggestions>("/suggestions");
+  const { data: open } = useRead<Found>("/transactions?only=uncategorised&limit=100");
+  return {
+    suggestions: data,
+    open,
+    count: (data?.transfers.length ?? 0) + (open?.count ?? 0),
+  };
+}
+
+export function BookingPage({ entry }: { readonly entry: string | undefined }) {
+  if (entry === undefined || entry === "review") return <Review />;
+  if (entry === "new") return <BookingForm key="new" />;
+  return <OpenBooking id={entry} key={entry} />;
+}
+
+/** What waits to be looked at. Proposals are only taken over when somebody says so. */
+function Review() {
+  const household = useHousehold();
+  const { t, f, send, writes, category, account } = household;
+  const { suggestions, open, count } = useReview();
+  const [error, setError] = useState<string>();
+  if (!suggestions || !open) return <p className="book-wait">{t("book.loading")}</p>;
+  const proposed = new Map(suggestions.categories.map((s) => [s.id, s.category_id]));
+  const act = (path: string, body: unknown) => () => {
+    setError(undefined);
+    send("POST", path, body).catch((e: Error) => setError(e.message));
+  };
+  return (
+    <div className="book-page">
+      <ColumnHead
+        title={t("book.review")}
+        lead={t(count > 0 ? "book.review.lead" : "book.review.none")}
+      />
+      {error && <Notice tone="bad">{error}</Notice>}
+      {suggestions.transfers.length > 0 && (
+        <Card label={t("book.review.transfers")}>
+          <SectionTitle>{t("book.review.transfers")}</SectionTitle>
+          <ul className="book-rows">
+            {suggestions.transfers.map((p) => (
+              <li key={p.out.id}>
+                <span className="book-rows__day">{f.shortDay(p.out.date)}</span>
+                <span className="book-rows__name">
+                  {t("book.review.transfer", {
+                    from: account(p.out.account_id)?.name ?? "",
+                    to: account(p.in.account_id)?.name ?? "",
+                  })}
+                </span>
+                <span className="book-money">{f.money(p.in.amount)}</span>
+                {writes && (
+                  <Button small onClick={act(`/transactions/${p.out.id}/pair`, { other: p.in.id })}>
+                    {t("book.review.join")}
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+      {open.count > 0 && (
+        <Card label={t("book.only.uncategorised")}>
+          <SectionTitle
+            action={
+              writes && suggestions.categories.length > 1 ? (
+                <Button
+                  small
+                  onClick={act("/transactions/categorise", { items: suggestions.categories })}
+                >
+                  {t("book.review.all", { count: suggestions.categories.length })}
+                </Button>
+              ) : undefined
+            }
+          >
+            {t("book.only.uncategorised")}
+          </SectionTitle>
+          <ul className="book-rows">
+            {open.transactions.map((x) => {
+              const proposal = category(proposed.get(x.id) ?? null);
+              return (
+                <li key={x.id}>
+                  <span className="book-rows__day">{f.shortDay(x.date)}</span>
+                  <span className="book-rows__name">
+                    <a href={workHref("bookings", x.id)}>{titleOf(household, x)}</a>
+                  </span>
+                  <span className="book-money">{f.signed(x.amount)}</span>
+                  {writes && proposal && (
+                    <Button
+                      small
+                      onClick={act("/transactions/categorise", {
+                        items: [{ id: x.id, category_id: proposal.id }],
+                      })}
+                    >
+                      {t("book.review.take", { name: proposal.name })}
+                    </Button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </Card>
+      )}
+    </div>
+  );
+}
+
+function OpenBooking({ id }: { readonly id: string }) {
+  const { t } = useHousehold();
+  const { data, error } = useRead<Transaction>(`/transactions/${id}`);
+  if (error) return <Notice tone="warn">{error}</Notice>;
+  if (!data) return <p className="book-wait">{t("book.loading")}</p>;
+  return <BookingForm booking={data} />;
+}
+
+interface PartDraft {
+  readonly category_id: string | null;
+  readonly mode: PartMode;
+  /** What stands in the field: an amount or a percentage. */
+  readonly value: string;
+  readonly note: string;
+}
+interface BookingDraft {
+  readonly way: "out" | "in" | "transfer";
+  readonly amount: string;
+  readonly payee: string;
+  readonly date: string;
+  readonly account_id: string;
+  readonly to_account_id: string;
+  readonly note: string;
+  readonly booked: boolean;
+  readonly category_id: string | null;
+  /** Empty for a booking in one piece. */
+  readonly parts: readonly PartDraft[];
+}
+
+const signOf = (d: BookingDraft) => (d.way === "in" ? 1 : -1);
+
+/** The parts with their cents, or why they do not fit. */
+function split(d: BookingDraft) {
+  const total = cents(d.amount);
+  if (total === null) return "empty";
+  const parts = d.parts.map((p) => {
+    const value = p.mode === "rest" ? null : cents(p.value);
+    return p.mode === "percent"
+      ? { mode: p.mode, share: value ?? 0 }
+      : { mode: p.mode, amount: signOf(d) * (value ?? 0) };
+  });
+  return splitAmount(signOf(d) * total, parts);
+}
+
+function BookingForm({ booking }: { readonly booking?: Transaction }) {
+  const household = useHousehold();
+  const { t, f, router, today, accounts, account } = household;
+  const filter = useFilter();
+  const { data: known } = useRead<{
+    payees: readonly { name: string; category_id: string | null }[];
+  }>("/payees");
+  const first = accounts.find((a) => a.everyday && !a.closed) ?? accounts[0];
+  const saved = useMemo<BookingDraft>(() => {
+    if (!booking)
+      return {
+        ...{ way: "out", amount: "", payee: "", date: today, note: "", booked: false },
+        ...{ account_id: first?.id ?? "", to_account_id: "", category_id: null, parts: [] },
+      };
+    const { parts } = booking;
+    return {
+      way: booking.kind === "transfer" ? "transfer" : booking.amount > 0 ? "in" : "out",
+      amount: f.plain(Math.abs(booking.amount)),
+      payee: booking.payee,
+      date: booking.date,
+      account_id: booking.account_id,
+      to_account_id: "",
+      note: booking.note,
+      booked: booking.state === "booked",
+      category_id: parts.length === 1 ? (parts[0]?.category_id ?? null) : null,
+      parts:
+        parts.length > 1
+          ? parts.map((p) => ({
+              category_id: p.category_id,
+              mode: p.mode,
+              note: p.note,
+              value:
+                p.mode === "rest"
+                  ? ""
+                  : p.mode === "percent"
+                    ? f.number(p.share ?? 0)
+                    : f.plain(Math.abs(p.amount)),
+            }))
+          : [],
+    };
+  }, [booking, f, first?.id, today]);
+  if (accounts.length === 0) return <Notice>{t("book.overview.empty")}</Notice>;
+  const back = () => router.go(bookingsHref(filter));
+  const fixed = booking !== undefined && booking.kind !== "normal";
+  const toRequest = (d: BookingDraft) => {
+    const amount = cents(d.amount) ?? 0;
+    const signed =
+      booking?.kind === "transfer" ? Math.sign(booking.amount) * amount : signOf(d) * amount;
+    const parts =
+      d.parts.length > 0
+        ? d.parts.map((p) => ({
+            category_id: p.category_id,
+            mode: p.mode,
+            note: p.note,
+            ...(p.mode === "amount" ? { amount: signOf(d) * (cents(p.value) ?? 0) } : {}),
+            ...(p.mode === "percent" ? { share: cents(p.value) ?? 0 } : {}),
+          }))
+        : d.category_id
+          ? [{ category_id: d.category_id, mode: "rest" }]
+          : [];
+    return {
+      amount: signed,
+      date: d.date,
+      payee: d.payee,
+      note: d.note,
+      account_id: d.account_id,
+      // Cash needs no bank to confirm it.
+      state: d.booked || account(d.account_id)?.kind === "cash" ? "booked" : "entered",
+      ...(fixed || d.way === "transfer" ? {} : { parts }),
+      ...(!booking && d.way === "transfer" ? { to_account_id: d.to_account_id } : {}),
+    };
+  };
+  return (
+    <div className="book-page book-page--form">
+      <ColumnHead
+        {...(booking ? { over: t("book.booking") } : {})}
+        title={booking ? titleOf(household, booking) : t("book.booking.new")}
+        {...(booking ? { lead: f.fullDay(booking.date) } : {})}
+      />
+      {booking?.plan_id && <PlanLink booking={booking} />}
+      <EditForm<BookingDraft>
+        saved={saved}
+        id={booking?.id}
+        item={t("book.booking")}
+        {...(booking ? {} : { mainLabel: t("book.booking.enter") })}
+        resource="transactions"
+        toRequest={toRequest}
+        close={back}
+        removeLabel={t("book.booking.remove")}
+        invalid={(d) =>
+          cents(d.amount) === null ||
+          !d.date ||
+          (d.parts.length > 0 && typeof split(d) === "string") ||
+          (!booking && d.way === "transfer" && !d.to_account_id)
+        }
+      >
+        {(d, set) => {
+          const usual = known?.payees.find((p) => p.name === d.payee)?.category_id;
+          return (
+            <>
+              {!fixed && (
+                <Tabs<BookingDraft["way"]>
+                  id="way"
+                  label={t("book.way")}
+                  value={d.way}
+                  onChange={(way) => set({ way })}
+                  choices={(booking
+                    ? (["out", "in"] as const)
+                    : (["out", "in", "transfer"] as const)
+                  ).map((value) => ({ value, label: t(`book.way.${value}`) }))}
+                />
+              )}
+              <Field label={t("book.amount")}>
+                <MoneyInput
+                  className="book-input-large"
+                  value={d.amount}
+                  autoFocus={!booking}
+                  onChange={(amount) => set({ amount })}
+                />
+              </Field>
+              {d.way !== "transfer" && (
+                <Field label={t(d.way === "in" ? "book.payee.in" : "book.payee")}>
+                  <input
+                    value={d.payee}
+                    list="payees"
+                    maxLength={200}
+                    autoComplete="off"
+                    onChange={(e) => {
+                      const payee = e.target.value;
+                      const hit = known?.payees.find((p) => p.name === payee);
+                      // The usual category comes along, but never over one that was chosen.
+                      set({
+                        payee,
+                        ...(hit?.category_id && !d.category_id && d.parts.length === 0
+                          ? { category_id: hit.category_id }
+                          : {}),
+                      });
+                    }}
+                  />
+                  <datalist id="payees">
+                    {known?.payees.map((p) => (
+                      <option key={p.name} value={p.name} />
+                    ))}
+                  </datalist>
+                </Field>
+              )}
+              {!fixed && d.way !== "transfer" && (
+                <>
+                  {d.parts.length === 0 ? (
+                    <CategoryField
+                      label={t("book.category")}
+                      value={d.category_id}
+                      suggested={usual}
+                      income={d.way === "in"}
+                      onChange={(category_id) => set({ category_id })}
+                    />
+                  ) : (
+                    <PartsEditor draft={d} set={set} />
+                  )}
+                  {d.parts.length === 0 && (
+                    <ButtonRow>
+                      <Button
+                        small
+                        onClick={() =>
+                          set({
+                            parts: [
+                              { category_id: null, mode: "percent", value: "", note: "" },
+                              { category_id: d.category_id, mode: "rest", value: "", note: "" },
+                            ],
+                          })
+                        }
+                      >
+                        {t("book.split")}
+                      </Button>
+                    </ButtonRow>
+                  )}
+                </>
+              )}
+              <div className="book-pair">
+                <Field label={t(d.way === "transfer" && !booking ? "book.from" : "book.account")}>
+                  <AccountSelect
+                    value={d.account_id}
+                    onChange={(account_id) => set({ account_id })}
+                  />
+                </Field>
+                {d.way === "transfer" && !booking ? (
+                  <Field label={t("book.to")}>
+                    <AccountSelect
+                      value={d.to_account_id}
+                      none={t("book.please-choose")}
+                      without={d.account_id}
+                      onChange={(to_account_id) => set({ to_account_id })}
+                    />
+                  </Field>
+                ) : null}
+                <Field label={t("book.day")}>
+                  <input
+                    type="date"
+                    required
+                    value={d.date}
+                    onChange={(e) => set({ date: e.target.value })}
+                  />
+                </Field>
+              </div>
+              <Field label={t("book.note")}>
+                <input
+                  value={d.note}
+                  maxLength={1000}
+                  onChange={(e) => set({ note: e.target.value })}
+                />
+              </Field>
+              {account(d.account_id)?.kind !== "cash" && !fixed && (
+                <label className="book-check">
+                  <input
+                    type="checkbox"
+                    checked={d.booked}
+                    onChange={(e) => set({ booked: e.target.checked })}
+                  />
+                  <span>
+                    {t("book.booked")}
+                    <small className="app-quiet">{t("book.booked.hint")}</small>
+                  </span>
+                </label>
+              )}
+            </>
+          );
+        }}
+      </EditForm>
+      {booking && (
+        <p className="book-foot">
+          {t(`book.source.${booking.source}`)}
+          {booking.created_by && ` ${t("book.by", { name: booking.created_by })}`}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function PlanLink({ booking }: { readonly booking: Transaction }) {
+  const { t, plans } = useHousehold();
+  const plan = plans.find((p) => p.id === booking.plan_id);
+  return plan ? <Notice>{t("book.booking.plan", { name: plan.name })}</Notice> : null;
+}
+
+/** The parts of one booking in euros, percent or as the rest, always with what is still open. */
+function PartsEditor({
+  draft,
+  set,
+}: {
+  readonly draft: BookingDraft;
+  readonly set: (change: Partial<BookingDraft>) => void;
+}) {
+  const { t, f } = useHousehold();
+  const { parts } = draft;
+  const total = cents(draft.amount) ?? 0;
+  const result = split(draft);
+  const change = (at: number, next: Partial<PartDraft>) =>
+    set({ parts: parts.map((p, i) => (i === at ? { ...p, ...next } : p)) });
+  const given = parts.reduce((sum, p) => {
+    const value = cents(p.value) ?? 0;
+    return (
+      sum +
+      (p.mode === "amount"
+        ? value
+        : p.mode === "percent"
+          ? Math.round((total * value) / 10_000)
+          : 0)
+    );
+  }, 0);
+  const left = total - given;
+  return (
+    <section className="book-split" aria-label={t("book.split.title")}>
+      <SectionTitle
+        action={
+          <Button
+            small
+            onClick={() => set({ parts: [], category_id: parts[0]?.category_id ?? null })}
+          >
+            {t("book.split.end")}
+          </Button>
+        }
+      >
+        {t("book.split.title")}
+      </SectionTitle>
+      {parts.map((p, i) => {
+        const amount = typeof result === "string" ? null : result[i];
+        const name = t("book.split.part", { nr: i + 1 });
+        return (
+          // The order never changes while typing, and a part has no name of its own yet.
+          <div key={i} className="book-split__part">
+            <div className="book-split__category">
+              <CategoryPicker
+                label={`${name}: ${t("book.category")}`}
+                value={p.category_id}
+                income={draft.way === "in"}
+                onChange={(category_id) => change(i, { category_id })}
+              />
+            </div>
+            {p.mode === "rest" ? (
+              <span className="book-split__rest">{t("book.split.rest")}</span>
+            ) : (
+              <MoneyInput
+                label={`${name}: ${t(p.mode === "percent" ? "book.split.share" : "book.amount")}`}
+                value={p.value}
+                percent={p.mode === "percent"}
+                onChange={(value) => change(i, { value })}
+              />
+            )}
+            <select
+              aria-label={`${name}: ${t("book.split.mode")}`}
+              value={p.mode}
+              onChange={(e) => change(i, { mode: e.target.value as PartMode })}
+            >
+              <option value="percent">%</option>
+              <option value="amount">€</option>
+              <option
+                value="rest"
+                disabled={p.mode !== "rest" && parts.some((q) => q.mode === "rest")}
+              >
+                {t("book.split.rest")}
+              </option>
+            </select>
+            <span className="book-money book-split__sum">
+              {amount === null || amount === undefined ? "–" : f.money(Math.abs(amount))}
+            </span>
+            <Button
+              small
+              aria-label={t("book.split.remove", { nr: i + 1 })}
+              title={t("book.split.remove", { nr: i + 1 })}
+              onClick={() => {
+                const rest = parts.filter((_, j) => j !== i);
+                set(
+                  rest.length > 1
+                    ? { parts: rest }
+                    : { parts: [], category_id: rest[0]?.category_id ?? null },
+                );
+              }}
+            >
+              ×
+            </Button>
+          </div>
+        );
+      })}
+      <div className="book-found">
+        <span role="status">
+          {typeof result !== "string"
+            ? t("book.split.fits")
+            : total === 0
+              ? t("book.split.amount-first")
+              : left < 0
+                ? t("book.split.over", { amount: f.money(-left) })
+                : t("book.split.open", { amount: f.money(left) })}
+        </span>
+        <Button
+          small
+          kind="create"
+          onClick={() =>
+            set({ parts: [...parts, { category_id: null, mode: "amount", value: "", note: "" }] })
+          }
+        >
+          + {t("book.split.add")}
+        </Button>
+      </div>
+    </section>
+  );
+}

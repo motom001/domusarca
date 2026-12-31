@@ -16,27 +16,16 @@ import { ask, type BookDetail, type Done } from "./client.ts";
 import { errorText, HouseholdProvider, useHousehold } from "./household.tsx";
 import { BookIcon } from "./icons.tsx";
 import { OverviewPage } from "./Overview.tsx";
+import { BookingList, BookingPage } from "./Bookings.tsx";
+import { ImportPage } from "./Import.tsx";
+import { keepBook, recallBook } from "./search.ts";
 import { StartPage } from "./Start.tsx";
 
-/** Which book was open last on this device. */
-const kept = (person: string) => `${STORAGE_PREFIX}book:${person}`;
-const recall = (person: string) => {
-  try {
-    return localStorage.getItem(kept(person));
-  } catch {
-    return null;
-  }
-};
-const keep = (person: string, book: string) => {
-  try {
-    localStorage.setItem(kept(person), book);
-  } catch {
-    // Without storage the first book opens.
-  }
-};
-
 /** The views that are there, in the order of the side bar. */
-const GROUPS: readonly { title?: string; views: readonly View[] }[] = [{ views: ["overview"] }];
+const GROUPS: readonly { title?: string; views: readonly View[] }[] = [
+  { views: ["overview", "bookings"] },
+  { title: "book.views.more", views: ["import"] },
+];
 
 export function BookPage({
   router,
@@ -51,7 +40,7 @@ export function BookPage({
 }) {
   const narrow = useNarrow(PHONE_UP_TO);
   const [books, setBooks] = useState<readonly Book[]>();
-  const [chosen, setChosen] = useState<string | null>(() => recall(person));
+  const [chosen, setChosen] = useState<string | null>(() => recallBook(person));
   const [starting, setStarting] = useState(false);
   const [detail, setDetail] = useState<BookDetail>();
   const [version, setVersion] = useState(0);
@@ -66,6 +55,9 @@ export function BookPage({
     );
   }, [version, texts]);
   const id = books?.find((b) => b.id === chosen)?.id ?? books?.[0]?.id;
+  useEffect(() => {
+    if (id !== undefined) keepBook(person, id);
+  }, [id, person]);
   useEffect(() => {
     if (id === undefined) return;
     let current = true;
@@ -89,7 +81,7 @@ export function BookPage({
       setStarting(book === null);
       setDone(null);
       if (book !== null) {
-        keep(person, book);
+        keepBook(person, book);
         setChosen(book);
       }
       router.go(WORK);
@@ -134,8 +126,9 @@ function Views({
   readonly person: string;
   readonly books: readonly Book[];
 }) {
-  const { t, texts, book, narrow, choose } = useHousehold();
-  const { view } = workPlace(pathname);
+  const { t, texts, book, narrow, choose, router } = useHousehold();
+  const { search } = router.useLocation();
+  const { view, entry } = workPlace(pathname);
   useEffect(() => {
     document.title = brandTitle(undefined, APP.name, t(`book.view.${view}`));
   }, [t, view]);
@@ -179,7 +172,7 @@ function Views({
     />
   );
 
-  const page: ReactNode = <OverviewPage />;
+  const { list, page } = contentOf(view, entry);
   // On a phone the book opens with its first figure, the views follow below it.
   const home = narrow ? (
     <>
@@ -189,19 +182,52 @@ function Views({
   ) : (
     nav
   );
+  // A view with a list shows the chosen entry beside it, on a phone one after the other.
+  const columns =
+    list === undefined
+      ? { views: home, open: view === "overview" ? undefined : view, home: WORK }
+      : narrow
+        ? {
+            list: (
+              <>
+                <p className="ba-wb-phonehead">
+                  <a href={WORK}>‹ {t("app.work")}</a>
+                </p>
+                {list}
+              </>
+            ),
+            open: entry,
+            home: `${workHref(view)}${search}`,
+          }
+        : { views: nav, list, open: entry, home: WORK };
   return (
     <WorkArea
-      name={t("app.work")}
+      {...columns}
+      key={view}
+      name={t(list === undefined ? "app.work" : `book.view.${view}`)}
       texts={texts}
-      open={view === "overview" ? undefined : view}
-      home={WORK}
-      views={home}
+      place={list === undefined ? "work" : view}
+      {...(list === undefined ? {} : { usualColumns: () => ({ middle: 460 }) })}
       page={narrow && view === "overview" ? null : page}
       person={person}
       storagePrefix={STORAGE_PREFIX}
     />
   );
 }
+
+const contentOf = (
+  view: View,
+  entry: string | undefined,
+): { list?: ReactNode; page: ReactNode } => {
+  switch (view) {
+    case "bookings":
+      return { list: <BookingList current={entry} />, page: <BookingPage entry={entry} /> };
+    case "import":
+      return { page: <ImportPage /> };
+    default:
+      return { page: <OverviewPage /> };
+  }
+};
 
 /** Says what was changed and offers to take it back. Stays until the next change or its ×. */
 function DoneBar({ done, close }: { readonly done: Done; readonly close: () => void }) {

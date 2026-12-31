@@ -69,6 +69,7 @@ import { TEXTS } from "../shared/texts.ts";
 import { isWorkPage, WORK } from "../shared/work.ts";
 import { AccountWindow } from "./Account.tsx";
 import { BookPage } from "./book/Page.tsx";
+import { useBookSearch } from "./book/search.ts";
 import { version } from "./version.ts";
 
 /** What `GET /api/account` says about the signed-in person. */
@@ -124,6 +125,7 @@ export function App({
   const language = chosen?.language ?? (navigator.language.startsWith("de") ? "de" : "en");
   const texts = useMemo(() => createTexts(language, { ...TEXTS, ...packs }), [language, packs]);
   const search = useWorkbenchSearch({ areas, texts, managed: me.adminAreas });
+  const bookSearch = useBookSearch(texts, router, me.account.id);
   const german = language.startsWith("de");
   const account = below.covered;
   const brand = look.look?.brand;
@@ -152,7 +154,7 @@ export function App({
             : []),
         ]}
         current={working ? "work" : "workbench"}
-        {...(working ? {} : { search })}
+        search={working ? bookSearch : search}
         account={{
           name: me.account.name,
           detail: me.account.email,

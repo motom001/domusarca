@@ -32,6 +32,8 @@ export function formats(language: string) {
     short: (cents: number) => minus(short.format(cents / 100)),
     /** For a field: no currency, no groups. */
     plain: (cents: number) => plain.format(cents / 100),
+    /** A percentage for a field. */
+    number: (hundredths: number) => percent.format(hundredths / 100),
     percent: (hundredths: number) => `${percent.format(hundredths / 100)} %`,
     day: date({ day: "numeric", month: "long" }),
     weekday: date({ weekday: "short", day: "numeric", month: "long" }),
