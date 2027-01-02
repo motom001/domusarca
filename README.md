@@ -2,11 +2,15 @@
 
 **English** · [Deutsch](README.de.md)
 
+[![Release](https://img.shields.io/github/v/release/motom001/domusarca?label=Release)](https://github.com/motom001/domusarca/releases/latest)
+[![Licence](https://img.shields.io/badge/Licence-Apache--2.0-blue)](LICENSE)
+[![Support the project](https://img.shields.io/badge/Support-GitHub_Sponsors-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/motom001)
+
 <img src="public/logo.svg" alt="" width="96" height="96" />
 
-A household budget app that runs at home.
+DomusArca is a household budget app for families and single people that runs at home and shows what is still free and where your plans lead.
 
-**Manual, with pictures:** <https://motom001.github.io/domusarca/manual.html>
+Pictures, manual and first steps: **[website](https://motom001.github.io/domusarca/?en)** and **[manual](https://motom001.github.io/domusarca/manual.html)**. This is the technical part.
 
 **Status:** the first version is ready to try. Get to know it with the made-up example or a copy of your figures before you rely on it. It is made with the packages of [basis-app](https://github.com/motom001/basis-app).
 
@@ -62,6 +66,7 @@ Every setting is optional and comes from the environment, with `DOMUSARCA_` in f
 | `server/imports/`   | The move from Actual                                                    |
 | `src/`              | The page in the browser, the book itself in `src/book/`                 |
 | `public/`           | The logo and the icons made from it                                     |
+| `docs/`             | Who DomusArca is for: the personas and the usual use                    |
 | `pages/`            | The website on GitHub Pages: <https://motom001.github.io/domusarca/>    |
 
 ## API

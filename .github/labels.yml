@@ -2,6 +2,12 @@
 # .github/workflows/labels.yml syncs both to GitHub on every change. One label per line, in this form.
 # How it works: https://github.com/motom001/basis-app/blob/main/docs/guides/ci.md#labels
 
-# DomusArca keeps its personas outside this repository, so issues need no persona:* label here. This line
-# replaces the shared group, which would ask for one.
-- { group: "persona", own: true }
+# Personas: who the issue is for (docs/personas.md)
+- { name: "persona:miriam", color: "1d76db", description: "Miriam, keeps everyday life together" }
+- { name: "persona:aylin", color: "1d76db", description: "Aylin, has plans" }
+- { name: "persona:henrik", color: "1d76db", description: "Henrik, likes to compare" }
+- { name: "persona:jutta", color: "1d76db", description: "Jutta, sorts out the next part of life" }
+- { name: "persona:daria", color: "1d76db", description: "Daria, carries the responsibility alone" }
+- { name: "persona:timo", color: "1d76db", description: "Timo, pays later" }
+- { name: "persona:werner", color: "1d76db", description: "Werner, prefers to pay in cash" }
+- { name: "persona:sam", color: "1d76db", description: "Sam, the admin" }

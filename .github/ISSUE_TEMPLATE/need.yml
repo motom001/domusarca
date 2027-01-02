@@ -3,11 +3,27 @@ description: Something is missing, hard or broken
 type: Bug
 labels: ["type:bug"]
 body:
+  - type: dropdown
+    id: persona
+    attributes:
+      label: Persona
+      description: Who needs it? See docs/personas.md.
+      options:
+        - Miriam, keeps everyday life together
+        - Aylin, has plans
+        - Henrik, likes to compare
+        - Jutta, sorts out the next part of life
+        - Daria, carries the responsibility alone
+        - Timo, pays later
+        - Werner, prefers to pay in cash
+        - Sam, the admin
+    validations:
+      required: true
   - type: textarea
     id: story
     attributes:
       label: The need or problem
-      value: "As somebody who <situation> I have <need or problem>, so that I <…>, and what matters to me is <…>."
+      value: "As <persona> I have <need or problem>, so that I <…>, and what matters to me is <…>."
     validations:
       required: true
   - type: textarea
