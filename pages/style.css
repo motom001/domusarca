@@ -733,7 +733,26 @@ code {
   font-size: 0.9375em;
 }
 
-.how + .buttons + .state {
+/* Commands to copy: each stays on its own line and scrolls sideways when it is too long. */
+pre {
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 1rem 1.25rem;
+  border: 1px solid color-mix(in srgb, currentcolor 20%, transparent);
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, currentcolor 6%, transparent);
+  line-height: 1.6;
+}
+
+pre code {
+  overflow-wrap: normal;
+}
+
+.buttons + p {
+  margin-top: 1.5rem;
+}
+
+.how ~ .state {
   margin-top: clamp(3.5rem, 7vw, 6rem);
 }
 

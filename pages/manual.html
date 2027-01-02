@@ -82,6 +82,7 @@
           <li><a href="#safe">Undo, back up, take along</a></li>
           <li><a href="#phone">On the phone</a></li>
           <li><a href="#account">My account and the Workbench</a></li>
+          <li><a href="#apt">Installing with apt</a></li>
           <li><a href="#running">Running it safely</a></li>
           <li><a href="#help">When something does not work</a></li>
         </ol>
@@ -90,9 +91,10 @@
         <section id="begin">
           <h2>Getting started</h2>
           <p>
-            DomusArca runs on your own device, for example on network storage with Docker. How to
-            start it there is in the
-            <a href="https://github.com/motom001/domusarca/blob/main/README.md#on-your-server"
+            DomusArca runs on your own device. On Debian or Ubuntu you
+            <a href="#apt">install it with apt</a>. How to start it with Docker, for example on
+            network storage, is in the
+            <a href="https://github.com/motom001/domusarca/blob/main/README.md#with-docker"
               >guide for your server</a
             >.
           </p>
@@ -911,6 +913,55 @@
             </figcaption>
           </figure>
         </section>
+        <section id="apt">
+          <h2>Installing with apt</h2>
+          <p>
+            On Debian 13, Ubuntu 24.04 or newer, DomusArca runs without Docker, also on a Raspberry
+            Pi with a 64-bit system. Enter this in a terminal:
+          </p>
+          <pre><code>sudo curl -fsSLo /etc/apt/sources.list.d/basis-app.sources https://apt.basis-app.de/basis-app.sources
+sudo apt update
+sudo apt install domusarca</code></pre>
+          <p>
+            Before the second line you can
+            <a href="https://apt.basis-app.de/en/#key">compare the fingerprint of the key</a>. Then
+            open port 8090 of this computer in the browser and set DomusArca up right away.
+          </p>
+          <dl>
+            <dt>Updates</dt>
+            <dd>
+              <code>sudo apt update</code>, then <code>sudo apt upgrade</code>. Your books and
+              settings stay.
+            </dd>
+            <dt>Settings</dt>
+            <dd>
+              They are in <code>/etc/domusarca/domusarca.env</code>, one per line, such as
+              <code>DOMUSARCA_PORT=8095</code>. After a change:
+              <code>sudo systemctl restart domusarca</code>.
+            </dd>
+            <dt>Data</dt>
+            <dd>
+              Everything is in <code>/var/lib/domusarca</code>. Where this manual speaks of the
+              folder <code>data</code>, this one is meant.
+            </dd>
+            <dt>Log</dt>
+            <dd><code>journalctl -u domusarca</code> shows it.</dd>
+            <dt>Removing</dt>
+            <dd>
+              <code>sudo apt remove domusarca</code>. The data stays until you delete its folder.
+            </dd>
+          </dl>
+          <h3>Back up and restore</h3>
+          <p>This puts everything into one file. Keep it on another device:</p>
+          <pre><code>sudo systemctl stop domusarca
+sudo tar -C /var/lib -czf domusarca.tar.gz domusarca
+sudo systemctl start domusarca</code></pre>
+          <p>To bring it back, go to the folder with the file and enter:</p>
+          <pre><code>sudo systemctl stop domusarca
+sudo mv /var/lib/domusarca /var/lib/domusarca.old
+sudo tar -C /var/lib -xzf domusarca.tar.gz
+sudo systemctl start domusarca</code></pre>
+        </section>
         <section id="running">
           <h2>Running it safely</h2>
           <p>
@@ -1010,7 +1061,8 @@
             <dt>The invitation link leads nowhere.</dt>
             <dd>
               Then the server does not know its own address. Enter it as
-              <code>DOMUSARCA_PUBLIC_URL</code> in <code>docker-compose.yml</code> and start again.
+              <code>DOMUSARCA_PUBLIC_URL</code> in <code>docker-compose.yml</code>, or in the
+              <a href="#apt">settings of the package</a>, and start again.
             </dd>
             <dt>Passkeys cannot be set up.</dt>
             <dd>
