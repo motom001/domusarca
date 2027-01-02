@@ -1,4 +1,3 @@
-import { createLog } from "@basis-app/workbench/server";
 import type { Outlook, Overview, PotState, Transaction } from "../../shared/model.ts";
 import type { Loan } from "../../shared/loan.ts";
 import { createHouseholdApi, routes, type Caller } from "./api.ts";
@@ -49,7 +48,6 @@ describe("the API of the household books", () => {
     handle = createHouseholdApi({
       db,
       routes,
-      logger: createLog({ modules: ["household"], out: () => {} }).module("household"),
       describe: describeApi(routes, "0.0.0"),
       people: async () => [
         { id: "lea", name: "Lea" },

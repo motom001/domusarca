@@ -221,6 +221,7 @@ function Views({
       page={narrow && view === "overview" ? null : page}
       person={person}
       storagePrefix={STORAGE_PREFIX}
+      support={APP.sponsor}
     />
   );
 }

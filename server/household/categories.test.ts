@@ -1,4 +1,3 @@
-import { createLog } from "@basis-app/workbench/server";
 import type { Category } from "../../shared/model.ts";
 import { inOrder, linesOf, pathOf } from "../../shared/categories.ts";
 import { createHouseholdApi, routes } from "./api.ts";
@@ -45,7 +44,6 @@ describe("categories inside categories", () => {
     handle = createHouseholdApi({
       db: new HouseholdDb(),
       routes,
-      logger: createLog({ modules: ["household"], out: () => {} }).module("household"),
       describe: () => ({}),
       people: async () => [],
       today: () => "2027-03-15",

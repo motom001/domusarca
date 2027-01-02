@@ -9,6 +9,8 @@ export const APP = {
   colourInk: "#ffffff",
   colourDark: "#639695",
   colourDarkInk: "#111111",
+  /** Where "Support the project" leads, at the bottom left of both places and in "About". */
+  sponsor: "https://github.com/sponsors/motom001",
 } as const;
 
 /** What the page keeps in the browser (column widths, font size) starts with this. */

@@ -1,5 +1,4 @@
 import { readFileSync } from "node:fs";
-import { createLog } from "@basis-app/workbench/server";
 import type { BookReport, PotState } from "../../shared/model.ts";
 import { createHouseholdApi, routes, type Caller } from "./api.ts";
 import { HouseholdDb, TABLES } from "./db.ts";
@@ -13,7 +12,6 @@ describe("a book as a file", () => {
     const handle = createHouseholdApi({
       db: new HouseholdDb(),
       routes,
-      logger: createLog({ modules: ["household"], out: () => {} }).module("household"),
       describe: () => ({}),
       people: async () => [],
       today: () => "2027-03-15",

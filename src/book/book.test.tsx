@@ -1,6 +1,5 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { createTexts, type Router } from "@basis-app/workbench";
-import { createLog } from "@basis-app/workbench/server";
 import { createHouseholdApi, routes } from "../../server/household/api.ts";
 import { HouseholdDb } from "../../server/household/db.ts";
 import type { Category, MoneyAccount, Plan, Transaction } from "../../shared/model.ts";
@@ -16,7 +15,6 @@ describe("the household book", () => {
     const api = createHouseholdApi({
       db: new HouseholdDb(),
       routes,
-      logger: createLog({ modules: ["household"], out: () => {} }).module("household"),
       describe: () => ({}),
       people: async () => [{ id: "lea", name: "Lea" }],
       today: () => "2027-03-15",

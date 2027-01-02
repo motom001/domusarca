@@ -9,6 +9,7 @@ import {
   ApiKeys,
   AuditLog,
   FirstSetup,
+  Oidc,
   Passkeys,
   PasswordLinks,
   PasswordSignIn,
@@ -20,9 +21,12 @@ import {
   apiKeyRefusal,
   apiKeyRoutes,
   chain,
+  createMaintenance,
   firstSetupRoutes,
+  oidcRoutes,
   pageRoutes,
   passkeyRoutes,
+  serverKeySecrets,
   sessionOf,
   signInHeaders,
   signInRedirect,
@@ -32,24 +36,34 @@ import {
   type Store,
 } from "@basis-app/server";
 import {
+  auditToLog,
   createErrorsServer,
   createLog,
   createLogServer,
+  createReportsServer,
+  createSystemHealth,
+  createTexts,
   createVersionsServer,
   createWorkbenchServer,
   OVERVIEW,
   installedVersion,
+  logRequests,
+  rule,
+  type ErrorStore,
+  type ReportStore,
 } from "@basis-app/workbench/server";
 import { isAccountPage } from "../shared/account.ts";
 import { APP } from "../shared/app.ts";
-import { areas } from "../shared/areas.ts";
+import { MANUAL } from "../shared/manual.ts";
+import { areas, START_LEVEL } from "../shared/areas.ts";
 import { SETUP } from "../shared/setup.ts";
 import { TEXTS } from "../shared/texts.ts";
 import { isWorkPage, WORK } from "../shared/work.ts";
 import { createHouseholdApi, routes, type Caller } from "./household/api.ts";
 import type { HouseholdDb } from "./household/db.ts";
 import { describeApi } from "./household/openapi.ts";
-import { released } from "./version.ts";
+import { manual } from "./manual.ts";
+import { components, released } from "./version.ts";
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
 const { repository } = JSON.parse(read("../package.json")) as {
@@ -61,6 +75,15 @@ export interface AppOptions {
   readonly household: HouseholdDb;
   readonly key: ServerKey;
   readonly publicUrl: string;
+  /** Where the app keeps its data; System health shows how full it is. */
+  readonly dataDir: string;
+  /** Where errors of the app and reports of people are kept; default in memory (lost on restart). */
+  readonly errorStore?: ErrorStore;
+  readonly reportStore?: ReportStore;
+  /** Where the log may lie on the disk, when an admin chooses so (Workbench, Logging). */
+  readonly logFolder?: string;
+  /** LOG_LEVEL; counts until an admin chooses a level. */
+  readonly logLevel?: string;
   /** For tests: the day it is. */
   readonly today?: () => string;
   /** Of this build (`version.ts`); default the last release. */
@@ -76,16 +99,30 @@ export function createApp({
   household,
   key,
   publicUrl,
+  dataDir,
+  errorStore,
+  reportStore,
+  logFolder,
+  logLevel,
   today,
   version = released,
   out,
 }: AppOptions) {
   const clock = Date.now;
   const settings = store.settings;
-  const log = createLog({ modules: ["household"], ...(out ? { out } : {}) });
+  const log = createLog({
+    app: APP.name,
+    modules: ["household"],
+    // So that the search of the log finds the app's own lines in the person's language.
+    texts: (language) => createTexts(language, TEXTS),
+    ...(logFolder ? { folder: logFolder } : {}),
+    ...(out ? { out } : {}),
+  });
 
   // Accounts and sign-in.
   const audit = new AuditLog(store, clock);
+  // Sign-ins and changes to accounts stand in the technical log too.
+  audit.observe(auditToLog(log));
   const accounts = new Accounts(store, audit, clock);
   const passwords = new PasswordSignIn(store, audit, clock);
   const sessions = new Sessions(store, audit, clock);
@@ -103,8 +140,27 @@ export function createApp({
     guard,
     sessions,
   }).attach(flow);
+  // Sign-in through a provider (OpenID Connect): off until an admin sets it up under Sign-in protection.
+  const provider = new Oidc({
+    settings,
+    short: store.short,
+    secrets: serverKeySecrets(key),
+    accounts,
+    findAccount: (email) => store.accounts.findByEmail(email),
+    sessions,
+    log: audit,
+    clock,
+    app: APP.name,
+  });
   // No mail yet: an admin passes invitation and password links on by hand.
-  const links = new PasswordLinks({ store, log: audit, clock, passwords, publicUrl });
+  const links = new PasswordLinks({
+    store,
+    log: audit,
+    clock,
+    passwords,
+    publicUrl,
+    passwordAllowed: (account) => provider.passwordAllowed(account),
+  });
   const adminAreas = new AdminAreas(store, audit, clock);
   // Until somebody has set up the app, every page leads to its setup assistant (`src/Setup.tsx`).
   const setup = new FirstSetup({ store, accounts, passwords });
@@ -115,6 +171,18 @@ export function createApp({
     store,
     clock,
     log: { record: (e) => log.module("system").info(e.action, e.details) },
+  });
+
+  // Maintenance mode: only admins get in, everyone else sees why.
+  const maintenance = createMaintenance({
+    store,
+    sessions,
+    log: audit,
+    clock,
+    site: APP.name,
+    brand: true,
+    version,
+    timeZone: async () => (await workbench.region()).timeZone,
   });
 
   // Who is behind a request, looked up once.
@@ -131,6 +199,8 @@ export function createApp({
     links,
     home: WORK,
     passkeys: true,
+    provider,
+    notice: maintenance.notice,
     account: { accounts, passwords, secondFactor },
     brand: {
       accent: APP.colour,
@@ -141,8 +211,19 @@ export function createApp({
     },
   });
   const passkeyPages = passkeyRoutes({ passkeys, flow, sessions, site: APP.name, home: WORK });
+  const providerRoutes = oidcRoutes(provider, {
+    site: APP.name,
+    baseUrl: publicUrl,
+    authenticate,
+    adminAreas,
+    session: async (request) => (await session(request))?.session ?? null,
+    signOut: (ended) => sessions.signOut(ended),
+  });
+  const providerPages: Handler = async (request, info) =>
+    (await providerRoutes(request, info)) ?? null;
   const accountApi = accountRoutes({
     store,
+    guard,
     accounts,
     passwords,
     sessions,
@@ -158,7 +239,6 @@ export function createApp({
   // The household books, then the Workbench with its standard areas.
   const books = createHouseholdApi({
     db: household,
-    logger: log.module("household"),
     routes,
     describe: describeApi(routes, version),
     people: async () =>
@@ -184,7 +264,19 @@ export function createApp({
     };
     return books(request, caller);
   };
-  const errors = createErrorsServer({ version, actor, logger: log.module("workbench") });
+  const errors = createErrorsServer({
+    version,
+    actor,
+    logger: log.module("workbench"),
+    ...(errorStore ? { store: errorStore } : {}),
+  });
+  // What people send with "Report an error"; it arrives in the same area of the Workbench.
+  const reports = createReportsServer({
+    account: person,
+    actor,
+    logger: log.module("workbench"),
+    ...(reportStore ? { store: reportStore } : {}),
+  });
   const versions = createVersionsServer({
     build: {
       name: APP.name,
@@ -199,9 +291,21 @@ export function createApp({
         installedVersion(name),
       ]),
     ),
+    components,
     logger: log.module("workbench"),
   });
-  const logServer = createLogServer({ log, store: settings, actor });
+  // CPU, memory, network, processes and folders. Folders mounted besides come by themselves.
+  const health = createSystemHealth({
+    store: settings,
+    folders: [{ id: "data", path: dataDir }],
+    logger: log.module("workbench"),
+  });
+  const logServer = createLogServer({
+    log,
+    store: settings,
+    actor,
+    ...(logLevel ? { logLevel } : {}),
+  });
   const workbench = createWorkbenchServer({
     areas,
     store: settings,
@@ -217,10 +321,16 @@ export function createApp({
       actor,
       person,
     },
-    app: { name: APP.name, version, repository: `https://github.com/${repository}` },
+    app: {
+      name: APP.name,
+      version,
+      repository: `https://github.com/${repository}`,
+      sponsorUrl: APP.sponsor,
+      manualUrl: MANUAL,
+    },
     brand: { primary: APP.colour, logo: read("../public/logo.svg") },
     counters: {
-      errors: () => errors.counter(),
+      errors: async () => (await errors.counter()) + (await reports.counter()),
       users: async () => (await store.accounts.list()).filter((a) => !a.locked).length,
     },
     overview: [
@@ -237,9 +347,34 @@ export function createApp({
         ],
       },
       errors.overview,
+      reports.overview,
+      health.overview,
     ],
+    // What the search finds besides areas and settings. Never a password or key.
+    search: {
+      entries: [
+        {
+          area: "users",
+          entries: async () =>
+            (await store.accounts.list()).map(({ id, name, email }) => ({
+              id,
+              title: name,
+              text: email,
+            })),
+        },
+      ],
+      manual,
+    },
     // Every route of the Workbench belongs to an area; without a rule only full admins get in.
-    rules: [...errors.rules, ...versions.rules, ...logServer.rules],
+    rules: [
+      ...errors.rules,
+      ...reports.rules,
+      ...versions.rules,
+      ...health.rules,
+      ...logServer.rules,
+      rule("*", "/api/maintenance*", "maintenance-mode"),
+    ],
+    defaultLevel: START_LEVEL,
     languages: { texts: TEXTS.de },
   });
 
@@ -250,24 +385,28 @@ export function createApp({
     });
 
   /** The JSON routes, for signed-in people only. */
-  const api: Handler = async (request) => {
+  const api: Handler = async (request, info) => {
     const url = new URL(request.url);
     if (!url.pathname.startsWith("/api/")) return null;
-    if (url.pathname === "/api/status") return json({ state: "running", version });
     try {
       const book = await householdApi(request);
       if (book) return book;
       if (!(await session(request))) return json({ error: "not-signed-in" }, 401);
       return (
-        (await accountApi(request)) ??
+        (await accountApi(request, info)) ??
         (await keyApi.handle(request)) ??
         (await workbench.handle(request)) ??
         (url.pathname === "/api/client-errors" ? await errors.handle(request) : null) ??
+        // Everyone may report an error and see their own reports.
+        (/^\/api\/reports(\/|$)/u.test(url.pathname) ? await reports.handle(request) : null) ??
         // Everyone who is signed in sees their books; from here on the Workbench's rights count.
         (await workbench.guard(request)) ??
         (await logServer.handle(request)) ??
         (await errors.handle(request)) ??
+        (await reports.handle(request)) ??
         (await versions.handle(request)) ??
+        (await health.handle(request)) ??
+        (await maintenance.routes(request, info)) ??
         json({ error: "not-found" }, 404)
       );
     } catch (error) {
@@ -288,18 +427,28 @@ export function createApp({
     return new Response(null, { status: 303, headers: { Location: WORK } });
   };
 
+  // Every request stands in the log, with who asked: changes as info, reading in debug mode.
+  const answer = logRequests(log, chainAll, { account: person });
   const handler: Handler = async (request, info: RequestInfo) => {
+    // Answers `/api/status` too.
+    const closed = await maintenance.gate(request, info);
+    if (closed) return closed;
     people.set(request, sessionOf(sessions, request, info));
+    return answer(request, info);
+  };
+  async function chainAll(request: Request, info: RequestInfo) {
     // "My account" is a page in the browser; `pages` would answer with its plain one.
     if (request.method === "GET" && isAccountPage(new URL(request.url).pathname))
       return start(request, info);
-    return chain(firstSetup, passkeyPages, pages, api, start)(request, info);
-  };
+    return chain(firstSetup, passkeyPages, providerPages, pages, api, start)(request, info);
+  }
 
   return {
     handler,
     rules: workbench.rules,
     log,
+    /** Before the port opens: a maintenance from before a restart still holds. */
+    start: () => maintenance.start(),
     /** Is the app still waiting for somebody to set it up? */
     waiting: () => setup.open(),
   };

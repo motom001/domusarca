@@ -7,6 +7,10 @@
 .data
 data
 .env
-pages
+pages/*
+!pages/manual.html
+!pages/de
+pages/de/*
+!pages/de/handbuch.html
 *.md
 **/fixtures
