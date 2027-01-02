@@ -20,7 +20,7 @@ import {
 } from "../../shared/bank-files.ts";
 import { workHref } from "../../shared/work.ts";
 import { ask, base64 } from "./client.ts";
-import { AccountSelect, Field } from "./fields.tsx";
+import { AccountSelect, CheckField, Field } from "./fields.tsx";
 import { errorText, useHousehold } from "./household.tsx";
 
 const FORMATS = { csv: "CSV", camt: "CAMT.053", mt940: "MT940" } as const;
@@ -237,6 +237,7 @@ function Preview({
                     hint={c.sample && t("book.file.column.sample", { sample: c.sample })}
                   >
                     <select
+                      className="ba-input"
                       value={c.role}
                       onChange={(e) => {
                         const role = e.target.value as ColumnRole;
@@ -297,13 +298,9 @@ function Preview({
         </Notice>
       )}
       {mayOpen && (
-        <label className="book-check">
+        <CheckField label={t("book.file.opening")} hint={t("book.file.opening.hint")}>
           <input type="checkbox" checked={opens} onChange={(e) => setOpening(e.target.checked)} />
-          <span>
-            {t("book.file.opening")}
-            <small className="app-quiet">{t("book.file.opening.hint")}</small>
-          </span>
-        </label>
+        </CheckField>
       )}
       {error && <Notice tone="bad">{error}</Notice>}
       <ButtonRow>

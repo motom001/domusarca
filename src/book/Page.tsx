@@ -12,6 +12,7 @@ import {
 import type { Book } from "../../shared/model.ts";
 import { APP, STORAGE_PREFIX } from "../../shared/app.ts";
 import { WORK, workHref, workPlace, type View } from "../../shared/work.ts";
+import { Field } from "./fields.tsx";
 import { ask, type BookDetail, type Done } from "./client.ts";
 import { errorText, HouseholdProvider, useHousehold } from "./household.tsx";
 import { BookIcon } from "./icons.tsx";
@@ -161,8 +162,7 @@ function Views({
         })),
       }))}
       head={
-        <label className="book-choice">
-          <span className="ba-sr">{t("book.choose")}</span>
+        <Field hideLabel label={t("book.choose")}>
           <select
             value={book.id}
             onChange={(e) => choose(e.target.value === "+" ? null : e.target.value)}
@@ -174,7 +174,7 @@ function Views({
             ))}
             <option value="+">{t("book.another")}</option>
           </select>
-        </label>
+        </Field>
       }
       {...(book.example ? { note: t("book.example.note") } : {})}
     />

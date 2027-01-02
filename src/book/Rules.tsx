@@ -27,6 +27,7 @@ import {
   AccountSelect,
   CategoryField,
   cents,
+  CheckField,
   EditForm,
   Field,
   MoneyInput,
@@ -275,14 +276,13 @@ function RuleForm({ rule, from }: { readonly rule?: Rule; readonly from?: Transa
               />
             )}
             {rule && (
-              <label className="book-check">
+              <CheckField label={t("book.rule.pause")}>
                 <input
                   type="checkbox"
                   checked={d.paused}
                   onChange={(e) => set({ paused: e.target.checked })}
                 />
-                <span>{t("book.rule.pause")}</span>
-              </label>
+              </CheckField>
             )}
             <Fits draft={d} {...(rule ? { rule } : {})} changed={d !== saved} />
           </>

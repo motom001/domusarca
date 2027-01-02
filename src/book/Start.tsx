@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { ButtonRow, Button, Card, ColumnHead, Notice } from "@basis-app/ui";
 import type { Texts } from "@basis-app/workbench";
+import { Field } from "./fields.tsx";
 import { ask } from "./client.ts";
 import { errorText } from "./household.tsx";
 import { RestoreBook } from "./Restore.tsx";
@@ -63,15 +64,14 @@ export function StartPage({
             >
               <h2>{t("book.start.own")}</h2>
               <p>{t("book.start.own.lead")}</p>
-              <label className="app-field">
-                <span>{t("book.start.name")}</span>
+              <Field label={t("book.start.name")}>
                 <input
                   value={name}
                   maxLength={80}
                   required
                   onChange={(e) => setName(e.target.value)}
                 />
-              </label>
+              </Field>
               <ButtonRow>
                 <Button type="submit" busy={busy === "categories"} disabled={busy !== undefined}>
                   {t("book.start.own.go")}

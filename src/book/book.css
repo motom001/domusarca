@@ -52,19 +52,6 @@
   white-space: nowrap;
 }
 
-.book-choice select {
-  box-sizing: border-box;
-  width: 100%;
-  min-height: 40px;
-  padding: 6px 10px;
-  border: 1px solid var(--ba-line-strong);
-  border-radius: var(--ba-radius);
-  background: var(--ba-surface);
-  color: var(--ba-ink);
-  font: inherit;
-  font-weight: 600;
-}
-
 /* The one figure that comes first. */
 .book-figure {
   margin: 0;
@@ -183,27 +170,6 @@
 }
 
 /* Fields and forms. */
-.app-field select,
-.book-filter select,
-.book-split select {
-  box-sizing: border-box;
-  min-height: 38px;
-  padding: 7px 10px;
-  border: 1px solid var(--ba-input-border);
-  border-radius: var(--ba-radius);
-  background: var(--ba-surface);
-  color: var(--ba-ink);
-  font: inherit;
-}
-
-.app-field select {
-  width: 100%;
-}
-
-.app-field small {
-  font-weight: 400;
-}
-
 .book-page--form {
   max-width: 44rem;
   margin: 0;
@@ -229,7 +195,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.app-field > input.book-input-large {
+.ba-field > input.book-input-large {
   font-size: 1.75rem;
   font-weight: 700;
 }
@@ -242,22 +208,6 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
   gap: 16px;
-}
-
-.book-check {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-}
-
-.book-check small {
-  display: block;
-}
-
-:is(.app-field, .book-filter, .book-split, .book-choice, .book-check)
-  :is(input, select):focus-visible {
-  outline: 2px solid var(--ba-accent);
-  outline-offset: 1px;
 }
 
 .book-page a:not([class]),
@@ -325,19 +275,6 @@
   gap: 8px;
 }
 
-.book-split .book-input-money {
-  box-sizing: border-box;
-  width: 100%;
-  min-height: 38px;
-  padding: 7px 10px;
-  border: 1px solid var(--ba-input-border);
-  border-radius: var(--ba-radius);
-  background: var(--ba-surface);
-  color: var(--ba-ink);
-  font: inherit;
-  text-align: right;
-}
-
 .book-split__rest {
   color: var(--ba-muted);
   text-align: right;
@@ -397,7 +334,7 @@
   gap: 12px;
 }
 
-.book-inline > .app-field {
+.book-inline > :is(.ba-field, .ba-input) {
   flex: 0 1 14rem;
 }
 
@@ -758,7 +695,7 @@
   margin-bottom: 13px;
 }
 
-.book-option .app-field {
+.book-option .ba-field {
   flex: 1;
 }
 
@@ -771,18 +708,6 @@
 
 .book-line > input:first-child {
   grid-column: 1 / -1;
-}
-
-.book-line :is(input, select) {
-  box-sizing: border-box;
-  width: 100%;
-  min-height: 38px;
-  padding: 7px 10px;
-  border: 1px solid var(--ba-input-border);
-  border-radius: var(--ba-radius);
-  background: var(--ba-surface);
-  color: var(--ba-ink);
-  font: inherit;
 }
 
 @media (max-width: 767px) {
@@ -938,21 +863,6 @@
 
 /* Room for a finger: every field, choice and row is at least 44 px high. */
 @media (pointer: coarse) {
-  :is(.app-field, .book-filter, .book-split, .book-choice, .book-line) :is(input, select) {
-    min-height: 44px;
-  }
-
-  .book-check {
-    align-items: center;
-    min-height: 44px;
-  }
-
-  .book-check input {
-    flex: none;
-    width: 20px;
-    height: 20px;
-  }
-
   .book-rows > li {
     min-height: 44px;
     box-sizing: border-box;
@@ -964,6 +874,7 @@
   .book-totals a,
   .book-steps a,
   .book-found a,
+  .ba-head__lead a,
   .book-page .ba-facts dd > a,
   .ba-wb-phonehead a {
     display: inline-flex;
@@ -999,7 +910,18 @@
     min-width: 44px;
   }
 
-  .book-page .ba-button--small {
+  .ba-button.ba-button.ba-button--small {
+    min-height: 44px;
+  }
+
+  .book-rows a,
+  .book-totals a {
+    min-width: 44px;
+  }
+
+  /* "Show parts" stands alone in its line, so the words sit in the middle of the 44 px. */
+  .book-parts .ba-disclosure.ba-disclosure--row {
+    display: flex;
     min-height: 44px;
   }
 }
@@ -1022,7 +944,7 @@
   justify-content: flex-end;
 }
 
-.book-inline > .app-field + .ba-button,
+.book-inline > :is(.ba-field, .ba-input) + .ba-button,
 .ba-list-head__row > .ba-button {
   margin-left: auto;
 }
@@ -1030,27 +952,4 @@
 /* Except the ones that turn the pages of the table below them. */
 .book-controls .ba-button-row {
   justify-content: flex-start;
-}
-
-/* The "?" of the family is made for page titles; section titles are much smaller. */
-.ba-section-title .ba-wb-help {
-  font-size: 0.95em;
-  letter-spacing: 0;
-  vertical-align: 0.05em;
-}
-
-@media (pointer: coarse) {
-  .ba-wb-help {
-    position: relative;
-  }
-
-  .ba-wb-help::after {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 44px;
-    height: 44px;
-    content: "";
-    transform: translate(-50%, -50%);
-  }
 }

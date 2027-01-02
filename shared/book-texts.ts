@@ -14,7 +14,6 @@ const WORDS = {
     "Dieser Haushalt ist erfunden. Probier aus, was du magst.",
   ],
   "book.example.foot": ["All figures are made up.", "Alle Zahlen sind erfunden."],
-  "book.help": ["{title}: open the manual", "{title}: Handbuch öffnen"],
   "book.view.overview": ["Overview", "Überblick"],
   "book.view.bookings": ["Bookings", "Buchungen"],
   "book.view.pots": ["Pots", "Töpfe"],

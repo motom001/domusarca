@@ -19,7 +19,16 @@ import { bookingsHref } from "./Bookings.tsx";
 import { Lines, type Series } from "./charts.tsx";
 import { parseRate } from "../../shared/money.ts";
 import { LoanCard } from "./Loan.tsx";
-import { AccountSelect, cents, EditForm, Field, MoneyInput, Titled } from "./fields.tsx";
+import {
+  AccountSelect,
+  cents,
+  CheckField,
+  DayInput,
+  EditForm,
+  Field,
+  MoneyInput,
+  Titled,
+} from "./fields.tsx";
 import { useHousehold, useRead } from "./household.tsx";
 
 type Shelf = "everyday" | "savings" | "volatile" | "loan" | "closed";
@@ -253,13 +262,7 @@ function Correct({ account }: { readonly account: MoneyAccount }) {
           <MoneyInput value={amount} onChange={setAmount} />
         </Field>
         <Field label={t("book.correct.day")}>
-          <input
-            type="date"
-            required
-            max={today}
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-          />
+          <DayInput value={date} max={today} onChange={(day) => setDate(day)} />
         </Field>
         <Button type="submit" disabled={read === null || !date}>
           {t("book.correct.save")}
@@ -373,12 +376,12 @@ function AccountForm({ account }: { readonly account?: MoneyAccount }) {
                 autoComplete="off"
                 onChange={(e) => set({ owner: e.target.value })}
               />
-              <datalist id="owners">
-                {people.filter(Boolean).map((name) => (
-                  <option key={name} value={name} />
-                ))}
-              </datalist>
             </Field>
+            <datalist id="owners">
+              {people.filter(Boolean).map((name) => (
+                <option key={name} value={name} />
+              ))}
+            </datalist>
             {(d.kind === "giro" || d.kind === "card") && (
               <Field label={t("book.account.overdraft")}>
                 <MoneyInput value={d.overdraft} onChange={(overdraft) => set({ overdraft })} />
@@ -399,26 +402,21 @@ function AccountForm({ account }: { readonly account?: MoneyAccount }) {
               </Field>
             )}
           </div>
-          <label className="book-check">
+          <CheckField label={t("book.account.everyday")} hint={t("book.account.everyday.hint")}>
             <input
               type="checkbox"
               checked={d.everyday}
               onChange={(e) => set({ everyday: e.target.checked })}
             />
-            <span>
-              {t("book.account.everyday")}
-              <small className="app-quiet">{t("book.account.everyday.hint")}</small>
-            </span>
-          </label>
+          </CheckField>
           {account && (
-            <label className="book-check">
+            <CheckField label={t("book.account.closed")}>
               <input
                 type="checkbox"
                 checked={d.closed}
                 onChange={(e) => set({ closed: e.target.checked })}
               />
-              <span>{t("book.account.closed")}</span>
-            </label>
+            </CheckField>
           )}
         </>
       )}

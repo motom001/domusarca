@@ -32,25 +32,3 @@ body {
   gap: 14px;
   max-width: 34rem;
 }
-
-.app-field {
-  display: grid;
-  gap: 4px;
-}
-
-.app-field > span {
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-
-.app-field > input,
-.app-field > textarea {
-  box-sizing: border-box;
-  width: 100%;
-  padding: 8px 10px;
-  border: 1px solid var(--ba-input-border);
-  border-radius: var(--ba-radius);
-  background: var(--ba-surface);
-  color: var(--ba-ink);
-  font: inherit;
-}

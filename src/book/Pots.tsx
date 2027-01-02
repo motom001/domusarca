@@ -22,6 +22,8 @@ import { bookingsHref } from "./Bookings.tsx";
 import {
   AccountSelect,
   cents,
+  CheckField,
+  DayInput,
   depthStyle,
   EditForm,
   Field,
@@ -229,11 +231,7 @@ function PotForm({ pot }: { readonly pot?: PotState }) {
                       <MoneyInput value={d.goal} onChange={(goal) => set({ goal })} />
                     </Field>
                     <Field label={t("book.pot.goal-date")}>
-                      <input
-                        type="date"
-                        value={d.goal_date}
-                        onChange={(e) => set({ goal_date: e.target.value })}
-                      />
+                      <DayInput value={d.goal_date} onChange={(day) => set({ goal_date: day })} />
                     </Field>
                   </>
                 )}
@@ -243,17 +241,13 @@ function PotForm({ pot }: { readonly pot?: PotState }) {
               </div>
               {d.kind === "goal" && <Pace draft={d} pot={pot} today={today} />}
               {d.kind === "month" && (
-                <label className="book-check">
+                <CheckField label={t("book.pot.carry")} hint={t("book.pot.carry.hint")}>
                   <input
                     type="checkbox"
                     checked={d.carry}
                     onChange={(e) => set({ carry: e.target.checked })}
                   />
-                  <span>
-                    {t("book.pot.carry")}
-                    <small className="app-quiet">{t("book.pot.carry.hint")}</small>
-                  </span>
-                </label>
+                </CheckField>
               )}
               {d.kind === "goal" && (
                 <Field label={t("book.pot.account")}>
@@ -275,29 +269,28 @@ function PotForm({ pot }: { readonly pot?: PotState }) {
                         {placed(g.id)
                           .filter((p) => !p.category.hidden)
                           .map(({ category: c, depth }) => (
-                            <label key={c.id} className="book-check" style={depthStyle(depth)}>
-                              <input
-                                type="checkbox"
-                                checked={d.categories.includes(c.id)}
-                                onChange={(e) => {
-                                  // What lies below goes along; each can be changed on its own after.
-                                  const below = withBelow(categories, c.id);
-                                  const others = d.categories.filter((i) => !below.has(i));
-                                  set({
-                                    categories: (e.target.checked
-                                      ? [...others, ...below]
-                                      : others
-                                    ).sort(),
-                                  });
-                                }}
-                              />
-                              <span>
-                                {c.name}
-                                {c.pot_id && c.pot_id !== pot?.id && (
-                                  <small className="app-quiet">{t("book.pot.other")}</small>
-                                )}
-                              </span>
-                            </label>
+                            <div key={c.id} style={depthStyle(depth)}>
+                              <CheckField
+                                label={c.name}
+                                hint={c.pot_id && c.pot_id !== pot?.id && t("book.pot.other")}
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={d.categories.includes(c.id)}
+                                  onChange={(e) => {
+                                    // What lies below goes along; each can be changed on its own after.
+                                    const below = withBelow(categories, c.id);
+                                    const others = d.categories.filter((i) => !below.has(i));
+                                    set({
+                                      categories: (e.target.checked
+                                        ? [...others, ...below]
+                                        : others
+                                      ).sort(),
+                                    });
+                                  }}
+                                />
+                              </CheckField>
+                            </div>
                           ))}
                       </fieldset>
                     ))}

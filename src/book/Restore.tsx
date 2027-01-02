@@ -4,6 +4,7 @@ import { Button, ButtonRow, Card, Facts, Notice } from "@basis-app/ui";
 import type { Texts } from "@basis-app/workbench";
 import type { BookReport } from "../../shared/model.ts";
 import { isDay } from "../../shared/dates.ts";
+import { Field } from "./fields.tsx";
 import { ApiError, ask, base64, MOST_FILE } from "./client.ts";
 import { formats } from "./format.ts";
 import { errorText } from "./household.tsx";
@@ -104,8 +105,7 @@ export function RestoreBook({
                 },
               ]}
             />
-            <label className="app-field" htmlFor={id}>
-              <span>{t("book.data.name")}</span>
+            <Field label={t("book.data.name")}>
               <input
                 id={id}
                 value={name}
@@ -113,7 +113,7 @@ export function RestoreBook({
                 required
                 onChange={(e) => setName(e.target.value)}
               />
-            </label>
+            </Field>
             <ButtonRow>
               <Button
                 type="submit"

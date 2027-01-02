@@ -10,7 +10,7 @@ import {
   SectionTitle,
   Tag,
 } from "@basis-app/ui";
-import { Titled } from "./fields.tsx";
+import { Field, Titled } from "./fields.tsx";
 import { addMonths, lastDay, monthOf } from "../../shared/dates.ts";
 import { linesOf, type Line } from "../../shared/categories.ts";
 import type { Cell, MonthView, Outlook } from "../../shared/model.ts";
@@ -103,8 +103,7 @@ export function OutlookPage({ entry }: { readonly entry: string | undefined }) {
             {t("book.outlook.later")}
           </Button>
         </ButtonRow>
-        <label className="app-field">
-          <span>{t("book.outlook.living")}</span>
+        <Field label={t("book.outlook.living")}>
           <select
             value={data.living}
             onChange={(e) => router.go(href({ living: e.target.value }), true)}
@@ -112,10 +111,9 @@ export function OutlookPage({ entry }: { readonly entry: string | undefined }) {
             <option value="pots">{t("book.outlook.living.pots")}</option>
             <option value="recent">{t("book.outlook.living.recent")}</option>
           </select>
-        </label>
+        </Field>
         {(ways?.ways.length ?? 0) > 0 && (
-          <label className="app-field">
-            <span>{t("book.outlook.way")}</span>
+          <Field label={t("book.outlook.way")}>
             <select
               value={query.get("way") ? `${query.get("way")}:${query.get("option") ?? 0}` : ""}
               onChange={(e) => {
@@ -134,7 +132,7 @@ export function OutlookPage({ entry }: { readonly entry: string | undefined }) {
                 </optgroup>
               ))}
             </select>
-          </label>
+          </Field>
         )}
       </div>
       {overlaid && <Notice>{t("book.outlook.overlaid", { name: overlaid.name })}</Notice>}
