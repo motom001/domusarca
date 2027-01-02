@@ -19,6 +19,8 @@ concurrency:
 jobs:
   ci:
     name: CI
+    # The release gets its label after the merge, and a closed pull request may not write to the cache.
+    if: github.event.pull_request.state != 'closed'
     uses: motom001/basis-app/.github/workflows/node-ci.yml@c4ef792cc1e119b00b184b6d68870bcbf30383a1 # workflows/v2.3.0
     with:
       checks-on-draft: false
