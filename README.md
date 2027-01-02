@@ -16,7 +16,9 @@ Pictures, manual and first steps: **[website](https://motom001.github.io/domusar
 
 ## On your server
 
-You need Docker, for example on a NAS (amd64 or arm64). There is nothing to build.
+There are two ways, and nothing to build: with Docker, for example on a NAS, or [with apt](#with-apt-on-debian-or-ubuntu) on Debian or Ubuntu. Both run on amd64 and arm64.
+
+### With Docker
 
 1. Make a folder for DomusArca with an empty folder `data` in it, and put [`docker-compose.yml`](docker-compose.yml) beside `data`. If port 8090 is taken, change it there.
 2. Start it with `docker compose up -d`, or make a project from this folder in the Docker app of your NAS.
@@ -27,6 +29,49 @@ You need Docker, for example on a NAS (amd64 or arm64). There is nothing to buil
 **Back up:** `docker compose stop`, copy the whole folder `data` to another device, `docker compose start`. To restore, stop, put the copy in place of `data`, and start. DomusArca also keeps a daily copy of the books for 14 days in `data/backups`; those lie on the same disk and hold no accounts of people.
 
 The container gives up root right after the start and can write only to `data`. The tag `next` always holds the newest state; every build also has a tag of its own (`sha-…`).
+
+### With apt, on Debian or Ubuntu
+
+For Debian 13, Ubuntu 24.04 or newer, also on a Raspberry Pi with a 64-bit system:
+
+```sh
+sudo curl -fsSLo /etc/apt/sources.list.d/basis-app.sources https://apt.basis-app.de/basis-app.sources
+sudo apt update
+sudo apt install domusarca
+```
+
+Before `apt update` you can [compare the fingerprint of the key](https://apt.basis-app.de/en/#key). Then open `http://<your server>:8090` and set DomusArca up, right after the installation.
+
+| Place                          | What it is                                                                        |
+| ------------------------------ | --------------------------------------------------------------------------------- |
+| `/var/lib/domusarca`           | The data; what is said about `data` above holds for this folder                   |
+| `/etc/domusarca/domusarca.env` | Your settings, such as `DOMUSARCA_PORT=8095`; an update leaves them as they are   |
+| Service `domusarca`            | Starts with the computer: `systemctl status domusarca`, `journalctl -u domusarca` |
+
+After a change of the settings: `sudo systemctl restart domusarca`.
+
+**Update:** `sudo apt update`, then `sudo apt upgrade`.
+
+**Back up,** and store the file on another device, with care, because it holds everything:
+
+```sh
+sudo systemctl stop domusarca
+sudo tar -C /var/lib -czf domusarca.tar.gz domusarca
+sudo systemctl start domusarca
+```
+
+To restore:
+
+```sh
+sudo systemctl stop domusarca
+sudo mv /var/lib/domusarca /var/lib/domusarca.old
+sudo tar -C /var/lib -xzf domusarca.tar.gz
+sudo systemctl start domusarca
+```
+
+**Remove:** `sudo apt remove domusarca`. Your data stays in `/var/lib/domusarca`, even with `apt purge`; whoever wants it gone deletes the folder.
+
+### Access from outside
 
 Passkeys and access from outside need https: put a reverse proxy in front and set `DOMUSARCA_PUBLIC_URL` to its address.
 
@@ -39,7 +84,7 @@ npm run dev
 
 The terminal shows the address. Open it, set up your account, then open the example to look around in a made-up household. To start over, delete the folder `.data`.
 
-## Without Docker
+## From the source code
 
 ```sh
 npm run build

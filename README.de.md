@@ -16,7 +16,9 @@ Bilder, Handbuch und die ersten Schritte: **[Webseite](https://motom001.github.i
 
 ## Auf deinem Server
 
-Du brauchst Docker, zum Beispiel auf einem NAS (amd64 oder arm64). Zu bauen gibt es nichts.
+Es gibt zwei Wege, und zu bauen gibt es nichts: mit Docker, zum Beispiel auf einem NAS, oder [mit apt](#mit-apt-auf-debian-oder-ubuntu) auf Debian oder Ubuntu. Beide laufen auf amd64 und arm64.
+
+### Mit Docker
 
 1. Lege einen Ordner für DomusArca an, darin einen leeren Ordner `data`, und lege die [`docker-compose.yml`](docker-compose.yml) neben `data`. Ist Port 8090 belegt, ändere ihn dort.
 2. Starte mit `docker compose up -d`, oder lege in der Docker-App deines NAS aus diesem Ordner ein Projekt an.
@@ -27,6 +29,49 @@ Du brauchst Docker, zum Beispiel auf einem NAS (amd64 oder arm64). Zu bauen gibt
 **Sichern:** `docker compose stop`, den ganzen Ordner `data` auf ein anderes Gerät kopieren, `docker compose start`. Zum Wiederherstellen stoppen, die Kopie an die Stelle von `data` legen und starten. DomusArca hebt außerdem 14 Tage lang jeden Tag eine Kopie der Bücher in `data/backups` auf; sie liegt auf derselben Platte und enthält keine Konten der Menschen.
 
 Der Container gibt gleich nach dem Start die Root-Rechte ab und kann nur in `data` schreiben. Das Tag `next` enthält immer den neuesten Stand; jeder Bau hat außerdem ein eigenes Tag (`sha-…`).
+
+### Mit apt, auf Debian oder Ubuntu
+
+Für Debian 13, Ubuntu 24.04 oder neuer, auch auf einem Raspberry Pi mit 64-Bit-System:
+
+```sh
+sudo curl -fsSLo /etc/apt/sources.list.d/basis-app.sources https://apt.basis-app.de/basis-app.sources
+sudo apt update
+sudo apt install domusarca
+```
+
+Vor `apt update` kannst du [den Fingerabdruck des Schlüssels vergleichen](https://apt.basis-app.de/#key). Öffne danach `http://<dein Server>:8090` und richte DomusArca gleich nach der Installation ein.
+
+| Ort                            | Was es ist                                                                          |
+| ------------------------------ | ----------------------------------------------------------------------------------- |
+| `/var/lib/domusarca`           | Die Daten; was oben über `data` steht, gilt für diesen Ordner                       |
+| `/etc/domusarca/domusarca.env` | Deine Einstellungen, etwa `DOMUSARCA_PORT=8095`; ein Update lässt sie, wie sie sind |
+| Dienst `domusarca`             | Startet mit dem Rechner: `systemctl status domusarca`, `journalctl -u domusarca`    |
+
+Nach einer Änderung der Einstellungen: `sudo systemctl restart domusarca`.
+
+**Aktualisieren:** `sudo apt update`, dann `sudo apt upgrade`.
+
+**Sichern,** und die Datei sorgfältig auf einem anderen Gerät aufbewahren, denn sie enthält alles:
+
+```sh
+sudo systemctl stop domusarca
+sudo tar -C /var/lib -czf domusarca.tar.gz domusarca
+sudo systemctl start domusarca
+```
+
+Zum Wiederherstellen:
+
+```sh
+sudo systemctl stop domusarca
+sudo mv /var/lib/domusarca /var/lib/domusarca.old
+sudo tar -C /var/lib -xzf domusarca.tar.gz
+sudo systemctl start domusarca
+```
+
+**Entfernen:** `sudo apt remove domusarca`. Deine Daten bleiben in `/var/lib/domusarca`, auch mit `apt purge`; wer sie nicht mehr will, löscht den Ordner.
+
+### Zugriff von außen
 
 Passkeys und der Zugriff von außen brauchen https: Stelle einen Reverse Proxy davor und trage seine Adresse als `DOMUSARCA_PUBLIC_URL` ein.
 
@@ -39,7 +84,7 @@ npm run dev
 
 Im Terminal steht die Adresse. Öffne sie, richte dein Konto ein und öffne dann das Beispiel, um dich in einem erfundenen Haushalt umzusehen. Um neu anzufangen, lösche den Ordner `.data`.
 
-## Ohne Docker
+## Aus dem Quellcode
 
 ```sh
 npm run build

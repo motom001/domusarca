@@ -77,6 +77,7 @@
           <li><a href="#safe">Zurücknehmen, sichern, mitnehmen</a></li>
           <li><a href="#phone">Auf dem Handy</a></li>
           <li><a href="#account">Mein Konto und Werkbank</a></li>
+          <li><a href="#apt">Mit apt installieren</a></li>
           <li><a href="#running">Sicher betreiben</a></li>
           <li><a href="#help">Wenn etwas nicht klappt</a></li>
         </ol>
@@ -85,9 +86,10 @@
         <section id="begin">
           <h2>Loslegen</h2>
           <p>
-            DomusArca läuft auf deinem eigenen Gerät, zum Beispiel auf einem Netzwerkspeicher mit
-            Docker. Wie du es dort startest, steht in der
-            <a href="https://github.com/motom001/domusarca/blob/main/README.de.md#auf-deinem-server"
+            DomusArca läuft auf deinem eigenen Gerät. Auf Debian oder Ubuntu kannst du es
+            <a href="#apt">mit apt installieren</a>. Wie du es mit Docker startest, zum Beispiel auf
+            einem Netzwerkspeicher, steht in der
+            <a href="https://github.com/motom001/domusarca/blob/main/README.de.md#mit-docker"
               >Anleitung für deinen Server</a
             >.
           </p>
@@ -929,6 +931,56 @@
             <figcaption>Die Übersicht der Werkbank sagt, ob gerade etwas zu tun ist.</figcaption>
           </figure>
         </section>
+        <section id="apt">
+          <h2>Mit apt installieren</h2>
+          <p>
+            Auf Debian 13, Ubuntu 24.04 oder neuer läuft DomusArca ohne Docker, auch auf einem
+            Raspberry Pi mit 64-Bit-System. Gib das in einem Terminal ein:
+          </p>
+          <pre><code>sudo curl -fsSLo /etc/apt/sources.list.d/basis-app.sources https://apt.basis-app.de/basis-app.sources
+sudo apt update
+sudo apt install domusarca</code></pre>
+          <p>
+            Vor der zweiten Zeile kannst du
+            <a href="https://apt.basis-app.de/#key">den Fingerabdruck des Schlüssels vergleichen</a
+            >. Öffne danach im Browser Port 8090 dieses Rechners und richte DomusArca gleich ein.
+          </p>
+          <dl>
+            <dt>Updates</dt>
+            <dd>
+              <code>sudo apt update</code>, dann <code>sudo apt upgrade</code>. Deine Bücher und
+              Einstellungen bleiben.
+            </dd>
+            <dt>Einstellungen</dt>
+            <dd>
+              Sie stehen in <code>/etc/domusarca/domusarca.env</code>, eine pro Zeile, etwa
+              <code>DOMUSARCA_PORT=8095</code>. Nach einer Änderung:
+              <code>sudo systemctl restart domusarca</code>.
+            </dd>
+            <dt>Daten</dt>
+            <dd>
+              Alles liegt in <code>/var/lib/domusarca</code>. Wo dieses Handbuch vom Ordner
+              <code>data</code> spricht, ist dieser gemeint.
+            </dd>
+            <dt>Protokoll</dt>
+            <dd><code>journalctl -u domusarca</code> zeigt es.</dd>
+            <dt>Entfernen</dt>
+            <dd>
+              <code>sudo apt remove domusarca</code>. Die Daten bleiben, bis du ihren Ordner
+              löschst.
+            </dd>
+          </dl>
+          <h3>Sichern und zurückspielen</h3>
+          <p>So kommt alles in eine Datei. Bewahre sie auf einem anderen Gerät auf:</p>
+          <pre><code>sudo systemctl stop domusarca
+sudo tar -C /var/lib -czf domusarca.tar.gz domusarca
+sudo systemctl start domusarca</code></pre>
+          <p>Zum Zurückspielen gehst du in den Ordner mit der Datei und gibst ein:</p>
+          <pre><code>sudo systemctl stop domusarca
+sudo mv /var/lib/domusarca /var/lib/domusarca.old
+sudo tar -C /var/lib -xzf domusarca.tar.gz
+sudo systemctl start domusarca</code></pre>
+        </section>
         <section id="running">
           <h2>Sicher betreiben</h2>
           <p>
@@ -1034,8 +1086,8 @@
             <dt>Der Einladungslink führt ins Leere.</dt>
             <dd>
               Dann kennt der Server seine eigene Adresse nicht. Trag sie als
-              <code>DOMUSARCA_PUBLIC_URL</code> in der <code>docker-compose.yml</code> ein und
-              starte neu.
+              <code>DOMUSARCA_PUBLIC_URL</code> in der <code>docker-compose.yml</code> oder in den
+              <a href="#apt">Einstellungen des Pakets</a> ein und starte neu.
             </dd>
             <dt>Passkeys lassen sich nicht einrichten.</dt>
             <dd>
