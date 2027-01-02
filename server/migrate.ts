@@ -14,7 +14,7 @@ import { today } from "../shared/dates.ts";
 import { createBook } from "./household/api.ts";
 import { HouseholdDb } from "./household/db.ts";
 import { Refused } from "./household/fields.ts";
-import { readActualFile } from "./imports/actual-file.ts";
+import { readActual } from "./imports/actual-process.ts";
 import { reportLines } from "./imports/actual-report.ts";
 import { takeOver } from "./imports/actual.ts";
 import { dataDir } from "./settings.ts";
@@ -79,7 +79,7 @@ async function run(): Promise<string> {
     );
     if (fits.length > 1) throw new Stop("Several books fit. Name one by its id with --book.");
     if (values.book && !fits[0]) throw new Stop(`No book ${values.book} for ${person.email}.`);
-    const actual = readActualFile(readFileSync(file));
+    const actual = await readActual(readFileSync(file));
     const name = actual.name.slice(0, 80) || "Actual";
     const { report } = takeOver(db, {
       ...{ actual, by: person.name, today: today(), look: values.look },
