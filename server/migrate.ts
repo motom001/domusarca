@@ -52,12 +52,19 @@ async function run(): Promise<string> {
   becomeDataOwner();
   if (!existsSync(file)) throw new Stop(`There is no file ${file}.`);
   if (!existsSync(join(dataDir, "app.db")))
-    throw new Stop(`No data in ${dataDir}. Start DomusArca once, or set DOMUSARCA_DATA_DIR.`);
+    throw new Stop(
+      `No data in ${dataDir}. Start DomusArca and set it up, or set DOMUSARCA_DATA_DIR.`,
+    );
 
   const people = await sqliteStore({ path: join(dataDir, "app.db") }).accounts.list();
   const email = values.person?.toLowerCase();
   const [person, second] = people.filter((p) => !email || p.email.toLowerCase() === email);
-  if (!person) throw new Stop(email ? `No account ${values.person}.` : "There is no account yet.");
+  if (!person)
+    throw new Stop(
+      email
+        ? `No account ${values.person}.`
+        : "There is no account yet. Open DomusArca in the browser and set it up first.",
+    );
   if (second) throw new Stop("There are several accounts. Say whose book it is with --person.");
 
   const db = new HouseholdDb(join(dataDir, "household.db"));

@@ -1,6 +1,6 @@
 # DomusArca on your own server or NAS. Put this file into a folder of its own, then:
 #   docker compose up -d              start
-#   docker compose logs domusarca     shows the first account and its password, only after the first start
+# Then open http://<your server>:8090 and set it up in the browser.
 # How to update and back up: https://github.com/motom001/domusarca#on-your-server
 
 services:

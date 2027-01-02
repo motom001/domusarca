@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { memoryStore, setPasswordTestParameters } from "@basis-app/server";
 import { APP } from "../shared/app.ts";
+import { SETUP } from "../shared/setup.ts";
 import { WORK } from "../shared/work.ts";
 import { createApp } from "./app.ts";
 import { HouseholdDb } from "./household/db.ts";
@@ -49,7 +50,33 @@ describe("the server", () => {
       publicUrl: ORIGIN,
       out: () => {},
     });
-    await app.firstAccount("admin@example.org", PASSWORD);
+    const made = await send("/api/setup", "POST", {
+      name: "Ada",
+      email: "admin@example.org",
+      password: PASSWORD,
+    });
+    expect(made?.status).toBe(201);
+  });
+
+  it("leads to the setup assistant until somebody has set it up, and then never again", async () => {
+    const again = { name: "Eve", email: "eve@example.org", password: PASSWORD };
+    expect((await send("/api/setup", "POST", again))?.status).toBeGreaterThanOrEqual(400);
+    const fresh = createApp({
+      store: memoryStore(),
+      household: new HouseholdDb(),
+      key: randomBytes(32),
+      publicUrl: ORIGIN,
+      out: () => {},
+    });
+    expect(await fresh.waiting()).toBe(true);
+    const page = await fresh.handler(
+      new Request(`${ORIGIN}${WORK}`, { headers: { accept: "text/html" } }),
+      {
+        ...{ address: "127.0.0.1", origin: ORIGIN, https: false },
+      },
+    );
+    expect(page?.headers.get("location")).toBe(SETUP);
+    expect(await app.waiting()).toBe(false);
   });
 
   it("shows nothing before sign-in", async () => {

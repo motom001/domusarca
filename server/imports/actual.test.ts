@@ -275,7 +275,14 @@ describe("moving over from Actual", () => {
     const at = new URL("../start.ts", import.meta.url).href;
     writeFileSync(
       start,
-      `const { startApp } = await import("${at}"); await startApp(); process.exit()`,
+      `const { startApp } = await import("${at}");
+const { app } = await startApp();
+const origin = "http://app.invalid";
+const body = JSON.stringify({ name: "Ada", email: "ada@example.org", password: "a made-up password 42" });
+const headers = { origin, "content-type": "application/json" };
+const made = await app.handler(new Request(origin + "/api/setup", { method: "POST", headers, body }),
+  { address: "127.0.0.1", origin, https: false });
+process.exit(made.status === 201 ? 0 : 1);`,
     );
     expect(run(start).status).toBe(0);
     expect(run("server/migrate.ts", path, "--look").out).toContain("Nothing was changed.");
