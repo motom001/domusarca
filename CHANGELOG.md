@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.7.0](https://github.com/motom001/domusarca/compare/v0.6.1...v0.7.0) (2027-01-02)
+
+
+### Features
+
+* ask about unsaved changes in the app's own window ([#65](https://github.com/motom001/domusarca/issues/65)) ([ee102b2](https://github.com/motom001/domusarca/commit/ee102b2ebfc5fb8cc9fc954af72efd916d3a9e6f))
+* bring Debian packages with every release ([#57](https://github.com/motom001/domusarca/issues/57)) ([f93a141](https://github.com/motom001/domusarca/commit/f93a141aa8e8d4c58ad1d87fb8f46e3e53f63d13)), refs [#56](https://github.com/motom001/domusarca/issues/56)
+* lead from headings to the manual and line up the buttons ([#55](https://github.com/motom001/domusarca/issues/55)) ([3914c55](https://github.com/motom001/domusarca/commit/3914c55222a1940c1830c2b4eb29ca2b9f86cd23))
+* open exports of Actual in a process of their own ([#70](https://github.com/motom001/domusarca/issues/70)) ([ac79f6f](https://github.com/motom001/domusarca/commit/ac79f6f28ecbc2c6eb55fe4c0b60224d8d54cc77))
+* protect sign-in, keep the log and report errors from the Workbench ([#67](https://github.com/motom001/domusarca/issues/67)) ([55018dd](https://github.com/motom001/domusarca/commit/55018ddac2a7e6f39eb1bb586ee241a80ccc7d32))
+* set up DomusArca in the browser on the first start ([#63](https://github.com/motom001/domusarca/issues/63)) ([0ff2201](https://github.com/motom001/domusarca/commit/0ff2201b7976c5eb94feb530c8f2818220d09dc6))
+
 ## [0.6.1](https://github.com/motom001/domusarca/compare/v0.6.0...v0.6.1) (2027-01-02)
 
 
