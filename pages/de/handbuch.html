@@ -9,6 +9,16 @@
       content="Handbuch zu DomusArca: Buchungen eintragen, Töpfe, feste Zahlungen, Ausblick, Bankdateien und mehr, Schritt für Schritt mit Bildern."
     />
     <meta name="theme-color" content="#0b4645" />
+    <meta property="og:title" content="Handbuch · DomusArca" />
+    <meta
+      property="og:description"
+      content="Handbuch zu DomusArca: Buchungen eintragen, Töpfe, feste Zahlungen, Ausblick, Bankdateien und mehr, Schritt für Schritt mit Bildern."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="https://basis-app.de/social/domusarca-de.png" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="canonical" href="https://motom001.github.io/domusarca/de/handbuch.html" />
     <link rel="alternate" hreflang="en" href="https://motom001.github.io/domusarca/manual.html" />
     <link
@@ -25,7 +35,16 @@
     <a class="skip" href="#begin">Zum Inhalt</a>
     <header class="bar">
       <a class="brand" href="./"><img src="../logo.svg" alt="" width="36" height="36" />DomusArca</a
-      ><a href="../manual.html" lang="en" hreflang="en">English</a>
+      ><span class="chip">Handbuch</span>
+      <nav aria-label="Hauptnavigation" class="sections">
+        <a class="wide" href="./#try-it">Ausprobieren</a>
+        <a href="handbuch.html" aria-current="page">Handbuch</a>
+        <a class="wide" href="https://github.com/motom001/domusarca">Quellcode</a>
+      </nav>
+      <span class="language"
+        ><span aria-current="true">DE</span><span aria-hidden="true">|</span
+        ><a href="../manual.html" lang="en" hreflang="en" aria-label="English">EN</a></span
+      >
     </header>
     <main class="band manual">
       <header class="head">
@@ -58,6 +77,7 @@
           <li><a href="#safe">Zurücknehmen, sichern, mitnehmen</a></li>
           <li><a href="#phone">Auf dem Handy</a></li>
           <li><a href="#account">Mein Konto und Werkbank</a></li>
+          <li><a href="#running">Sicher betreiben</a></li>
           <li><a href="#help">Wenn etwas nicht klappt</a></li>
         </ol>
       </nav>
@@ -75,7 +95,8 @@
             <li>Öffne die Adresse deines Servers im Browser, üblicherweise mit Port 8090.</li>
             <li>
               Beim ersten Mal fragt ein Assistent nach der Sprache und deinem Konto. Sieh dir die
-              Zusammenfassung an und bestätige sie; dann bist du angemeldet.
+              Zusammenfassung an und bestätige sie; dann bist du angemeldet. Mach das gleich nach
+              dem Start: <a href="#running">Wer zuerst kommt, wird Admin</a>.
             </li>
             <li>Wähle, womit du beginnen möchtest.</li>
           </ol>
@@ -893,7 +914,8 @@
           </dl>
           <p>
             In der <strong>Werkbank</strong> verwaltest du die Installation: Benutzer, Region,
-            Sprachen und Aussehen, dazu Protokoll, Fehler und Versionen.
+            Sprachen und Aussehen, dazu Protokoll, gemeldete Fehler, den Zustand des Servers und
+            Versionen. Die Suche oben findet dort auch Stellen aus diesem Handbuch.
           </p>
           <figure style="--w: 1200px">
             <a href="../screens/manual/workbench-de.webp"
@@ -906,6 +928,99 @@
             /></a>
             <figcaption>Die Übersicht der Werkbank sagt, ob gerade etwas zu tun ist.</figcaption>
           </figure>
+        </section>
+        <section id="running">
+          <h2>Sicher betreiben</h2>
+          <p>
+            Für alle, die DomusArca bei sich betreiben: was die App darf, was mit den Daten
+            geschieht und worum du dich kümmern kannst.
+          </p>
+          <h3 id="may">Was die App darf</h3>
+          <p>
+            DomusArca schreibt nur in seinen Datenordner. Im Container gibt es gleich nach dem Start
+            die Root-Rechte ab, und alles andere ist für die App schreibgeschützt. Sie steuert keine
+            anderen Geräte, und mit deiner Bank ist sie nicht verbunden. Eine Datei aus Actual
+            öffnet sie in einem eigenen, abgeschirmten Prozess.
+          </p>
+          <h3 id="data">Welche Daten darin liegen</h3>
+          <p>
+            Alles liegt im Ordner <code>data</code>: die Bücher mit Konten, Buchungen und Verträgen,
+            die Benutzer, gemeldete Fehler samt ihren Bildern und der Schlüssel des Servers. Die
+            Bücher sind dort nicht verschlüsselt. Wer diesen Ordner hat, kann also alles lesen.
+          </p>
+          <p>
+            Das Protokoll nennt Benutzer und was sie getan haben, aber weder Beträge noch Empfänger.
+            Es bleibt im Arbeitsspeicher, bis du in der Werkbank unter
+            <strong>Protokollierung</strong> etwas anderes wählst.
+          </p>
+          <h3 id="leaves">Was das Haus verlässt</h3>
+          <p>
+            Von selbst verlässt nichts die App: keine Statistik, keine Werbung, keine Suche nach
+            Updates. Nur diese Dinge gehen hinaus, und jedes davon löst jemand aus:
+          </p>
+          <dl>
+            <dt>Nach Updates sehen</dt>
+            <dd>
+              Drückst du unter <strong>Versionen</strong> den Knopf, fragt der Server GitHub,
+              endoflife.date und npm nach den neuesten Versionen. Daten aus deinem Buch sind nicht
+              dabei.
+            </dd>
+            <dt>Anmelden mit einem anderen Dienst</dt>
+            <dd>Richtest du das ein, spricht der Server beim Anmelden mit diesem Dienst.</dd>
+            <dt>Protokoll an einen Log-Server</dt>
+            <dd>
+              Trägst du einen ein, geht jeder Eintrag auch dorthin, über UDP und TCP
+              unverschlüsselt, über TLS verschlüsselt.
+            </dd>
+            <dt>Eigene Programme</dt>
+            <dd>
+              Wer einen Schlüssel aus <strong>Mein Konto → Schnittstellen</strong> hat, kommt an die
+              Bücher, die dieser Mensch sehen darf.
+            </dd>
+            <dt>Links</dt>
+            <dd>
+              Handbuch, Neuerungen und Quellcode öffnen Seiten bei GitHub. Fehler, die jemand in der
+              App meldet, bleiben auf deinem Server.
+            </dd>
+          </dl>
+          <h3 id="care">Worum du dich kümmern kannst</h3>
+          <dl>
+            <dt>Erster Start</dt>
+            <dd>
+              Wer die frische App zuerst öffnet, richtet sie ein und wird Admin. Mach das gleich
+              nach dem Start und bevor sie aus dem Internet erreichbar ist. War jemand schneller,
+              halte sie an, leere den Ordner <code>data</code> und starte neu.
+            </dd>
+            <dt>Zugriff von außen</dt>
+            <dd>
+              DomusArca kann nicht sicher erkennen, ob jemand aus deinem eigenen Netz kommt.
+              Behandle deshalb jeden Zugang als öffentlich. Ein VPN oder ein Reverse Proxy mit https
+              schützt den Weg. Eine Portfreigabe im Router direkt auf die App überträgt Passwörter
+              unverschlüsselt.
+            </dd>
+            <dt>Anmeldung</dt>
+            <dd>
+              Ein Passkey oder ein zweiter Faktor schützt ein Benutzerkonto auch dann, wenn andere
+              das Passwort kennen. Beides steht unter <strong>Mein Konto → Sicherheit</strong>.
+            </dd>
+            <dt>Sicherung</dt>
+            <dd>
+              Halte die App an, kopiere den ganzen Ordner <code>data</code> auf ein anderes Gerät
+              und bewahre eine Kopie an einem anderen Ort auf. Probiere einmal aus, ob sie sich
+              zurückspielen lässt. Auch die Kopie enthält alles, also bewahre sie sorgfältig auf.
+              Die täglichen Kopien in <code>data/backups</code> liegen auf derselben Platte und
+              enthalten keine Benutzer.
+            </dd>
+            <dt>Updates</dt>
+            <dd>
+              Sicherheitskorrekturen gibt es nur in der neuesten Version. Wie du aktualisierst,
+              steht in der
+              <a
+                href="https://github.com/motom001/domusarca/blob/main/README.de.md#auf-deinem-server"
+                >Anleitung für deinen Server</a
+              >.
+            </dd>
+          </dl>
         </section>
         <section id="help">
           <h2>Wenn etwas nicht klappt</h2>
@@ -953,9 +1068,16 @@
       </div>
     </main>
     <footer>
-      <p>Diese Seite setzt keine Cookies und lädt nichts von anderen Anbietern.</p>
-      <a href="./">Startseite</a><a href="impressum.html">Impressum und Datenschutz</a
-      ><a href="../manual.html" lang="en" hreflang="en">English</a>
+      <p>
+        DomusArca gehört zur <a href="https://basis-app.de/">Basis-App-Familie</a>. Diese Webseite
+        setzt keine Cookies und lädt nichts von anderen Anbietern.
+      </p>
+      <a href="handbuch.html">Handbuch</a
+      ><a href="https://github.com/motom001/domusarca">Quellcode</a
+      ><a href="https://github.com/motom001/domusarca/blob/main/LICENSE">Lizenz: Apache 2.0</a
+      ><a href="https://github.com/sponsors/motom001">Projekt unterstützen</a
+      ><a href="https://basis-app.de/impressum.html">Impressum</a
+      ><a href="https://basis-app.de/datenschutz.html">Datenschutz</a>
     </footer>
   </body>
 </html>
