@@ -19,7 +19,7 @@ import {
 import { parseMoney } from "../../shared/money.ts";
 import type { Price } from "../../shared/plans.ts";
 import { compareWays, type WayOption } from "../../shared/ways.ts";
-import { readActualFile } from "../imports/actual-file.ts";
+import { readActual } from "../imports/actual-process.ts";
 import { takeOver } from "../imports/actual.ts";
 import { bankFileRoutes } from "../imports/bank.ts";
 import { bookFile, restoreBook } from "./book-file.ts";
@@ -1076,8 +1076,8 @@ export const routes: Route[] = [
     path: "/imports/actual",
     about: "Move an export of Actual into a new book. You become its owner",
     body: { ...actualFields, name: f.maybe(f.text(80, "Default: the name in Actual")) },
-    run: ({ db, caller, body, today }) => {
-      const actual = readActualFile(body.file);
+    run: async ({ db, caller, body, today }) => {
+      const actual = await readActual(body.file);
       const name = body.name ?? (actual.name.slice(0, 80) || "Actual");
       const book = () => createBook(db, caller, { name }, "actual");
       return takeOver(db, { actual, book, by: caller.name, today, look: body.look }).report;
@@ -1088,8 +1088,8 @@ export const routes: Route[] = [
     path: "/books/:book/imports/actual",
     about: "Move an export of Actual into this book. A repeated run adds only what is new",
     body: actualFields,
-    run: ({ db, book, caller, body, today, changed }) => {
-      const actual = readActualFile(body.file);
+    run: async ({ db, book, caller, body, today, changed }) => {
+      const actual = await readActual(body.file);
       const { report, change } = takeOver(db, {
         ...{ actual, book: () => book, by: caller.name, today, look: body.look },
       });
