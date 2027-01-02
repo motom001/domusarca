@@ -2,11 +2,15 @@
 
 [English](README.md) · **Deutsch**
 
+[![Release](https://img.shields.io/github/v/release/motom001/domusarca?label=Release)](https://github.com/motom001/domusarca/releases/latest)
+[![Lizenz](https://img.shields.io/badge/Lizenz-Apache--2.0-blue)](LICENSE)
+[![Projekt unterstützen](https://img.shields.io/badge/Unterst%C3%BCtzen-GitHub_Sponsors-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/motom001)
+
 <img src="public/logo.svg" alt="" width="96" height="96" />
 
-Ein Haushaltsbuch, das zu Hause läuft.
+DomusArca ist ein Haushaltsbuch für Familien und Alleinstehende, das zu Hause läuft und zeigt, was noch frei ist und wohin eure Pläne führen.
 
-**Handbuch mit Bildern:** <https://motom001.github.io/domusarca/de/handbuch.html>
+Bilder, Handbuch und die ersten Schritte: **[Webseite](https://motom001.github.io/domusarca/de/)** und **[Handbuch](https://motom001.github.io/domusarca/de/handbuch.html)**. Hier ist der technische Teil.
 
 **Stand:** Die erste Version ist zum Ausprobieren da. Lerne sie mit dem erfundenen Beispiel oder einer Kopie deiner Zahlen kennen, bevor du dich auf sie verlässt. Sie ist aus den Paketen der [basis-app](https://github.com/motom001/basis-app/blob/main/README.de.md) gebaut.
 
@@ -62,6 +66,7 @@ Jede Einstellung ist freiwillig und kommt aus der Umgebung, mit `DOMUSARCA_` dav
 | `server/imports/`   | Der Umzug aus Actual                                                       |
 | `src/`              | Die Seite im Browser, das Buch selbst in `src/book/`                       |
 | `public/`           | Das Logo und die Symbole daraus                                            |
+| `docs/`             | Für wen DomusArca da ist: die Personas und der übliche Gebrauch            |
 | `pages/`            | Die Webseite auf GitHub Pages: <https://motom001.github.io/domusarca/>     |
 
 ## API

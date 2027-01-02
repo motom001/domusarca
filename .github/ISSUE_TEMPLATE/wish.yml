@@ -3,11 +3,27 @@ description: Something new or better
 type: Feature
 labels: ["type:feature"]
 body:
+  - type: dropdown
+    id: persona
+    attributes:
+      label: Persona
+      description: Who needs it? See docs/personas.md.
+      options:
+        - Miriam, keeps everyday life together
+        - Aylin, has plans
+        - Henrik, likes to compare
+        - Jutta, sorts out the next part of life
+        - Daria, carries the responsibility alone
+        - Timo, pays later
+        - Werner, prefers to pay in cash
+        - Sam, the admin
+    validations:
+      required: true
   - type: textarea
     id: story
     attributes:
       label: The wish
-      value: "As somebody who <situation> I wish for <…>, so that I <…>."
+      value: "As <persona> I wish for <…>, so that I <…>."
     validations:
       required: true
   - type: textarea
