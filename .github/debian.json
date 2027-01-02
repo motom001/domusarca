@@ -4,6 +4,6 @@
   "prefix": "DOMUSARCA",
   "port": 8090,
   "manual": "https://motom001.github.io/domusarca/manual.html",
-  "files": ["dist", "public", "server", "shared"],
+  "files": ["dist", "pages/manual.html", "pages/de/handbuch.html", "public", "server", "shared"],
   "start": "server/launch.ts"
 }

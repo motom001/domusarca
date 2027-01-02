@@ -7,28 +7,33 @@ import {
   CONNECTION_BAR_TEXTS_DE,
   CONNECTION_BAR_TEXTS_EN,
   ConnectionBar,
+  MAINTENANCE_BAR_TEXTS_DE,
+  MAINTENANCE_BAR_TEXTS_EN,
+  MaintenanceBar,
   QUESTION_TEXTS_DE,
   QUESTION_TEXTS_EN,
   Questions,
   type Reachability,
 } from "@basis-app/ui";
 import {
+  AboutDialog,
   BrandMark,
   CustomisePage,
   DesignEditor,
   DesignList,
-  ErrorDetail,
-  ErrorList,
-  ErrorsLead,
+  HealthPage,
   HiddenNote,
   LanguagesPage,
   LogDetail,
+  LoggingPage,
   LogList,
+  MaintenancePage,
   NewUser,
   Overview,
   PHONE_UP_TO,
   RegionPage,
-  SignInProtection,
+  ReportDialog,
+  SetUpNotice,
   UserDetail,
   UserList,
   UsersLead,
@@ -37,6 +42,7 @@ import {
   brandTitle,
   createTexts,
   designsApi,
+  errorsArea,
   fetchFrame,
   languageApi,
   languagesApi,
@@ -70,9 +76,11 @@ import { APP, STORAGE_PREFIX } from "../shared/app.ts";
 import { areas } from "../shared/areas.ts";
 import { TEXTS } from "../shared/texts.ts";
 import { isWorkPage, WORK } from "../shared/work.ts";
+import { about } from "./about.ts";
 import { AccountWindow } from "./Account.tsx";
 import { BookPage } from "./book/Page.tsx";
 import { useBookSearch } from "./book/search.ts";
+import { reportDetails, trail } from "./report.ts";
 import { version } from "./version.ts";
 
 /** What `GET /api/account` says about the signed-in person. */
@@ -81,6 +89,8 @@ export interface Me {
   /** Address of the profile picture; null shows the initials. */
   readonly picture?: string | null | undefined;
   readonly adminAreas: readonly string[] | null;
+  /** Required by the sign-in protection and not set up yet. */
+  readonly setUp?: "passkey" | "second-factor" | null;
 }
 
 interface AreaProps {
@@ -132,6 +142,10 @@ export function App({
   const german = language.startsWith("de");
   const account = below.covered;
   const brand = look.look?.brand;
+  // The two windows of the menu under the person's name.
+  const [open, setOpen] = useState<"report" | "about" | null>(null);
+
+  useEffect(() => trail.visit(below.pathname), [below.pathname]);
 
   useEffect(() => {
     document.documentElement.lang = language;
@@ -145,6 +159,15 @@ export function App({
         reachability={reachability}
         appName={APP.name}
         texts={german ? CONNECTION_BAR_TEXTS_DE : CONNECTION_BAR_TEXTS_EN}
+      />
+      <MaintenanceBar
+        admin={manages}
+        {...(areas.mayOpen(me.adminAreas, "maintenance-mode")
+          ? { href: href("maintenance-mode") }
+          : {})}
+        onSignedOut={() => window.location.assign("/signin")}
+        reachability={reachability}
+        texts={german ? MAINTENANCE_BAR_TEXTS_DE : MAINTENANCE_BAR_TEXTS_EN}
       />
       <AppBar
         brand={<BrandMark brand={brand} name={APP.name} />}
@@ -164,10 +187,14 @@ export function App({
           id: me.account.id,
           picture: me.picture ?? null,
           accountHref: "/account",
+          // Reports arrive in the area "errors" of the Workbench: keep both or neither.
+          report: { onSelect: () => setOpen("report") },
+          about: { onSelect: () => setOpen("about") },
           signOut: () => void signOut(),
         }}
         texts={german ? APP_BAR_TEXTS_DE : APP_BAR_TEXTS_EN}
       />
+      <SetUpNotice texts={texts} needs={me.setUp} />
       <main className="app-main">
         {working ? (
           <BookPage
@@ -198,6 +225,17 @@ export function App({
           person={me.account.id}
           look={look}
           language={own}
+        />
+      )}
+      {open === "report" && (
+        <ReportDialog texts={texts} details={reportDetails} onClose={() => setOpen(null)} />
+      )}
+      {open === "about" && (
+        <AboutDialog
+          texts={texts}
+          app={about(language)}
+          logo={brand?.logo}
+          onClose={() => setOpen(null)}
         />
       )}
       {/* `ask()` of @basis-app/ui shows its questions here. */}
@@ -241,6 +279,10 @@ function WorkbenchPage({
     const title = areas.get(area) ? `workbench.area.${area}.name` : "workbench.name";
     document.title = brandTitle(look.look?.brand, APP.name, texts.t(title));
   }, [area, look.look?.brand, texts, titled]);
+
+  const mayManage = (path: string) => frame.managed === null || !!frame.managed?.includes(path);
+  // The log knows accounts by their id.
+  const nameOf = (id: string) => users.list?.find((u) => u.id === id)?.name ?? id;
 
   const content = (path: string, entry: string | undefined): AreaContent | null => {
     const props: AreaProps = { texts, entry, narrow, router, me };
@@ -294,25 +336,49 @@ function WorkbenchPage({
       case "log":
         return {
           list: (
-            <LogList log={log} texts={texts} {...current(entry)} hrefOf={(id) => href("log", id)} />
+            <LogList
+              log={log}
+              texts={texts}
+              {...current(entry)}
+              hrefOf={(id) => href("log", id)}
+              nameOf={nameOf}
+            />
           ),
-          page: <LogDetail log={log} texts={texts} {...idOf(entry)} narrow={narrow} />,
+          page: (
+            <LogDetail
+              log={log}
+              texts={texts}
+              {...idOf(entry)}
+              narrow={narrow}
+              nameOf={nameOf}
+              {...(mayManage("logging") ? { settingsHref: href("logging") } : {})}
+            />
+          ),
+        };
+      case "logging":
+        return {
+          page: (
+            <LoggingPage
+              texts={texts}
+              narrow={narrow}
+              {...(mayManage("log") ? { logHref: href("log") } : {})}
+            />
+          ),
         };
       case "errors":
-        return {
-          list: <ErrorList texts={texts} {...current(entry)} hrefOf={(id) => href("errors", id)} />,
-          page: entry ? (
-            <ErrorDetail
-              texts={texts}
-              id={entry}
-              narrow={narrow}
-              app={{ name: APP.name, version, repository }}
-              onRemoved={() => router.go(href("errors"))}
-            />
-          ) : (
-            <ErrorsLead texts={texts} narrow={narrow} />
-          ),
-        };
+        return errorsArea({
+          texts,
+          entry,
+          narrow,
+          app: { name: APP.name, version, repository },
+          hrefOf: (id) => href("errors", id),
+          onRemoved: () => router.go(href("errors")),
+          nameOf: (id) => users.list?.find((a) => a.id === id)?.name ?? id,
+        });
+      case "health":
+        return { page: <HealthPage texts={texts} narrow={narrow} /> };
+      case "maintenance-mode":
+        return { page: <MaintenancePage texts={texts} narrow={narrow} /> };
       case "versions":
         return { page: <VersionsPage texts={texts} narrow={narrow} /> };
       default:
@@ -372,11 +438,8 @@ function UsersPage({
         onRemoved={() => router.go(href("users"))}
       />
     );
-  return (
-    <UsersLead texts={texts} narrow={narrow}>
-      <SignInProtection texts={texts} passkeysApi="/api/passkeys/requirement" />
-    </UsersLead>
-  );
+  // Sign-in protection comes along with the users: the Workbench shows its page by itself.
+  return <UsersLead texts={texts} narrow={narrow} />;
 }
 
 function RegionArea({ texts }: AreaProps) {

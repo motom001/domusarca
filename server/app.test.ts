@@ -1,6 +1,10 @@
 import { randomBytes } from "node:crypto";
 import { memoryStore, setPasswordTestParameters } from "@basis-app/server";
+import { forEveryone, type ViewAnswer } from "@basis-app/workbench/areas";
+import { STANDARD_AREAS } from "@basis-app/workbench";
+import { unboundRoutes } from "@basis-app/workbench/server";
 import { APP } from "../shared/app.ts";
+import { areas } from "../shared/areas.ts";
 import { SETUP } from "../shared/setup.ts";
 import { WORK } from "../shared/work.ts";
 import { createApp } from "./app.ts";
@@ -48,6 +52,7 @@ describe("the server", () => {
       household: new HouseholdDb(),
       key: randomBytes(32),
       publicUrl: ORIGIN,
+      dataDir: ".",
       out: () => {},
     });
     const made = await send("/api/setup", "POST", {
@@ -66,6 +71,7 @@ describe("the server", () => {
       household: new HouseholdDb(),
       key: randomBytes(32),
       publicUrl: ORIGIN,
+      dataDir: ".",
       out: () => {},
     });
     expect(await fresh.waiting()).toBe(true);
@@ -166,5 +172,132 @@ describe("the server", () => {
     expect(await json(call("/api/workbench/frame"))).toMatchObject({ managed: [] });
     for (const path of ["log", "errors", "versions", "designs"])
       expect((await call(`/api/workbench/${path}`))?.status, path).toBe(403);
+  });
+
+  it("brings every standard area and hides what few people need", async () => {
+    await signIn();
+    const { installation } = await json<ViewAnswer>(call("/api/workbench/view"));
+    const shown = areas.all().filter((a) => forEveryone(areas, installation, a.path));
+    expect(shown.map((a) => a.path)).toEqual([
+      "users",
+      "sign-in-protection",
+      "region",
+      "languages",
+      "designs",
+      "logging",
+      "log",
+      "errors",
+      "health",
+      "versions",
+    ]);
+    for (const path of STANDARD_AREAS) expect(areas.get(path), path).toBeDefined();
+  });
+
+  it("lets only admins in while it is being maintained", async () => {
+    await signIn();
+    expect(await json(call("/api/status"))).toMatchObject({ maintenance: "off" });
+    expect((await send("/api/maintenance/on", "POST", { leadMinutes: 30 }))?.status).toBe(200);
+    const admin = cookie;
+    cookie = "";
+    expect(await (await call("/signin"))?.text()).toContain(`Maintenance of ${APP.name}`);
+    expect((await call("/api/maintenance"))?.status).toBe(401);
+    cookie = admin;
+    expect((await call("/api/v1/books"))?.status).toBe(200);
+    expect((await send("/api/maintenance/off", "POST", {}))?.status).toBe(200);
+  });
+
+  it("tells in the log what happened and who asked, and lets an admin choose how it is kept", async () => {
+    await signIn();
+    await send("/api/v1/books", "POST", { name: "Home" });
+    const entries = app.log.entries().map((e) => `${e.level} ${e.module} ${e.text}`);
+    expect(entries).toContain("info accounts signin.password");
+    expect(entries).toContain("info http POST /api/v1/books");
+    expect(app.log.entries({ module: "http" })[0]?.account).toBeTruthy();
+    const saved = await json<{ settings: { level: string } }>(
+      send("/api/workbench/log/settings", "PUT", { level: "error" }),
+    );
+    expect(saved.settings.level).toBe("error");
+    expect(app.log.enabled("info")).toBe(false);
+  });
+
+  it("opens nothing until a required second factor is set up", async () => {
+    // A sign-in in the same millisecond as the change already counts as later.
+    const nextMoment = () => new Promise((done) => setTimeout(done, 5));
+    await signIn();
+    await nextMoment();
+    const required = "/api/account/second-factor/requirement";
+    expect((await send(required, "PUT", { admin: true }))?.status).toBe(200);
+    // Who was signed in before goes on, with a notice.
+    expect(await json(call("/api/account"))).toMatchObject({ setUp: "second-factor" });
+    await nextMoment();
+    await signIn();
+    for (const path of ["/api/v1/books", "/api/account", "/api/workbench/frame", "/api/oidc"])
+      expect((await call(path))?.status, path).toBe(401);
+    expect((await call(WORK))?.headers.get("location")).toMatch(/^\/signin\?next=/u);
+    expect((await call("/signin"))?.headers.get("location")).toMatch(/^\/signin\/required/u);
+    expect(await (await call("/signin/required"))?.text()).toContain("/signin/second-factor");
+  });
+
+  it("brings the whole sign-in protection with the users", async () => {
+    for (let i = 0; i < 5; i++)
+      await call("/signin", {
+        method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ email: "lea@example.org", password: "wrong" }).toString(),
+      });
+    await signIn();
+    expect(areas.get("sign-in-protection")).toBeDefined();
+    const path = "/api/account/sign-in-protection";
+    const block = { kind: "pair", email: "lea@example.org", address: "127.0.0.1" };
+    expect(await json(call(path))).toMatchObject({ blocks: [block] });
+    expect(await json(send(`${path}/unlock`, "POST", block))).toMatchObject({ blocks: [] });
+    expect((await call("/api/account/second-factor/requirement"))?.status).toBe(200);
+    // Sign-in through a provider is off until an admin sets it up; then the sign-in page offers it.
+    expect(await (await call("/signin"))?.text()).not.toContain("/signin/provider");
+    const provider = { issuer: "https://login.example.org", clientId: "app", enabled: true };
+    expect((await send("/api/oidc", "PUT", provider))?.status).toBe(200);
+    cookie = "";
+    expect(await (await call("/signin"))?.text()).toContain("/signin/provider");
+  });
+
+  it("takes reports from everyone who is signed in, and shows them in the Workbench", async () => {
+    expect((await send("/api/reports", "POST", { text: "Empty page" }))?.status).toBe(401);
+    await signIn();
+    const { id } = await json<{ id: string }>(send("/api/reports", "POST", { text: "Empty page" }));
+    expect(await json(call("/api/reports/mine"))).toMatchObject([{ id, beginning: "Empty page" }]);
+    expect(await json(call("/api/workbench/reports"))).toMatchObject([{ id, text: "Empty page" }]);
+    expect(await json(call("/api/workbench/counts"))).toMatchObject({ errors: 1 });
+  });
+
+  it("finds people and the manual in the search of the Workbench", async () => {
+    await signIn();
+    const { entries } = await json<{ entries: object[] }>(call("/api/workbench/search?lang=en"));
+    expect(entries).toMatchObject([{ area: "users", title: "Ada", text: "admin@example.org" }]);
+    for (const [language, path, word] of [
+      ["en", "manual.html#pots", "pot"],
+      ["de", "de/handbuch.html#pots", "Topf"],
+    ] as const) {
+      const manual = await json<{ href: string; sections: { path: string; text: string }[] }>(
+        call(`/api/workbench/search/manual?lang=${language}`),
+      );
+      expect(manual.href).toBe("https://motom001.github.io/domusarca/");
+      expect(manual.sections.find((s) => s.path === path)?.text).toContain(word);
+    }
+  });
+
+  it("binds every route of the Workbench to an area", () => {
+    const routes = [
+      ["GET", "/api/workbench/log"],
+      ["PUT", "/api/workbench/log/settings"],
+      ["GET", "/api/workbench/errors"],
+      ["GET", "/api/workbench/reports"],
+      ["GET", "/api/workbench/versions"],
+      ["POST", "/api/workbench/versions/check"],
+      ["GET", "/api/workbench/health"],
+      ["GET", "/api/maintenance"],
+      ["POST", "/api/maintenance/on"],
+      ["POST", "/api/maintenance/off"],
+    ].map(([method = "", path = ""]) => ({ method, path }));
+    expect(unboundRoutes(app.rules, routes)).toEqual([]);
   });
 });

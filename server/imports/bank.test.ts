@@ -1,4 +1,3 @@
-import { createLog } from "@basis-app/workbench/server";
 import type { FilePreview } from "../../shared/bank-files.ts";
 import type { Transaction } from "../../shared/model.ts";
 import { createHouseholdApi, routes, type Caller } from "../household/api.ts";
@@ -55,7 +54,6 @@ describe("reading files of the bank into an account", () => {
     handle = createHouseholdApi({
       db,
       routes,
-      logger: createLog({ modules: ["household"], out: () => {} }).module("household"),
       describe: () => ({}),
       people: async () => [],
       today: () => "2027-03-15",

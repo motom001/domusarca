@@ -3,7 +3,6 @@
  * an API key. Each route says what it takes; `openapi.ts` turns the same list into the description.
  */
 import { DIRECTIONS, partsFitAll, type RulePart } from "../../shared/rules.ts";
-import type { Logger } from "@basis-app/workbench/server";
 import { addDays, addMonths, monthOf, today as serverToday } from "../../shared/dates.ts";
 import { withBelow, type Branch } from "../../shared/categories.ts";
 import {
@@ -1432,14 +1431,13 @@ export const answer = (body: unknown, status = 200, headers: Record<string, stri
 
 export function createHouseholdApi(options: {
   readonly db: HouseholdDb;
-  readonly logger: Logger;
   readonly routes: readonly Route[];
   readonly describe: (origin: string) => unknown;
   readonly people: People;
   /** For tests: the day it is. */
   readonly today?: () => string;
 }) {
-  const { db, logger } = options;
+  const { db } = options;
   const table = options.routes.map((r) => ({
     route: r,
     names: [...r.path.matchAll(/:(\w+)/gu)].map((m) => m[1] as string),
@@ -1513,7 +1511,6 @@ export function createHouseholdApi(options: {
           return worked;
         },
       });
-      if (writes) logger.info("Changed", { route: `${r.method} ${r.path}` });
       // Whoever asked can offer to take exactly this change back.
       const made = done as { id: string; what: string } | null;
       if (result instanceof Response) return result;

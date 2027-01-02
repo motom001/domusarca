@@ -330,15 +330,18 @@ export class HouseholdDb {
   }
 
   /** A copy of the file for each day in `folder`; the newest `keep` stay. */
-  backup(folder: string, keep = 14): void {
+  /** One copy a day; says the name of the file when it made one. */
+  backup(folder: string, keep = 14): string | null {
     mkdirSync(folder, { recursive: true, mode: 0o700 });
     const name = `household-${today()}.db`;
     const files = readdirSync(folder).filter((f) => /^household-[\d-]{10}\.db$/u.test(f));
-    if (!files.includes(name)) {
+    const missing = !files.includes(name);
+    if (missing) {
       this.run("VACUUM INTO ?", join(folder, name));
       files.push(name);
     }
     for (const old of files.sort().slice(0, -keep)) rmSync(join(folder, old));
+    return missing ? name : null;
   }
 
   close() {

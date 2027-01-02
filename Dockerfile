@@ -12,6 +12,9 @@ COPY public public
 COPY shared shared
 COPY server server
 COPY src src
+# The manual, for the search of the Workbench.
+COPY pages/manual.html pages/manual.html
+COPY pages/de/handbuch.html pages/de/handbuch.html
 # Changes with every build, so it stands after the packages: they stay in the cache.
 ARG APP_VERSION=""
 RUN APP_VERSION="$APP_VERSION" npm run build \
@@ -30,6 +33,7 @@ COPY --from=build /app/package.json ./
 COPY --from=build /app/public public
 COPY --from=build /app/shared shared
 COPY --from=build /app/server server
+COPY --from=build /app/pages pages
 COPY --from=build /app/dist dist
 # Alpine packages fresh at every build. DomusArca runs only node; the package managers of the base image would
 # bring their own dependencies with known holes.

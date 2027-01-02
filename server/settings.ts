@@ -10,5 +10,7 @@ export const port = Number(setting("PORT") ?? 3000);
 export const dataDir = setting("DATA_DIR") ?? ".data";
 /** PUBLIC_URL: the address people use, for example your reverse proxy's. */
 export const publicUrl = (setting("PUBLIC_URL") ?? `http://localhost:${port}`).replace(/\/+$/u, "");
+/** LOG_LEVEL: how much the log tells, until an admin chooses it in the Workbench; `debug` for 24 hours. */
+export const logLevel = setting("LOG_LEVEL");
 /** TRUST_PROXY: whose X-Forwarded-For counts; default `auto`. */
 export const trustProxy = setting("TRUST_PROXY");

@@ -5,7 +5,6 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import { readZip, writeZip } from "@basis-app/packages/archive";
-import { createLog } from "@basis-app/workbench/server";
 import type { ActualReport } from "../../shared/actual.ts";
 import type { Category, MoneyAccount, Plan, PotState, Transaction } from "../../shared/model.ts";
 import { createHouseholdApi, routes, type Caller } from "../household/api.ts";
@@ -84,7 +83,6 @@ describe("moving over from Actual", () => {
     db = new HouseholdDb();
     handle = createHouseholdApi({
       ...{ db, routes, describe: () => ({}), people: async () => [], today: () => TODAY },
-      logger: createLog({ modules: ["household"], out: () => {} }).module("household"),
     });
   });
 

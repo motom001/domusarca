@@ -3,6 +3,11 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script>
+      // The app knows one address for everyone: there the browser's language decides.
+      if (location.search === "?auto" && navigator.language.startsWith("de"))
+        location.replace("de/handbuch.html" + location.hash);
+    </script>
     <title>Manual · DomusArca</title>
     <meta
       name="description"
