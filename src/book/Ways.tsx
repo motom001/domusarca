@@ -17,7 +17,7 @@ import type { Way } from "../../shared/model.ts";
 import { compareWays, type Comparison, type LineWhen, type WayOption } from "../../shared/ways.ts";
 import { workHref } from "../../shared/work.ts";
 import { COLORS, Lines } from "./charts.tsx";
-import { cents, EditForm, Field, MoneyInput, Titled } from "./fields.tsx";
+import { cents, DayInput, EditForm, Field, MoneyInput, Titled } from "./fields.tsx";
 import { useHousehold, useRead } from "./household.tsx";
 
 type Compared = Way & { readonly result: Comparison };
@@ -95,6 +95,10 @@ interface WayDraft {
   readonly note: string;
   readonly options: readonly OptionDraft[];
 }
+
+/** The form keeps a month such as "2027-04"; the field holds its first day. What cannot be read stays as typed. */
+const dayOf = (month: string) => (/^\d{4}-\d\d$/u.test(month) ? `${month}-01` : month);
+const readMonth = (day: string) => (/^\d{4}-\d\d-01$/u.test(day) ? monthOf(day) : day);
 
 /** Costs are typed without a sign; what is left at the end is worth something. */
 const signed = (l: LineDraft) => (l.when === "end" ? 1 : -1) * (cents(l.amount) ?? 0);
@@ -192,11 +196,11 @@ function WayForm({ way }: { readonly way?: Compared }) {
                   />
                 </Field>
                 <Field label={t("book.ways.start")}>
-                  <input
-                    type="month"
-                    required
-                    value={d.start}
-                    onChange={(e) => set({ start: e.target.value })}
+                  <DayInput
+                    precision="month"
+                    stands="first"
+                    value={dayOf(d.start)}
+                    onChange={(day) => set({ start: readMonth(day) })}
                   />
                 </Field>
                 <Field label={t("book.ways.months")}>
@@ -271,15 +275,14 @@ function OptionCard({
     <Card label={option.name}>
       <div className="book-option">
         <span className="book-legend__key" style={{ background: color }} />
-        <label className="app-field">
-          <span>{t("book.ways.option.name")}</span>
+        <Field label={t("book.ways.option.name")}>
           <input
             value={option.name}
             maxLength={80}
             required
             onChange={(e) => change({ name: e.target.value })}
           />
-        </label>
+        </Field>
         {remove && (
           <Button onClick={remove} aria-label={t("book.ways.option.remove", { name: option.name })}>
             ×
@@ -291,6 +294,7 @@ function OptionCard({
         return (
           <div key={i} className="book-line">
             <input
+              className="ba-input"
               aria-label={t("book.ways.line", nr)}
               placeholder={t("book.ways.line.what")}
               value={l.label}
@@ -303,6 +307,7 @@ function OptionCard({
               onChange={(amount) => line(i, { amount })}
             />
             <select
+              className="ba-input"
               aria-label={`${t("book.ways.line", nr)}: ${t("book.plan.rhythm")}`}
               value={l.when}
               onChange={(e) => line(i, { when: e.target.value as LineWhen })}

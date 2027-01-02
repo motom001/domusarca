@@ -1,6 +1,14 @@
 /** Fields and the form every page of the book uses, on top of the family's save bar and picker. */
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
+  CheckField,
+  DATE_TEXTS_DE,
+  DATE_TEXTS_EN,
+  DateInput,
+  Field,
+  HELP_SIGN_TEXTS_DE,
+  HELP_SIGN_TEXTS_EN,
+  HelpSign,
   Picker,
   PICKER_TEXTS_DE,
   PICKER_TEXTS_EN,
@@ -9,6 +17,8 @@ import {
   SaveBar,
   sameState,
   useDraft,
+  type DateInputProps,
+  type FieldLink,
   type PickerItem,
 } from "@basis-app/ui";
 import { withBelow, type Placed } from "../../shared/categories.ts";
@@ -26,38 +36,29 @@ export function Titled({
   readonly help: ManualSection;
   readonly children: string;
 }) {
-  const { t, texts } = useHousehold();
+  const { texts } = useHousehold();
   return (
     <>
       {children}{" "}
-      <a
-        className="ba-wb-help"
+      <HelpSign
         href={manualHref(texts.language, help)}
-        target="_blank"
-        rel="noreferrer"
-        aria-label={t("book.help", { title: children })}
-      >
-        ?
-      </a>
+        about={children}
+        texts={texts.language.startsWith("de") ? HELP_SIGN_TEXTS_DE : HELP_SIGN_TEXTS_EN}
+      />
     </>
   );
 }
 
-export const Field = ({
-  label,
-  hint,
-  children,
-}: {
-  readonly label: string;
-  readonly hint?: ReactNode;
-  readonly children: ReactNode;
-}) => (
-  <label className="app-field">
-    <span>{label}</span>
-    {children}
-    {hint && <small className="app-quiet">{hint}</small>}
-  </label>
-);
+export { CheckField, Field };
+
+/** A day, with the calendar of the family behind it. */
+export function DayInput(props: Omit<DateInputProps, "locale" | "texts">) {
+  const { texts } = useHousehold();
+  const de = texts.language.startsWith("de");
+  return (
+    <DateInput {...props} locale={texts.language} texts={de ? DATE_TEXTS_DE : DATE_TEXTS_EN} />
+  );
+}
 
 /** An amount as it is typed; `null` while it cannot be read. */
 export const cents = (text: string) => parseMoney(text);
@@ -69,7 +70,8 @@ export function MoneyInput({
   autoFocus,
   className,
   percent,
-}: {
+  ...link
+}: Partial<FieldLink> & {
   readonly value: string;
   /** The field holds a percentage. */
   readonly percent?: boolean;
@@ -83,12 +85,13 @@ export function MoneyInput({
   const bad = value.trim() !== "" && cents(value) === null;
   return (
     <input
-      className={`book-input-money ${className ?? ""}`}
+      className={`ba-input book-input-money ${className ?? ""}`}
       inputMode="decimal"
       autoComplete="off"
       placeholder={percent ? "0" : f.plain(0)}
       value={value}
       aria-label={label}
+      {...link}
       aria-invalid={bad || undefined}
       title={bad ? t("book.error.invalid.amount") : undefined}
       autoFocus={autoFocus}
@@ -106,7 +109,8 @@ export function AccountSelect({
   onChange,
   none,
   without,
-}: {
+  ...link
+}: Partial<FieldLink> & {
   readonly value: string;
   readonly onChange: (id: string) => void;
   /** Offers to choose none, in these words. */
@@ -115,7 +119,7 @@ export function AccountSelect({
 }) {
   const { accounts } = useHousehold();
   return (
-    <select value={value} onChange={(e) => onChange(e.target.value)}>
+    <select {...link} className="ba-input" value={value} onChange={(e) => onChange(e.target.value)}>
       {none !== undefined && <option value="">{none}</option>}
       {accounts
         .filter((a) => (!a.closed || a.id === value) && a.id !== without)
@@ -237,15 +241,11 @@ export function CategoryPicker({
 }
 
 /** A picker with its visible name above it. */
-export function CategoryField(props: Omit<Parameters<typeof CategoryPicker>[0], "labelledBy">) {
-  const id = useId();
-  return (
-    <div className="app-field">
-      <span id={id}>{props.label}</span>
-      <CategoryPicker {...props} labelledBy={id} />
-    </div>
-  );
-}
+export const CategoryField = (props: Omit<Parameters<typeof CategoryPicker>[0], "labelledBy">) => (
+  <Field label={props.label}>
+    {(link) => <CategoryPicker {...props} labelledBy={link["aria-labelledby"]} />}
+  </Field>
+);
 
 /**
  * The form for one thing of the book: keeps what is typed, saves it as one step, and goes on when the book

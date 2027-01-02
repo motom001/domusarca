@@ -25,6 +25,8 @@ import {
   AccountSelect,
   CategoryField,
   cents,
+  CheckField,
+  DayInput,
   EditForm,
   Field,
   MoneyInput,
@@ -281,12 +283,7 @@ function Prices({
       {prices.map((p, i) => (
         <div key={i} className="book-inline">
           <Field label={t("book.plan.price.from")}>
-            <input
-              type="date"
-              required
-              value={p.from}
-              onChange={(e) => set(i, { from: e.target.value })}
-            />
+            <DayInput value={p.from} onChange={(day) => set(i, { from: day })} />
           </Field>
           <Field label={t("book.plan.price.amount")}>
             <MoneyInput value={p.amount} onChange={(amount) => set(i, { amount })} />
@@ -449,15 +446,10 @@ function PlanForm({ plan }: { readonly plan?: Plan }) {
                   </select>
                 </Field>
                 <Field label={t("book.plan.start")}>
-                  <input
-                    type="date"
-                    required
-                    value={d.start}
-                    onChange={(e) => set({ start: e.target.value })}
-                  />
+                  <DayInput value={d.start} onChange={(day) => set({ start: day })} />
                 </Field>
                 <Field label={t("book.plan.end")} hint={t("book.plan.end.hint")}>
-                  <input type="date" value={d.end} onChange={(e) => set({ end: e.target.value })} />
+                  <DayInput value={d.end} onChange={(day) => set({ end: day })} />
                 </Field>
                 {d.end && !once(d) && (
                   <Field label={t("book.plan.last-amount")} hint={t("book.plan.last-amount.hint")}>
@@ -514,14 +506,13 @@ function PlanForm({ plan }: { readonly plan?: Plan }) {
                   onChange={(e) => set({ note: e.target.value })}
                 />
               </Field>
-              <label className="book-check">
+              <CheckField label={t("book.plan.pause")}>
                 <input
                   type="checkbox"
                   checked={d.paused}
                   onChange={(e) => set({ paused: e.target.checked })}
                 />
-                <span>{t("book.plan.pause")}</span>
-              </label>
+              </CheckField>
             </TabPanel>
           </>
         )}

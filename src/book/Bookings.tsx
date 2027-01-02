@@ -25,6 +25,8 @@ import {
   CategoryOptions,
   CategoryPicker,
   cents,
+  CheckField,
+  DayInput,
   EditForm,
   Field,
   MoneyInput,
@@ -144,6 +146,7 @@ export function BookingList({ current }: { readonly current: string | undefined 
       />
       <div className="book-filter">
         <select
+          className="ba-input"
           aria-label={t("book.account")}
           value={filter.account ?? ""}
           onChange={(e) => set({ account: e.target.value })}
@@ -156,6 +159,7 @@ export function BookingList({ current }: { readonly current: string | undefined 
           ))}
         </select>
         <select
+          className="ba-input"
           aria-label={t("book.category")}
           value={
             filter.only
@@ -812,30 +816,32 @@ function BookingForm({ booking }: { readonly booking?: Transaction }) {
                   />
                 )}
                 {d.way !== "transfer" && (
-                  <Field label={t(d.way === "in" ? "book.payee.in" : "book.payee")}>
-                    <input
-                      value={d.payee}
-                      list="payees"
-                      maxLength={200}
-                      autoComplete="off"
-                      onChange={(e) => {
-                        const payee = e.target.value;
-                        const hit = known?.payees.find((p) => p.name === payee);
-                        // The usual category comes along, but never over one that was chosen.
-                        set({
-                          payee,
-                          ...(hit?.category_id && !d.category_id && d.parts.length === 0
-                            ? { category_id: hit.category_id }
-                            : {}),
-                        });
-                      }}
-                    />
+                  <>
+                    <Field label={t(d.way === "in" ? "book.payee.in" : "book.payee")}>
+                      <input
+                        value={d.payee}
+                        list="payees"
+                        maxLength={200}
+                        autoComplete="off"
+                        onChange={(e) => {
+                          const payee = e.target.value;
+                          const hit = known?.payees.find((p) => p.name === payee);
+                          // The usual category comes along, but never over one that was chosen.
+                          set({
+                            payee,
+                            ...(hit?.category_id && !d.category_id && d.parts.length === 0
+                              ? { category_id: hit.category_id }
+                              : {}),
+                          });
+                        }}
+                      />
+                    </Field>
                     <datalist id="payees">
                       {known?.payees.map((p) => (
                         <option key={p.name} value={p.name} />
                       ))}
                     </datalist>
-                  </Field>
+                  </>
                 )}
                 {!fixed && d.way !== "transfer" && (
                   <>
@@ -910,12 +916,7 @@ function BookingForm({ booking }: { readonly booking?: Transaction }) {
                         </Field>
                       ) : null}
                       <Field label={t("book.day")}>
-                        <input
-                          type="date"
-                          required
-                          value={d.date}
-                          onChange={(e) => set({ date: e.target.value })}
-                        />
+                        <DayInput value={d.date} onChange={(day) => set({ date: day })} />
                       </Field>
                     </div>
                     <Field label={t("book.note")}>
@@ -927,7 +928,7 @@ function BookingForm({ booking }: { readonly booking?: Transaction }) {
                     </Field>
                     {!fixed && d.way === "out" && (
                       <>
-                        <label className="book-check">
+                        <CheckField label={t("book.owed")} hint={t("book.owed.hint")}>
                           <input
                             type="checkbox"
                             checked={d.back}
@@ -938,11 +939,7 @@ function BookingForm({ booking }: { readonly booking?: Transaction }) {
                               })
                             }
                           />
-                          <span>
-                            {t("book.owed")}
-                            <small className="app-quiet">{t("book.owed.hint")}</small>
-                          </span>
-                        </label>
+                        </CheckField>
                         {d.back && (
                           <div className="book-pair">
                             <Field label={t("book.owed.amount")}>
@@ -961,17 +958,13 @@ function BookingForm({ booking }: { readonly booking?: Transaction }) {
                       </>
                     )}
                     {account(d.account_id)?.kind !== "cash" && !fixed && (
-                      <label className="book-check">
+                      <CheckField label={t("book.booked")} hint={t("book.booked.hint")}>
                         <input
                           type="checkbox"
                           checked={d.booked}
                           onChange={(e) => set({ booked: e.target.checked })}
                         />
-                        <span>
-                          {t("book.booked")}
-                          <small className="app-quiet">{t("book.booked.hint")}</small>
-                        </span>
-                      </label>
+                      </CheckField>
                     )}
                   </>
                 )}
@@ -1254,6 +1247,7 @@ export function PartsEditor({
               />
             )}
             <select
+              className="ba-input"
               aria-label={`${name}: ${t("book.split.mode")}`}
               value={p.mode}
               onChange={(e) => change(i, { mode: e.target.value as PartMode })}

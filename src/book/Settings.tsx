@@ -23,7 +23,15 @@ import {
 } from "../../shared/model.ts";
 import { workHref } from "../../shared/work.ts";
 import { bookingsHref } from "./Bookings.tsx";
-import { CategoryOptions, depthStyle, EditForm, Field, useCsvHref, Titled } from "./fields.tsx";
+import {
+  CategoryOptions,
+  CheckField,
+  depthStyle,
+  EditForm,
+  Field,
+  Titled,
+  useCsvHref,
+} from "./fields.tsx";
 import { useHousehold, useRead } from "./household.tsx";
 import { RulePage, Rules } from "./Rules.tsx";
 
@@ -222,17 +230,13 @@ function CategoryForm({ category }: { readonly category?: Category }) {
               </select>
             </Field>
             {category && (
-              <label className="book-check">
+              <CheckField label={t("book.category.hide")} hint={t("book.category.hide.hint")}>
                 <input
                   type="checkbox"
                   checked={d.hidden}
                   onChange={(e) => set({ hidden: e.target.checked })}
                 />
-                <span>
-                  {t("book.category.hide")}
-                  <small className="app-quiet">{t("book.category.hide.hint")}</small>
-                </span>
-              </label>
+              </CheckField>
             )}
           </>
         )}
@@ -304,14 +308,13 @@ function GroupForm({ group }: { readonly group?: Group }) {
                 onChange={(e) => set({ name: e.target.value })}
               />
             </Field>
-            <label className="book-check">
+            <CheckField label={t("book.group.income")}>
               <input
                 type="checkbox"
                 checked={d.income}
                 onChange={(e) => set({ income: e.target.checked })}
               />
-              <span>{t("book.group.income")}</span>
-            </label>
+            </CheckField>
           </>
         )}
       </EditForm>
@@ -354,21 +357,20 @@ function People() {
               <span className="book-rows__name">{m.name}</span>
               {owner ? (
                 <span className="book-inline">
-                  <span className="app-field">
-                    <select
-                      aria-label={t("book.role.of", { name: m.name })}
-                      value={m.role}
-                      onChange={(e) =>
-                        act(
-                          send("POST", "/members", {
-                            ...{ person_id: m.person_id, name: m.name, role: e.target.value },
-                          }),
-                        )
-                      }
-                    >
-                      {roles}
-                    </select>
-                  </span>
+                  <select
+                    className="ba-input"
+                    aria-label={t("book.role.of", { name: m.name })}
+                    value={m.role}
+                    onChange={(e) =>
+                      act(
+                        send("POST", "/members", {
+                          ...{ person_id: m.person_id, name: m.name, role: e.target.value },
+                        }),
+                      )
+                    }
+                  >
+                    {roles}
+                  </select>
                   <Button onClick={() => act(send("DELETE", `/members/${m.id}`))}>
                     {t("book.people.remove")}
                   </Button>
