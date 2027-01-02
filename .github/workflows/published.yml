@@ -1,0 +1,50 @@
+name: Published image
+
+# Takes the image people get and starts it the way the README says, with docker-compose.yml: an empty data folder,
+# then the same one again, on amd64 and arm64. The image workflow tries only what it has just built.
+on:
+  schedule:
+    - cron: "43 5 * * 2"
+  pull_request:
+    paths:
+      - "docker-compose.yml"
+      - ".github/try-published.mjs"
+      - ".github/workflows/published.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  try:
+    name: Try on ${{ matrix.kind }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { kind: amd64, runner: ubuntu-latest }
+          - { kind: arm64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Put the folder together as the README says
+        run: |
+          mkdir -p trial/data
+          cp docker-compose.yml trial/
+      - name: Fetch the image
+        working-directory: trial
+        run: docker compose pull
+      - name: Start, set up, start again
+        working-directory: trial
+        run: node ../.github/try-published.mjs
+      - name: What the container wrote
+        if: always()
+        working-directory: trial
+        run: docker compose logs
