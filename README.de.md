@@ -16,10 +16,7 @@ Du brauchst Docker, zum Beispiel auf einem NAS (amd64 oder arm64). Zu bauen gibt
 
 1. Lege einen Ordner für DomusArca an, darin einen leeren Ordner `data`, und lege die [`docker-compose.yml`](docker-compose.yml) neben `data`. Ist Port 8090 belegt, ändere ihn dort.
 2. Starte mit `docker compose up -d`, oder lege in der Docker-App deines NAS aus diesem Ordner ein Projekt an.
-3. Das erste Konto und sein Passwort stehen im Protokoll (`docker compose logs domusarca`). Das Passwort erscheint nur nach dem ersten Start; ändere es unter _Mein Konto_.
-4. Öffne `http://<dein Server>:8090`. Die Adresse `localhost:3000` im Protokoll gilt nur innerhalb des Containers.
-
-Hast du das Passwort nicht notiert und noch nichts eingetragen, stoppe den Container, leere `data` und starte neu.
+3. Öffne `http://<dein Server>:8090` und richte DomusArca ein: Sprache, dein Konto, fertig. Mach das gleich nach dem Start, denn wer die frische App zuerst öffnet, richtet sie ein.
 
 **Aktualisieren:** `docker compose pull`, dann `docker compose up -d`. Deine Daten bleiben in `data`. Willst du zu einer früheren Version zurück, spiele auch eine Kopie von `data` von vor dem Update ein.
 
@@ -36,7 +33,7 @@ npm install
 npm run dev
 ```
 
-Im Terminal stehen die Adresse und das erste Konto (`admin@example.org` mit einem Passwort, das nur einmal gezeigt wird). Öffne das Beispiel, um dich in einem erfundenen Haushalt umzusehen. Um neu anzufangen, lösche den Ordner `.data`.
+Im Terminal steht die Adresse. Öffne sie, richte dein Konto ein und öffne dann das Beispiel, um dich in einem erfundenen Haushalt umzusehen. Um neu anzufangen, lösche den Ordner `.data`.
 
 ## Ohne Docker
 
@@ -52,7 +49,6 @@ Jede Einstellung ist freiwillig und kommt aus der Umgebung, mit `DOMUSARCA_` dav
 | `PORT`        | `3000`                  | Der Port                                                    |
 | `DATA_DIR`    | `.data`                 | Datenbank und Server-Schlüssel; beide zusammen sichern      |
 | `PUBLIC_URL`  | `http://localhost:PORT` | Die Adresse für die Menschen, etwa die deines Reverse Proxy |
-| `ADMIN_EMAIL` | `admin@example.org`     | Das erste Konto, beim ersten Start angelegt                 |
 | `TRUST_PROXY` | `auto`                  | Wessen `X-Forwarded-For` zählt                              |
 
 ## Was ist wo

@@ -16,10 +16,7 @@ You need Docker, for example on a NAS (amd64 or arm64). There is nothing to buil
 
 1. Make a folder for DomusArca with an empty folder `data` in it, and put [`docker-compose.yml`](docker-compose.yml) beside `data`. If port 8090 is taken, change it there.
 2. Start it with `docker compose up -d`, or make a project from this folder in the Docker app of your NAS.
-3. Read the first account and its password in the log (`docker compose logs domusarca`). The password is shown only after the first start; change it under _My account_.
-4. Open `http://<your server>:8090`. The address `localhost:3000` in the log counts only inside the container.
-
-If you did not note the password and have entered nothing yet, stop the container, empty `data` and start again.
+3. Open `http://<your server>:8090` and set DomusArca up: language, your account, done. Do it right after the start, because whoever opens the fresh app first sets it up.
 
 **Update:** `docker compose pull`, then `docker compose up -d`. Your data stays in `data`. To go back to an earlier version, bring back a copy of `data` from before the update too.
 
@@ -36,7 +33,7 @@ npm install
 npm run dev
 ```
 
-The terminal shows the address and the first account (`admin@example.org` with a password that is shown only once). Open the example to look around in a made-up household. To start over, delete the folder `.data`.
+The terminal shows the address. Open it, set up your account, then open the example to look around in a made-up household. To start over, delete the folder `.data`.
 
 ## Without Docker
 
@@ -52,7 +49,6 @@ Every setting is optional and comes from the environment, with `DOMUSARCA_` in f
 | `PORT`        | `3000`                  | The port                                           |
 | `DATA_DIR`    | `.data`                 | Database and server key; back up both together     |
 | `PUBLIC_URL`  | `http://localhost:PORT` | The address people use, such as your reverse proxy |
-| `ADMIN_EMAIL` | `admin@example.org`     | The first account, made on the first start         |
 | `TRUST_PROXY` | `auto`                  | Whose `X-Forwarded-For` counts                     |
 
 ## Where is what

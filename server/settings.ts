@@ -10,7 +10,5 @@ export const port = Number(setting("PORT") ?? 3000);
 export const dataDir = setting("DATA_DIR") ?? ".data";
 /** PUBLIC_URL: the address people use, for example your reverse proxy's. */
 export const publicUrl = (setting("PUBLIC_URL") ?? `http://localhost:${port}`).replace(/\/+$/u, "");
-/** ADMIN_EMAIL: the first account, made on the first start. */
-export const adminEmail = setting("ADMIN_EMAIL") ?? "admin@example.org";
 /** TRUST_PROXY: whose X-Forwarded-For counts; default `auto`. */
 export const trustProxy = setting("TRUST_PROXY");
