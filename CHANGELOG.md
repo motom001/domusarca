@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.1](https://github.com/motom001/domusarca/compare/v0.6.0...v0.6.1) (2027-01-02)
+
+
+### Bug Fixes
+
+* bring the basis-app packages up to date ([#58](https://github.com/motom001/domusarca/issues/58)) ([a388b7a](https://github.com/motom001/domusarca/commit/a388b7a07b61de39eb8945cae7477f9c58bcf044))
+
 ## [0.6.0](https://github.com/motom001/domusarca/compare/v0.5.0...v0.6.0) (2026-12-31)
 
 
