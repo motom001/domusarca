@@ -10,7 +10,8 @@ const text = (value: string, between: string) => {
   return safe.includes(between) || /["\r\n]/u.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
 };
 
-export function csvOf(
+/** A few rows at a time, so that many years of bookings need no more memory. */
+export function* csvText(
   db: HouseholdDb,
   book: string,
   {
@@ -18,7 +19,7 @@ export function csvOf(
     to,
     language,
   }: { from?: string | undefined; to?: string | undefined; language: Language },
-): string {
+): Generator<string> {
   const t = (key: keyof typeof TEXTS.en) => TEXTS[language][key];
   // A German Excel splits at semicolons and reads a comma as the decimal sign.
   const [between, decimal] = language === "de" ? [";", ","] : [",", "."];
@@ -36,7 +37,7 @@ export function csvOf(
       .all<{ id: string; name: string }>("SELECT id, name FROM groups WHERE book_id = ?", book)
       .map((g) => [g.id, g.name]),
   );
-  const rows = db.all<{
+  const rows = db.each<{
     id: string;
     date: string;
     account: string;
@@ -62,24 +63,6 @@ export function csvOf(
     opening: t("book.kind.opening"),
     adjust: t("book.kind.adjust"),
   };
-  let nr = 0;
-  let last = "";
-  const lines = rows.map((r) => {
-    if (r.id !== last) nr++;
-    last = r.id;
-    const category = r.category_id === null ? undefined : categories.get(r.category_id);
-    return [
-      String(nr),
-      r.date,
-      ...[r.account, r.payee, r.note].map((v) => text(v, between)),
-      text((category && groups.get(category.group_id)) ?? "", between),
-      text(category ? pathOf((id) => categories.get(id), category.id) : "", between),
-      text(r.part_note ?? "", between),
-      money(r.amount),
-      kinds[r.kind],
-      t(r.state === "booked" ? "book.csv.yes" : "book.csv.no"),
-    ];
-  });
   const head = [
     t("book.csv.nr"),
     t("book.day"),
@@ -93,6 +76,29 @@ export function csvOf(
     t("book.way"),
     t("book.csv.booked"),
   ];
+  const line = (cells: readonly string[]) => `${cells.join(between)}\r\n`;
   // The mark at the beginning tells Excel that the letters are UTF-8.
-  return `\ufeff${[head, ...lines].map((l) => `${l.join(between)}\r\n`).join("")}`;
+  let lines = `\ufeff${line(head)}`;
+  let nr = 0;
+  let last = "";
+  for (const r of rows) {
+    if (r.id !== last) nr++;
+    last = r.id;
+    const category = r.category_id === null ? undefined : categories.get(r.category_id);
+    lines += line([
+      String(nr),
+      r.date,
+      ...[r.account, r.payee, r.note].map((v) => text(v, between)),
+      text((category && groups.get(category.group_id)) ?? "", between),
+      text(category ? pathOf((id) => categories.get(id), category.id) : "", between),
+      text(r.part_note ?? "", between),
+      money(r.amount),
+      kinds[r.kind],
+      t(r.state === "booked" ? "book.csv.yes" : "book.csv.no"),
+    ]);
+    if (lines.length < 65_536) continue;
+    yield lines;
+    lines = "";
+  }
+  yield lines;
 }

@@ -1,14 +1,18 @@
-import { readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import type { BookReport, PotState } from "../../shared/model.ts";
 import { createHouseholdApi, routes, type Caller } from "./api.ts";
 import { HouseholdDb, TABLES } from "./db.ts";
+import { restoreApart } from "./restore.ts";
 
 type File = Record<string, Record<string, unknown>[]> & { book: Record<string, unknown> };
 const lea: Caller = { person: "lea", name: "Lea", writes: true, language: "de" };
 const tom: Caller = { ...lea, person: "tom", name: "Tom" };
 
-describe("a book as a file", () => {
+// Every restore starts a process of its own, and some tests do it twenty times.
+describe("a book as a file", { timeout: 60_000 }, () => {
   const server = () => {
     const handle = createHouseholdApi({
       db: new HouseholdDb(),
@@ -71,6 +75,33 @@ describe("a book as a file", () => {
     expect(await broken.json()).toMatchObject({ error: "file-book" });
     const huge = await send(gzipSync(Buffer.alloc(401 * 1024 * 1024), { level: 1 }));
     expect(huge.status).toBe(413);
+  });
+
+  it("leaves everything as it was when memory runs out, and when it is cut off in the middle", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "restore-test-"));
+    const db = new HouseholdDb(join(dir, "household.db"));
+    const file = Buffer.from(JSON.stringify(await saved()));
+    const order = { caller: { person: "lea", name: "Lea" }, look: false };
+    const count = () => db.one<{ n: number }>("SELECT COUNT(*) AS n FROM books")?.n;
+    try {
+      // Less than Node.js itself needs, so the process ends as it does when nothing is left.
+      await expect(restoreApart(db, file, order, 4)).rejects.toMatchObject({
+        code: "no-memory",
+        status: 507,
+      });
+      expect(count()).toBe(0);
+      await restoreApart(db, file, order);
+      expect(count()).toBe(1);
+      expect(readdirSync(dir).filter((name) => name.startsWith("restoring-"))).toEqual([]);
+      db.run("UPDATE books SET source = 'unfinished'");
+      db.clearUnfinished();
+      for (const table of ["books", "members", ...TABLES, "changes", "change_rows"])
+        expect(db.one(`SELECT COUNT(*) AS n FROM ${table}`), table).toEqual({ n: 0 });
+    } finally {
+      db.close();
+      rmSync(dir, { recursive: true });
+    }
+    expect(existsSync(dir)).toBe(false);
   });
 
   it("comes back whole, beside the first one and on another server", async () => {

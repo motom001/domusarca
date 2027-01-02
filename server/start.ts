@@ -7,6 +7,7 @@ import { sqliteErrorStore, sqliteReportStore, startLog } from "@basis-app/workbe
 import { createApp } from "./app.ts";
 import { prepareBooks, type Copy } from "./household/aside.ts";
 import { HouseholdDb } from "./household/db.ts";
+import { clearRestores } from "./household/restore.ts";
 import { dataDir, logLevel, publicUrl } from "./settings.ts";
 
 export async function startApp(options: { readonly version?: string } = {}) {
@@ -14,8 +15,9 @@ export async function startApp(options: { readonly version?: string } = {}) {
   const store = sqliteStore({ path: join(dataDir, "app.db") });
   const key = loadServerKey(join(dataDir, "server.key"));
   const books = join(dataDir, "household.db");
-  const prepare = () => prepareBooks(books, join(dataDir, "backups"));
-  const copied = await prepare();
+  clearRestores(dataDir);
+  const prepare = (start = false) => prepareBooks(books, join(dataDir, "backups"), start);
+  const copied = await prepare(true);
   const household = new HouseholdDb(books);
   // Reports may carry pictures, so they have a file of their own.
   const kept = new DatabaseSync(join(dataDir, "errors.db"));

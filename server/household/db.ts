@@ -148,6 +148,13 @@ export const TABLES = [
 ] as const;
 export type Table = (typeof TABLES)[number];
 
+/** The tables that grow with the years, in the order their rows need each other. */
+const LONG: readonly string[] = ["transactions", "parts", "change_rows"];
+/** Rows copied before others have their turn. */
+const AT_ONCE = 2000;
+/** Where a book comes from while it is still on its way. */
+const UNFINISHED = "unfinished";
+
 export const newId = () => randomUUID();
 
 export interface Edit {
@@ -191,6 +198,11 @@ export class HouseholdDb {
   }
   one<T = Row>(text: string, ...values: SQLInputValue[]): T | undefined {
     return this.statement(text).get(...values) as T | undefined;
+  }
+  /** Row by row, for what may be too much at once. */
+  *each<T = Row>(text: string, ...values: SQLInputValue[]): Generator<T> {
+    // A statement of its own: a shared one would begin again when somebody else asks the same.
+    yield* this.sql.prepare(text).iterate(...values) as Iterable<T>;
   }
   run(text: string, ...values: SQLInputValue[]) {
     return this.statement(text).run(...values);
@@ -346,7 +358,76 @@ export class HouseholdDb {
     );
   }
 
-  /** A copy of the file for each day in `folder`; the newest `keep` stay. */
+  /** The file the books lie in; null when they live in memory. */
+  get file(): string | null {
+    return this.sql.location();
+  }
+
+  /** A second look at the books that stays as they are now, whatever is changed meanwhile. Close it afterwards. */
+  snapshot(): HouseholdDb {
+    if (!this.file) throw new Error("Books in memory have no second look");
+    const look = new HouseholdDb(this.file);
+    look.sql.exec("BEGIN");
+    look.one("SELECT 1 FROM books LIMIT 1");
+    return look;
+  }
+
+  /**
+   * Takes a book out of a file that was made beside this one. Many years of bookings take a while, so others have
+   * their turn in between; nobody sees the book before its members are there, and those come last.
+   */
+  async takeIn(file: string) {
+    const made = `made_${randomUUID().replaceAll("-", "")}`;
+    this.sql.prepare(`ATTACH DATABASE ? AS ${made}`).run(file);
+    // Not through `statement`: the name is another one each time.
+    const look = <T>(text: string) => this.sql.prepare(text).all() as T[];
+    const books = look<{ id: string; source: string | null }>(
+      `SELECT id, source FROM ${made}.books`,
+    );
+    const copy = (table: string, after = 0, to = Number.MAX_SAFE_INTEGER) => {
+      const names = this.all<{ name: string }>(`PRAGMA main.table_info(${table})`)
+        .map((c) => `"${c.name}"`)
+        .join(", ");
+      this.sql
+        .prepare(
+          `INSERT INTO main.${table} (${names}) SELECT ${names} FROM ${made}.${table}
+           WHERE rowid > ? AND rowid <= ?`,
+        )
+        .run(after, to);
+    };
+    try {
+      this.sql.exec(`UPDATE ${made}.books SET source = '${UNFINISHED}'`);
+      this.atomic(() => {
+        for (const table of ["books", ...TABLES.filter((t) => !LONG.includes(t)), "changes"])
+          copy(table);
+      });
+      for (const table of LONG) {
+        const last =
+          look<{ last: number | null }>(`SELECT MAX(rowid) AS last FROM ${made}.${table}`)[0]
+            ?.last ?? 0;
+        for (let at = 0; at < last; at += AT_ONCE) {
+          this.atomic(() => copy(table, at, at + AT_ONCE));
+          await new Promise((turn) => setImmediate(turn));
+        }
+      }
+      this.atomic(() => {
+        for (const { id, source } of books)
+          this.run("UPDATE books SET source = ? WHERE id = ?", source, id);
+        copy("members");
+      });
+    } catch (error) {
+      for (const { id } of books) this.run("DELETE FROM books WHERE id = ?", id);
+      throw error;
+    } finally {
+      this.sql.exec(`DETACH DATABASE ${made}`);
+    }
+  }
+
+  /** For the start: a book whose taking in was cut off. Nobody has seen it. */
+  clearUnfinished() {
+    this.run("DELETE FROM books WHERE source = ?", UNFINISHED);
+  }
+
   /** One copy a day; says the name of the file when it made one. */
   backup(folder: string, keep = 14): string | null {
     mkdirSync(folder, { recursive: true, mode: 0o700 });
