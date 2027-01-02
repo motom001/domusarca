@@ -326,8 +326,8 @@ export function outlookOf(
   );
   const balanceAt = (day: string) =>
     db.one<{ sum: number }>(
-      `SELECT COALESCE(SUM(t.amount), 0) AS sum FROM transactions t JOIN accounts a ON a.id = t.account_id
-       WHERE t.book_id = ? AND a.everyday = 1 AND t.date <= ?`,
+      `SELECT COALESCE(SUM(t.amount), 0) AS sum FROM transactions t
+       WHERE t.account_id IN (SELECT id FROM accounts WHERE book_id = ? AND everyday = 1) AND t.date <= ?`,
       ...[book, day],
     )?.sum ?? 0;
   const daily = new Map(
@@ -535,15 +535,25 @@ export function wealthOf(db: HouseholdDb, book: string, today: string, months: n
     book,
   )?.first;
   const span = first ? Math.min(months, monthsBetween(monthOf(first), now) + 1) : 1;
+  // Read once and added up month by month, however far back it goes.
+  const moves = db.all<{ account_id: string; month: string; sum: number }>(
+    `SELECT account_id, substr(date, 1, 7) AS month, SUM(amount) AS sum FROM transactions
+     WHERE account_id IN (SELECT id FROM accounts WHERE book_id = ?) AND date <= ?
+     GROUP BY 1, 2 ORDER BY 2`,
+    ...[book, today],
+  );
+  const held = new Map<string, number>();
+  let at = 0;
   return Array.from({ length: Math.max(1, span) }, (_, i) => {
     const month = addMonths(now, i - Math.max(1, span) + 1);
-    const day = month === now ? today : lastDay(month);
-    const rows = db.all<{ account_id: string; sum: number }>(
-      "SELECT account_id, SUM(amount) AS sum FROM transactions WHERE book_id = ? AND date <= ? GROUP BY account_id",
-      ...[book, day],
-    );
-    const by = new Map(rows.map((r) => [r.account_id, r.sum]));
-    return { month, accounts: Object.fromEntries(accounts.map((a) => [a.id, by.get(a.id) ?? 0])) };
+    for (; (moves[at]?.month ?? "9999") <= month; at++) {
+      const { account_id, sum } = moves[at] as (typeof moves)[0];
+      held.set(account_id, (held.get(account_id) ?? 0) + sum);
+    }
+    return {
+      month,
+      accounts: Object.fromEntries(accounts.map((a) => [a.id, held.get(a.id) ?? 0])),
+    };
   });
 }
 
@@ -563,6 +573,7 @@ export function findRegular(
     category_id: string | null;
   };
   const groups = new Map<string, Hit[]>();
+  const names = new Map<string, string>();
   for (const t of db.all<Hit>(
     `SELECT t.date, t.amount, t.payee, t.account_id,
        (SELECT category_id FROM parts WHERE transaction_id = t.id ORDER BY position LIMIT 1) AS category_id
@@ -570,8 +581,13 @@ export function findRegular(
        AND t.date >= ? ORDER BY t.date`,
     ...[book, addDays(today, -800)],
   )) {
-    const key = `${t.account_id} ${Math.sign(t.amount)} ${nameOf(t.payee)}`;
-    if (nameOf(t.payee)) groups.set(key, [...(groups.get(key) ?? []), t]);
+    let name = names.get(t.payee);
+    if (name === undefined) names.set(t.payee, (name = nameOf(t.payee)));
+    if (!name) continue;
+    const key = `${t.account_id} ${Math.sign(t.amount)} ${name}`;
+    const group = groups.get(key);
+    if (group) group.push(t);
+    else groups.set(key, [t]);
   }
   const found = [];
   for (const hits of groups.values()) {

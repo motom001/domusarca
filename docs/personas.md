@@ -10,16 +10,16 @@ Miriam stands for quick everyday life and Henrik for comparing. What suits both 
 
 How much DomusArca holds and who uses it, so that everybody builds and checks for the same size. With the large case too, pages and search answer within about a second on an ordinary home server.
 
-|                       | Ordinary | Large  |
-| --------------------- | -------- | ------ |
-| Bookings in a book    | 2,500    | 25,000 |
-| Accounts              | 5        | 20     |
-| Planned payments      | 25       | 100    |
-| Categories            | 40       | 150    |
-| People with a login   | 2        | 6      |
-| Open at the same time | 2        | 4      |
+|                       | Ordinary | Large   |
+| --------------------- | -------- | ------- |
+| Bookings in a book    | 25,000   | 250,000 |
+| Accounts              | 5        | 20      |
+| Planned payments      | 25       | 100     |
+| Categories            | 40       | 150     |
+| People with a login   | 2        | 6       |
+| Open at the same time | 2        | 4       |
 
-2,500 bookings are about two years with a hundred a month, 25,000 about ten years with two hundred.
+A book is meant to last ten years and more. 25,000 bookings are about ten years with two hundred a month; 250,000 leave ten times that room.
 
 ## Miriam, 38, keeps everyday life together · `persona:miriam`
 

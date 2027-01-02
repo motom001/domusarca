@@ -2,6 +2,7 @@
  * A whole book as one JSON file, and a new book made from such a file. Which columns there are is read from the
  * database, and which values they may hold from the routes, so a new column or table needs nothing here.
  */
+import { gunzipSync } from "node:zlib";
 import type { BookReport } from "../../shared/model.ts";
 import { TRANSACTION_KINDS } from "../../shared/model.ts";
 import { newId, TABLES, type HouseholdDb, type Row, type Table, type Value } from "./db.ts";
@@ -179,11 +180,27 @@ export interface RestoreOptions {
   readonly fieldsOf: (table: Table) => Fields | undefined;
 }
 
+/** More than a book of 250,000 bookings needs; a file that unpacks to more is none of ours. */
+const MOST_UNPACKED = 400 * 1024 * 1024;
+
+/** The file as it was saved, or packed with gzip, as the page sends a large one. */
+function unpacked(file: Uint8Array): Uint8Array {
+  if (file[0] !== 0x1f || file[1] !== 0x8b) return file;
+  try {
+    return gunzipSync(file, { maxOutputLength: MOST_UNPACKED });
+  } catch (error) {
+    throw (error as { code?: string }).code === "ERR_BUFFER_TOO_LARGE"
+      ? new Refused("too-large", "file", 413)
+      : new Refused("file-book");
+  }
+}
+
 /** Makes a new book from a file, all or nothing. */
 export function restoreBook(db: HouseholdDb, options: RestoreOptions): BookReport {
+  const bytes = unpacked(options.file);
   let file: unknown;
   try {
-    file = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(options.file));
+    file = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
   } catch {
     throw new Refused("file-book");
   }

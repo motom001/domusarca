@@ -53,6 +53,24 @@ const isMoved = (b: Booking) => MOVED.test(plain(textOf(b)));
 /** Only expected so far: the bank may still bring the real debit. */
 const expected = (b: Booking) => b.source === MADE && b.state === "entered";
 
+/** What the bank booked in time and with the amount of one of these purchases. */
+function debitsFor(
+  db: HouseholdDb,
+  book: string,
+  wallet: Wallet,
+  purchases: readonly Booking[],
+): Booking[] {
+  const [first, last] = [purchases[0], purchases.at(-1)];
+  if (!first || !last) return [];
+  return db.all<Booking>(
+    `SELECT * FROM transactions INDEXED BY transactions_amount
+     WHERE book_id = ? AND amount IN (SELECT value FROM json_each(?)) AND date BETWEEN ? AND ?
+       AND account_id = ? AND covers_id IS NULL AND kind IN ('normal', 'transfer') ORDER BY date, id`,
+    ...[book, JSON.stringify([...new Set(purchases.map((p) => p.amount))])],
+    ...[addDays(first.date, -1), addDays(last.date, LATEST), wallet.funded_by],
+  );
+}
+
 /** Purchases of payment services with what belongs to them, the surest first; nothing is used twice. */
 export function findPurchases(db: HouseholdDb, book: string): Purchase[] {
   const found: Purchase[] = [];
@@ -96,23 +114,12 @@ export function findPurchases(db: HouseholdDb, book: string): Purchase[] {
       if (arrival) taken.add(arrival.id);
       open.push({ purchase, arrival, wallet });
     }
-    const amounts = [...new Set(open.map((o) => o.purchase.amount))];
-    if (!debits.has(wallet.funded_by))
-      debits.set(
-        wallet.funded_by,
-        db.all<Booking>(
-          `SELECT * FROM transactions WHERE account_id = ? AND covers_id IS NULL
-           AND kind IN ('normal', 'transfer')`,
-          wallet.funded_by,
-        ),
-      );
+    const waiting = open.filter((o) => o.wallet === wallet).map((o) => o.purchase);
     debits.set(
       wallet.id,
-      (debits.get(wallet.funded_by) ?? []).filter(
-        (d) =>
-          amounts.includes(d.amount) &&
-          // A transfer only when its other half lies with this service.
-          (d.kind === "normal" || (d.transfer_id !== null && mine.has(d.transfer_id))),
+      debitsFor(db, book, wallet, waiting).filter(
+        // A transfer only when its other half lies with this service.
+        (d) => d.kind === "normal" || (d.transfer_id !== null && mine.has(d.transfer_id)),
       ),
     );
   }

@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { gzipSync } from "node:zlib";
 import type { BookReport, PotState } from "../../shared/model.ts";
 import { createHouseholdApi, routes, type Caller } from "./api.ts";
 import { HouseholdDb, TABLES } from "./db.ts";
@@ -55,6 +56,21 @@ describe("a book as a file", () => {
   beforeEach(async () => {
     ask = server();
     book = (await read<{ id: string }>(ask("POST", "/books", { name: "Ex", start: "example" }))).id;
+  });
+
+  it("comes back packed too, and says so when it is no book or unpacks to too much", async () => {
+    const send = (bytes: Uint8Array) =>
+      ask("POST", "/imports/book", { file: Buffer.from(bytes).toString("base64"), look: true });
+    const file = await saved();
+    const answer = await send(gzipSync(JSON.stringify(file)));
+    expect(answer.status).toBe(201);
+    expect(await answer.json()).toMatchObject({
+      added: { transactions: file.transactions?.length },
+    });
+    const broken = await send(gzipSync("{}").subarray(0, 12));
+    expect(await broken.json()).toMatchObject({ error: "file-book" });
+    const huge = await send(gzipSync(Buffer.alloc(401 * 1024 * 1024), { level: 1 }));
+    expect(huge.status).toBe(413);
   });
 
   it("comes back whole, beside the first one and on another server", async () => {
