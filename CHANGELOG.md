@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.8.0](https://github.com/motom001/domusarca/compare/v0.7.0...v0.8.0) (2027-01-02)
+
+
+### Features
+
+* stay quick with 250,000 bookings and bring such a book back ([#81](https://github.com/motom001/domusarca/issues/81)) ([e10dc83](https://github.com/motom001/domusarca/commit/e10dc83dd0727e2a9b8cc3b9da44ff6398ff325c))
+* use the family's fields in the book, easy to tap on a phone ([#74](https://github.com/motom001/domusarca/issues/74)) ([8949c6c](https://github.com/motom001/domusarca/commit/8949c6c90bce498e8e6ae09b95a4ce8433d2015b))
+
+
+### Bug Fixes
+
+* show the start page while a large book is prepared ([#84](https://github.com/motom001/domusarca/issues/84)) ([18c554d](https://github.com/motom001/domusarca/commit/18c554dc76f79f36cc8e4ea36765de58e6ca4d72))
+
 ## [0.7.0](https://github.com/motom001/domusarca/compare/v0.6.1...v0.7.0) (2027-01-02)
 
 
