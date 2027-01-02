@@ -7,7 +7,7 @@ import type { Report, ReportFigure, ReportYear } from "../../shared/model.ts";
 import { workHref } from "../../shared/work.ts";
 import { bookingsHref } from "./Bookings.tsx";
 import { Lines } from "./charts.tsx";
-import { CategoryOptions, Field } from "./fields.tsx";
+import { CategoryOptions, Field, Titled } from "./fields.tsx";
 import { useHousehold, useRead } from "./household.tsx";
 import { useLines } from "./lines.tsx";
 
@@ -81,7 +81,10 @@ export function ReportsPage() {
   );
   return (
     <div className="book-page">
-      <ColumnHead title={t("book.view.reports")} lead={t("book.report.lead")} />
+      <ColumnHead
+        title={<Titled help="reports">{t("book.view.reports")}</Titled>}
+        lead={t("book.report.lead")}
+      />
       <div className="book-controls">
         <Field label={t("book.report.year")}>
           <select

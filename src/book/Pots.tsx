@@ -19,7 +19,15 @@ import type { PotState } from "../../shared/model.ts";
 import { workHref } from "../../shared/work.ts";
 import { withBelow } from "../../shared/categories.ts";
 import { bookingsHref } from "./Bookings.tsx";
-import { AccountSelect, cents, depthStyle, EditForm, Field, MoneyInput } from "./fields.tsx";
+import {
+  AccountSelect,
+  cents,
+  depthStyle,
+  EditForm,
+  Field,
+  MoneyInput,
+  Titled,
+} from "./fields.tsx";
 import { useHousehold, useRead } from "./household.tsx";
 
 export const usePots = () => useRead<{ pots: readonly PotState[] }>("/pots");
@@ -60,7 +68,7 @@ export function PotList({ current }: { readonly current: string | undefined }) {
   return (
     <>
       <ListHead
-        title={t("book.view.pots")}
+        title={<Titled help="pots">{t("book.view.pots")}</Titled>}
         action={
           writes && (
             <a href={workHref("pots", "new")} {...buttonLook({ kind: "create" })}>

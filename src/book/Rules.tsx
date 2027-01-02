@@ -23,7 +23,15 @@ import {
 import { workHref } from "../../shared/work.ts";
 import { PartsEditor, type PartDraft } from "./Bookings.tsx";
 import { ask } from "./client.ts";
-import { AccountSelect, CategoryField, cents, EditForm, Field, MoneyInput } from "./fields.tsx";
+import {
+  AccountSelect,
+  CategoryField,
+  cents,
+  EditForm,
+  Field,
+  MoneyInput,
+  Titled,
+} from "./fields.tsx";
 import { useHousehold, useRead, type Household } from "./household.tsx";
 
 /** What a rule does, in one line: "Groceries" or "30 % Drinks, rest Groceries". */
@@ -52,7 +60,10 @@ export function Rules() {
   };
   return (
     <div className="book-page">
-      <ColumnHead title={t("book.settings.rules")} lead={t("book.rules.lead")} />
+      <ColumnHead
+        title={<Titled help="rules">{t("book.settings.rules")}</Titled>}
+        lead={t("book.rules.lead")}
+      />
       {error && <Notice tone="bad">{error}</Notice>}
       {writes && (
         <ButtonRow>
@@ -243,7 +254,6 @@ function RuleForm({ rule, from }: { readonly rule?: Rule; readonly from?: Transa
                 />
                 <ButtonRow>
                   <Button
-                    small
                     onClick={() =>
                       set({
                         parts: [
