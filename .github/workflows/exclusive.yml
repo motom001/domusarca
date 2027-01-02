@@ -23,4 +23,4 @@ jobs:
       contents: read
       issues: write
       pull-requests: write
-    uses: motom001/basis-app/.github/workflows/labels-exclusive.yml@18737bae9278c52585f9538eafada7ed6b4601db # workflows/v1.0.1
+    uses: motom001/basis-app/.github/workflows/labels-exclusive.yml@c4ef792cc1e119b00b184b6d68870bcbf30383a1 # workflows/v2.3.0

@@ -34,7 +34,7 @@ concurrency:
 jobs:
   image:
     name: Image
-    uses: motom001/basis-app/.github/workflows/image.yml@b0434ea1cb411a6798bfffce806247071c838923 # workflows/v2.1.0
+    uses: motom001/basis-app/.github/workflows/image.yml@c4ef792cc1e119b00b184b6d68870bcbf30383a1 # workflows/v2.3.0
     with:
       image: domusarca
     permissions:
