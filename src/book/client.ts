@@ -32,7 +32,13 @@ export class ApiError extends Error {
 /** The server takes 45 MB of text, and base64 makes a file a third larger. */
 export const MOST_FILE = 33 * 1024 * 1024;
 
-export const base64 = (file: File) =>
+/** The file itself, or packed when it would be too large to send. */
+export const packed = (file: File): Promise<Blob> =>
+  file.size > MOST_FILE
+    ? new Response(file.stream().pipeThrough(new CompressionStream("gzip"))).blob()
+    : Promise.resolve(file);
+
+export const base64 = (file: Blob) =>
   new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result).replace(/^[^,]*,/u, ""));

@@ -5,7 +5,7 @@ import type { Texts } from "@basis-app/workbench";
 import type { BookReport } from "../../shared/model.ts";
 import { isDay } from "../../shared/dates.ts";
 import { Field } from "./fields.tsx";
-import { ApiError, ask, base64, MOST_FILE } from "./client.ts";
+import { ApiError, ask, base64, MOST_FILE, packed } from "./client.ts";
 import { formats } from "./format.ts";
 import { errorText } from "./household.tsx";
 
@@ -38,8 +38,9 @@ export function RestoreBook({
   const look = (chosen: File) =>
     work("look", async () => {
       setReport(undefined);
-      if (chosen.size > MOST_FILE) throw new ApiError("too-large");
-      const content = await base64(chosen);
+      const sent = await packed(chosen);
+      if (sent.size > MOST_FILE) throw new ApiError("too-large");
+      const content = await base64(sent);
       const { data } = await ask<BookReport>("POST", "/imports/book", {
         file: content,
         look: true,

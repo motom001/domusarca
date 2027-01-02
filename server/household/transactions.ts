@@ -124,7 +124,12 @@ export function findTransactions(db: HouseholdDb, book: string, filter: Filter) 
         WHERE ${which.where})`,
       which.value,
     );
-  if (filter.only === "uncategorised") and(UNCATEGORISED);
+  if (filter.only === "uncategorised")
+    and(
+      `t.id IN (SELECT t.id FROM transactions t INDEXED BY transactions_normal
+        WHERE t.book_id = ? AND ${UNCATEGORISED})`,
+      book,
+    );
   if (filter.only === "entered") and("t.state = 'entered'");
   if (filter.only === "owed")
     and("t.owed > (SELECT COALESCE(SUM(amount), 0) FROM transactions r WHERE r.refunds_id = t.id)");
@@ -138,11 +143,14 @@ export function findTransactions(db: HouseholdDb, book: string, filter: Filter) 
       ...[like, like, like, filter.amount ?? -1, like, like],
     );
   }
-  const from = `FROM transactions t LEFT JOIN transactions p ON p.id = t.covers_id WHERE ${where.join(" AND ")}`;
+  // The purchase behind a booking is only looked up where a condition asks for it.
+  const behind = filter.account || filter.q ? "LEFT JOIN transactions p ON p.id = t.covers_id" : "";
+  const from = `FROM transactions t ${behind} WHERE ${where.join(" AND ")}`;
   const { count, sum } = db.one<{ count: number; sum: number | null }>(
     `SELECT COUNT(*) AS count, SUM(t.amount) AS sum ${from}`,
     ...values,
   ) ?? { count: 0, sum: 0 };
+  if (count === 0) return { count, sum: 0, fitting: 0, transactions: [] };
   const rows = db.all<Bare>(
     `SELECT ${COLUMNS.replace(/\w+/gu, "t.$&")} ${from} ORDER BY t.date DESC, t.created_at DESC, t.id LIMIT ? OFFSET ?`,
     ...[...values, filter.limit ?? 100, filter.offset ?? 0],
@@ -152,8 +160,9 @@ export function findTransactions(db: HouseholdDb, book: string, filter: Filter) 
     which === null
       ? (sum ?? 0)
       : (db.one<{ sum: number | null }>(
-          `SELECT SUM(p.amount) AS sum FROM parts p JOIN categories c ON c.id = p.category_id
-           WHERE ${which.where} AND p.transaction_id IN (SELECT t.id ${from})`,
+          `SELECT SUM(own.amount) AS sum FROM parts own JOIN categories c ON c.id = own.category_id
+           JOIN transactions t ON t.id = own.transaction_id ${behind}
+           WHERE ${which.where} AND ${where.join(" AND ")}`,
           ...[which.value, ...values],
         )?.sum ?? 0);
   return { count, sum: sum ?? 0, fitting, transactions: withParts(db, rows) };
@@ -367,10 +376,13 @@ export function payLoan(
 export function habits(db: HouseholdDb, book: string): Map<string, string> {
   const known = new Map<string, string>();
   for (const r of db.all<{ payee: string; category_id: string }>(
-    `SELECT t.payee, p.category_id FROM transactions t JOIN parts p ON p.transaction_id = t.id
-     JOIN categories c ON c.id = p.category_id AND c.hidden = 0
+    // CROSS JOIN keeps the order: from the newest booking back, and no further than needed.
+    `SELECT t.payee, p.category_id FROM transactions t INDEXED BY transactions_day
+     CROSS JOIN parts p ON p.transaction_id = t.id
+     CROSS JOIN categories c ON c.id = p.category_id AND c.hidden = 0
      WHERE t.book_id = ? AND t.kind = 'normal' AND t.payee <> ''
-     GROUP BY t.id HAVING COUNT(*) = 1 ORDER BY t.date DESC LIMIT 5000`,
+       AND NOT EXISTS (SELECT 1 FROM parts o WHERE o.transaction_id = t.id AND o.id <> p.id)
+     ORDER BY t.date DESC LIMIT 5000`,
     book,
   )) {
     const key = nameKey(r.payee);

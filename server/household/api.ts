@@ -1200,7 +1200,7 @@ export const routes: Route[] = [
     path: "/imports/book",
     about: "Make a new book from the file of `GET /books/{book}/export`. You become its owner",
     body: {
-      file: f.base64("The JSON file, as base64"),
+      file: f.base64("The JSON file, plain or packed with gzip, as base64"),
       name: f.maybe(f.text(80, "Default: the name in the file")),
       look: f.or(f.yes("Only says what is in it and changes nothing"), false),
     },

@@ -10,16 +10,16 @@ Miriam steht für den schnellen Alltag und Henrik für das Vergleichen. Was für
 
 Wie viel in DomusArca liegt und wer es nutzt, damit alle für dieselbe Größe bauen und prüfen. Auch im großen Fall antworten Seiten und Suche auf einem gewöhnlichen Heimserver in etwa einer Sekunde.
 
-|                         | Gewöhnlich | Groß   |
-| ----------------------- | ---------- | ------ |
-| Buchungen in einem Buch | 2.500      | 25.000 |
-| Konten                  | 5          | 20     |
-| Feste Zahlungen         | 25         | 100    |
-| Kategorien              | 40         | 150    |
-| Menschen mit Zugang     | 2          | 6      |
-| Gleichzeitig geöffnet   | 2          | 4      |
+|                         | Gewöhnlich | Groß    |
+| ----------------------- | ---------- | ------- |
+| Buchungen in einem Buch | 25.000     | 250.000 |
+| Konten                  | 5          | 20      |
+| Feste Zahlungen         | 25         | 100     |
+| Kategorien              | 40         | 150     |
+| Menschen mit Zugang     | 2          | 6       |
+| Gleichzeitig geöffnet   | 2          | 4       |
 
-2.500 Buchungen sind etwa zwei Jahre mit hundert im Monat, 25.000 etwa zehn Jahre mit zweihundert.
+Ein Buch soll zehn Jahre und länger halten. 25.000 Buchungen sind etwa zehn Jahre mit zweihundert im Monat; 250.000 lassen dafür zehnmal so viel Platz.
 
 ## Miriam, 38, hält den Alltag zusammen · `persona:miriam`
 

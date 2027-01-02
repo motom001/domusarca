@@ -114,6 +114,23 @@ const MIGRATIONS = [
   ALTER TABLE transactions ADD COLUMN refunds_id TEXT;
   CREATE INDEX transactions_refunds ON transactions (refunds_id);
   `,
+  // For books of many years: what every page asks for is answered from an index alone.
+  `
+  DROP INDEX transactions_day;
+  CREATE INDEX transactions_day ON transactions (book_id, date, covers_id, amount);
+  DROP INDEX transactions_account;
+  CREATE INDEX transactions_balance ON transactions (account_id, date, amount, state);
+  CREATE INDEX transactions_amount ON transactions (amount, book_id, date);
+  CREATE INDEX transactions_normal ON transactions (book_id, id) WHERE kind = 'normal';
+  CREATE INDEX transactions_entered ON transactions (book_id, covers_id) WHERE state = 'entered';
+  CREATE INDEX transactions_covering ON transactions (account_id, covers_id) WHERE covers_id IS NOT NULL;
+  CREATE INDEX transactions_planned ON transactions (book_id, plan_date, plan_id) WHERE plan_id IS NOT NULL;
+  CREATE INDEX transactions_owed ON transactions (book_id, date) WHERE owed IS NOT NULL;
+  DROP INDEX parts_transaction;
+  CREATE INDEX parts_transaction ON parts (transaction_id, category_id);
+  DROP INDEX parts_category;
+  CREATE INDEX parts_category ON parts (category_id, transaction_id, amount);
+  `,
 ];
 
 /** Tables whose rows people change; each has `id` and `book_id`. */

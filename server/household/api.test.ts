@@ -589,6 +589,56 @@ describe("the API of the household books", () => {
     expect(now.parts[0]?.category_id).toBe(drinks);
   });
 
+  it("adds up what each account held, month by month, without what lies ahead", async () => {
+    for (const [account_id, date, amount] of [
+      [giro, "2027-01-31", 1000],
+      [giro, "2027-03-15", -300],
+      [giro, "2027-03-16", 7],
+      [savings, "2027-02-01", 50],
+    ] as const)
+      await add({ account_id, date, amount });
+    const wealth = async (months: number) =>
+      (
+        await good<{ months: { month: string; accounts: Record<string, number> }[] }>(
+          "GET",
+          `/books/${book}/wealth?months=${months}`,
+        )
+      ).months.map((m) => [m.month, m.accounts[giro], m.accounts[savings]]);
+    const all = [
+      ["2027-01", 1000, 0],
+      ["2027-02", 1000, 50],
+      ["2027-03", 700, 50],
+    ];
+    expect(await wealth(24)).toEqual(all);
+    // What came before the first month shown still counts.
+    expect(await wealth(1)).toEqual(all.slice(-1));
+  });
+
+  it("learns the category of a name from its newest booking, and nothing from splits", async () => {
+    const one = (category_id: string) => [{ category_id, mode: "rest" }];
+    await add({ date: "2027-03-01", amount: -500, payee: "Corner", parts: one(drinks) });
+    await add({ date: "2027-03-02", amount: -500, payee: "Corner", parts: one(food) });
+    await add({
+      ...{ date: "2027-03-03", amount: -500, payee: "Corner" },
+      parts: [{ category_id: drinks, mode: "amount", amount: -100 }, ...one(food)],
+    });
+    await add({
+      ...{ date: "2027-03-04", amount: -500, payee: "Stall" },
+      parts: [
+        { category_id: drinks, mode: "amount", amount: -100 },
+        { category_id: null, mode: "rest" },
+      ],
+    });
+    const { payees } = await good<{ payees: { name: string; category_id: string | null }[] }>(
+      "GET",
+      `/books/${book}/payees`,
+    );
+    expect(payees.map((p) => [p.name, p.category_id])).toEqual([
+      ["Stall", null],
+      ["Corner", food],
+    ]);
+  });
+
   it("removes a book only by its name, and exports it before", async () => {
     await add({ amount: -1000 });
     const file = await good<{ transactions: object[] }>("GET", `/books/${book}/export`);
