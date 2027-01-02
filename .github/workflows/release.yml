@@ -3,7 +3,8 @@ name: Release
 # How this app counts its versions (rules of the family, "Releases"): once a week release-please collects the
 # Conventional Commits since the last release in one pull request, which raises the version in package.json and
 # writes CHANGELOG.md. A fix raises the last number, a feature the middle one. The pull request merges by itself
-# once its checks pass; then this workflow tags the release (v0.2.0) and writes the release on GitHub.
+# once its checks pass; then this workflow tags the release (v0.2.0), writes the release on GitHub and puts the
+# Debian packages for amd64 and arm64 on it.
 #
 # Needs the secret RELEASE_TOKEN (README, "Releases"): checks do not run on a pull request made
 # with the workflow's own token, so it would wait forever.
@@ -27,6 +28,9 @@ jobs:
     name: Release pull request
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      created: ${{ steps.please.outputs.release_created }}
+      tag: ${{ steps.please.outputs.tag_name }}
     steps:
       - name: Token
         env:
@@ -50,3 +54,15 @@ jobs:
           GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
           PR_JSON: ${{ steps.please.outputs.pr }}
         run: gh pr merge "$(jq -r .number <<<"$PR_JSON")" --repo "$GITHUB_REPOSITORY" --auto --squash
+
+  # Built and tried by the shared workflow of basis-app (docs/guides/debian-package.md there). If it fails,
+  # "Re-run failed jobs" makes up for it.
+  debian:
+    name: Debian
+    needs: release
+    if: needs.release.outputs.created == 'true'
+    uses: motom001/basis-app/.github/workflows/debian.yml@c4ef792cc1e119b00b184b6d68870bcbf30383a1 # workflows/v2.3.0
+    with:
+      tag: ${{ needs.release.outputs.tag }}
+    permissions:
+      contents: write

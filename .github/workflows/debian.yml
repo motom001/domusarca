@@ -1,0 +1,25 @@
+name: Debian package
+
+# The package for apt, built and tried by the shared workflow of basis-app (docs/guides/debian-package.md there)
+# from .github/debian.json. Here nothing is published; release.yml puts the packages on each release.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
+    paths:
+      - ".github/debian.json"
+      - ".github/workflows/debian.yml"
+      - "package-lock.json"
+      - "server/launch.ts"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  debian:
+    name: Debian
+    uses: motom001/basis-app/.github/workflows/debian.yml@c4ef792cc1e119b00b184b6d68870bcbf30383a1 # workflows/v2.3.0
