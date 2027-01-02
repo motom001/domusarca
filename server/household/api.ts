@@ -22,8 +22,8 @@ import { compareWays, type WayOption } from "../../shared/ways.ts";
 import { readActual } from "../imports/actual-process.ts";
 import { takeOver } from "../imports/actual.ts";
 import { bankFileRoutes } from "../imports/bank.ts";
-import { bookFile, restoreBook } from "./book-file.ts";
-import { csvOf } from "./csv.ts";
+import { bookText } from "./book-file.ts";
+import { csvText } from "./csv.ts";
 import { loanOf } from "./loans.ts";
 import { newId, TABLES, type Edit, type HouseholdDb, type Row, type Table } from "./db.ts";
 import { fillExample, startCategories, type Language } from "./example.ts";
@@ -38,6 +38,7 @@ import {
   wealthOf,
 } from "./figures.ts";
 import { reportOf } from "./report.ts";
+import { restoreApart } from "./restore.ts";
 import {
   activePlans,
   findTransactions,
@@ -1168,7 +1169,10 @@ export const routes: Route[] = [
     method: "GET",
     path: "/books/:book/export",
     about: "Everything in the book as one JSON file, yours to keep. `POST /imports/book` reads it",
-    run: ({ db, book, today }) => bookFile(db, book, today),
+    run: ({ db, book, today }) =>
+      streamed(db, (look) => bookText(look, book, today), {
+        "content-type": "application/json; charset=utf-8",
+      }),
   }),
   route({
     method: "GET",
@@ -1180,19 +1184,15 @@ export const routes: Route[] = [
       language: "`de` (semicolons, decimal comma) or `en`; default yours",
     },
     run: ({ db, book, query, caller }) =>
-      new Response(
-        csvOf(db, book, {
-          from: pattern(query, "from", f.day),
-          to: pattern(query, "to", f.day),
-          language: asked(query, "language", ["de", "en"]) ?? caller.language,
-        }),
-        {
-          headers: {
-            "content-type": "text/csv; charset=utf-8",
-            "content-disposition": "attachment",
-            "cache-control": "no-store",
-          },
-        },
+      streamed(
+        db,
+        (look) =>
+          csvText(look, book, {
+            from: pattern(query, "from", f.day),
+            to: pattern(query, "to", f.day),
+            language: asked(query, "language", ["de", "en"]) ?? caller.language,
+          }),
+        { "content-type": "text/csv; charset=utf-8", "content-disposition": "attachment" },
       ),
   }),
   route({
@@ -1205,12 +1205,9 @@ export const routes: Route[] = [
       look: f.or(f.yes("Only says what is in it and changes nothing"), false),
     },
     run: ({ db, caller, body }) =>
-      restoreBook(db, {
-        ...{ file: body.file, name: body.name, look: body.look, by: caller.name },
-        make: ({ name, source }) => createBook(db, caller, { name }, source),
-        fieldsOf: (table) =>
-          routes.find((r) => r.method === "POST" && r.path === `/books/:book/${table}`)?.body ??
-          (table === "parts" ? partFields : undefined),
+      restoreApart(db, body.file, {
+        caller: { person: caller.person, name: caller.name },
+        ...{ name: body.name, look: body.look },
       }),
   }),
 ];
@@ -1398,6 +1395,52 @@ const needOwner = (db: HouseholdDb, book: string) => {
   if (!db.one("SELECT 1 FROM members WHERE book_id = ? AND role = 'owner'", book))
     throw new Refused("last-owner", "role", 409);
 };
+
+/** What the routes take for a new row of a table. */
+export const newRowFields = (table: Table): Fields | undefined =>
+  routes.find((r) => r.method === "POST" && r.path === `/books/:book/${table}`)?.body ??
+  (table === "parts" ? partFields : undefined);
+
+/** Sends text while it is read: from a look at the books that stays the same, so that it fits together. */
+function streamed(
+  db: HouseholdDb,
+  write: (look: HouseholdDb) => Generator<string>,
+  headers: Record<string, string>,
+): Response {
+  const look = db.file ? db.snapshot() : db;
+  let text: Generator<string> | null;
+  try {
+    text = write(look);
+  } catch (error) {
+    if (look !== db) look.close();
+    throw error;
+  }
+  const utf8 = new TextEncoder();
+  const end = () => {
+    if (!text) return;
+    text.return(undefined);
+    text = null;
+    if (look !== db) look.close();
+  };
+  const body = new ReadableStream<Uint8Array>({
+    async pull(to) {
+      // Lets others have their turn between two pieces.
+      await new Promise((turn) => setImmediate(turn));
+      if (!text) return;
+      try {
+        const { done, value } = text.next();
+        if (!done) return to.enqueue(utf8.encode(value));
+        end();
+        to.close();
+      } catch (error) {
+        end();
+        to.error(error);
+      }
+    },
+    cancel: end,
+  });
+  return new Response(body, { headers: { ...headers, "cache-control": "no-store" } });
+}
 
 export function createBook(
   db: HouseholdDb,

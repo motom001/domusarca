@@ -1187,6 +1187,10 @@ const WORDS = {
     "This is not an export of Actual. It is a ZIP file with “db.sqlite” inside.",
     "Das ist kein Export aus Actual. Gesucht ist eine ZIP-Datei, in der „db.sqlite“ steckt.",
   ],
+  "book.error.no-memory": [
+    "There was not enough memory on the server for this file. Nothing was changed, your books are as they were. Give DomusArca more memory, or end something else on the server, and try again.",
+    "Auf dem Server war nicht genug Arbeitsspeicher für diese Datei frei. Es wurde nichts geändert, deine Bücher sind wie vorher. Gib DomusArca mehr Arbeitsspeicher oder beende etwas anderes auf dem Server und versuch es noch einmal.",
+  ],
   "book.error.too-large": ["That is too large.", "Das ist zu groß."],
 } as const satisfies Record<string, readonly [en: string, de: string]>;
 
