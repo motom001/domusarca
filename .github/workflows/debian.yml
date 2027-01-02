@@ -22,4 +22,4 @@ concurrency:
 jobs:
   debian:
     name: Debian
-    uses: motom001/basis-app/.github/workflows/debian.yml@c1ffb1c4422b1285266316bab9c30cefbb8358a8 # main, until workflows/v2.2.0
+    uses: motom001/basis-app/.github/workflows/debian.yml@c4ef792cc1e119b00b184b6d68870bcbf30383a1 # workflows/v2.3.0
